@@ -33,7 +33,13 @@ export function makeMutilatedBevelAlternator() {
     }
     const end = toothGeometry.userData.root, color = isDriver ? PALETTE.driver : PALETTE.driven;
     const z = end.z, r = end.radius;
-    const back = [[z + .035, r], [z + .10, r * .84], [z + .14, r * .58], [z + .14, .16]];
+    // The rear web is slightly crowned, tangent to the flat centre land.
+    // Keep the cylindrical rim and the tooth seating cone sharp.
+    const back = Array.from({ length: 17 }, (_, i) => {
+      const t = i / 16;
+      return [z + .14 - .105 * (1 - t) ** 2, r * (1 - .42 * t)];
+    });
+    back.push([z + .14, .16]);
     const shaft = isDriver
       ? [[z + .19, .22], [z + .23, .22], [z + .23, .11], [z + .52, .11],
         [z + .52, .22], [z + .56, .22], [z + .61, .16], [z + .98, .15], [z + 1.02, .11], [z + 1.02, 0]]
@@ -42,9 +48,16 @@ export function makeMutilatedBevelAlternator() {
     const bodyProfile = [[z * faceScale, 0], [z * faceScale, r * faceScale], [z, r], ...back, ...shaft];
     const bodyGeometry = turnedClutchGeometry(bodyProfile, { angularSegments: 192, color });
     const bodyPositions = bodyGeometry.attributes.position, colors = bodyGeometry.attributes.color;
+    const bodyNormals = bodyGeometry.attributes.normal;
     const shaftColor = new THREE.Color(PALETTE.ink);
     for (let i = 0; i < bodyPositions.count; i++) {
-      if (bodyPositions.getZ(i) > z + .145) colors.setXYZ(i, shaftColor.r, shaftColor.g, shaftColor.b);
+      const depth = bodyPositions.getZ(i) - z;
+      if (depth > .145) colors.setXYZ(i, shaftColor.r, shaftColor.g, shaftColor.b);
+      if (depth < .034 || depth > .141 || bodyNormals.getZ(i) < .9) continue;
+      const x = bodyPositions.getX(i), y = bodyPositions.getY(i), radius = Math.hypot(x, y);
+      const slope = .21 * Math.max(0, radius - .58 * r) / (.42 * r) ** 2;
+      const nz = 1 / Math.hypot(1, slope);
+      bodyNormals.setXYZ(i, nz * slope * x / radius, nz * slope * y / radius, nz);
     }
     const body = new THREE.Mesh(bodyGeometry,
       new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .17, roughness: .61 }));

@@ -496,6 +496,12 @@ test('movement 482 is a round case: the lid, case wall, channel, well, cup H and
   const caseBox = box(blocks.outerMercuryChannels[0].trough);
   near(caseBox.min.z, -round.caseOuter, 0.01, 'case wall round (back)');
   near(caseBox.max.x, round.caseOuter, 0.01, 'case wall round (side)');
+  assert.equal(blocks.domedCover.children.length, 1, 'the knob belongs to the bored cover');
+  const cover = blocks.domedCover.children[0].geometry;
+  const p = cover.attributes.position;
+  let minRadius = Infinity;
+  for (let i = 0; i < p.count; i++) minRadius = Math.min(minRadius, Math.hypot(p.getX(i), p.getZ(i)));
+  near(minRadius, .079, 1e-6, 'bore around the .075 rod');
   const lid = box(blocks.domedCover);
   assert.ok(lid.min.z < -round.caseOuter && lid.max.x > round.caseOuter, 'lid laps over the round case wall');
   // The channel is formed in the case: its floor runs from the well wall

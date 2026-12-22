@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { smoothShadeExtrusion } from './smooth-extrusion.js';
 import { boredLatheGeometry } from './bored-lathe-geometry.js';
 import {
   capsule,
@@ -115,8 +116,7 @@ function brownDetachedEscapement(movement) {
     frameLow: -0.40,
     frameHigh: -0.18,
     palletLow: -0.18,
-    palletHigh: -0.11,
-    nibHigh: 0.03,
+    palletHigh: 0.03,
     cockLow: -0.26,
     cockHigh: -0.16,
     wheelLow: -0.035,
@@ -171,16 +171,19 @@ function brownDetachedEscapement(movement) {
   const wheelOutlineAt = (advance) => wheelOutline.map((polygon) => polygon
     .map((ring) => ring.map((point) => rotateXY(point, -advance))));
 
-  // ---- Pallet I and its impulse nib. ----
-  // p94: the nib's top is 2.5 px lower (it was -52 px). The locked tooth
+  // ---- Pallet I and its impulse face. ----
+  // p94: the pallet's top is 2.5 px lower (it was -52 px). The locked tooth
   // creeps about 6 degrees after Q's deeper hook as it lifts (the lock has
-  // no draw), and at -52 px that brought the lowest tip into the nib's band
+  // no draw), and at -52 px that brought the lowest tip into the pallet’s band
   // before the wheel was released.
-  const nibTop = px(-54.5);
-  const nibWidth = px(7);
-  // tip angle while the tip is on the nib face lies between these values.
-  const contactStartTip = -Math.PI / 2 + Math.acos(-nibTop / tipRadius);
-  const contactEndTip = -Math.PI / 2 - Math.acos(-nibTop / tipRadius);
+  const palletTop = px(-54.5);
+  // The whole rectangular pallet reaches the wheel plane. Brown's measured
+  // width and height fit at the release position with no added tooth.
+  const [pl, pr, pt, pb] = raster.palletI;
+  const palletWidth = px(pr - pl);
+  // tip angle while the tip is on the pallet face lies between these values.
+  const contactStartTip = -Math.PI / 2 + Math.acos(-palletTop / tipRadius);
+  const contactEndTip = -Math.PI / 2 - Math.acos(-palletTop / tipRadius);
   const contactHalfChord = tipRadius * Math.cos(contactStartTip);
 
   // ---- Lever Q (bell crank) and its hooked head. ----
@@ -391,7 +394,7 @@ function brownDetachedEscapement(movement) {
   };
 
   // Least Q lift on the upper branch while C drives it leftward (used only
-  // to place pallet I's nib relative to the release point).
+  // to place pallet I's edge relative to the release point).
   const qMaximum = 26 * DEG;
   const cMaximum = 40 * DEG;
   const tolerance = clearance - 1e-9;
@@ -433,13 +436,13 @@ function brownDetachedEscapement(movement) {
   if (travelAtRelease === null) throw new Error('308: click C cannot release Q');
 
   const dropMargin = px(3);
-  // Face of the nib (wheel frame) when the pendulum stands as drawn.
-  const nibFaceAtContact = contactHalfChord + travelAtRelease + dropMargin;
-  const nibBottom = fromRaster([0, raster.palletI[2] + 4])[1];
+  // Face of the pallet (wheel frame) when the pendulum stands as drawn.
+  const palletFaceAtContact = contactHalfChord + travelAtRelease + dropMargin;
+  const palletBottom = palletTop - px(pb - pt);
   const pendulumPeriod = 4;
   // The right extreme leaves C 14 px clear of Q's boss once the tooth that
-  // drove the nib has left it. p94: the swing keeps its former 78 px
-  // amplitude instead of being centred on the nib: the deeper hook needs C
+  // drove the pallet has left it. p94: the swing keeps its former 78 px
+  // amplitude instead of being centred on the pallet: the deeper hook needs C
   // to carry Q 36 px (it was 12), and a swing centred on the impulse would
   // then run P's right upright into the cock and Q's stud at its left
   // extreme. The impulse now falls a little left of the swing's centre.
@@ -447,28 +450,28 @@ function brownDetachedEscapement(movement) {
   const swingAmplitude = px(78);
   const swingCentre = offsetMaximum - swingAmplitude;
   const offsetMinimum = swingCentre - swingAmplitude;
-  if (offsetMinimum > -(nibFaceAtContact + contactHalfChord + px(14))) {
+  if (offsetMinimum > -(palletFaceAtContact + contactHalfChord + px(14))) {
     throw new Error('308: the swing ends before the impulse is complete');
   }
 
-  // Only tooth points beyond the nib top radius can reach the nib.
+  // Only tooth points beyond the pallet top radius can reach the pallet.
   const wheelVertices = wheelOutline.flat(2)
-    .filter(([x, y]) => Math.hypot(x, y) >= -nibTop - px(1));
+    .filter(([x, y]) => Math.hypot(x, y) >= -palletTop - px(1));
   const rectSigned = ([x, y], x0, x1, y0, y1) => {
     const dx = Math.max(x0 - x, 0, x - x1);
     const dy = Math.max(y0 - y, 0, y - y1);
     if (dx > 0 || dy > 0) return Math.hypot(dx, dy);
     return -Math.min(x - x0, x1 - x, y - y0, y1 - y);
   };
-  const nibClearance = (advance, offset) => {
-    const face = nibFaceAtContact + offset;
-    const x0 = face - nibWidth;
+  const palletClearance = (advance, offset) => {
+    const face = palletFaceAtContact + offset;
+    const x0 = face - palletWidth;
     if (x0 > tipRadius + 0.05 || face < -tipRadius - 0.05) return 1;
     let best = Infinity;
     for (const vertex of wheelVertices) {
-      best = Math.min(best, rectSigned(rotateXY(vertex, -advance), x0, face, nibBottom, nibTop));
+      best = Math.min(best, rectSigned(rotateXY(vertex, -advance), x0, face, palletBottom, palletTop));
     }
-    for (const corner of [[x0, nibTop], [face, nibTop]]) {
+    for (const corner of [[x0, palletTop], [face, palletTop]]) {
       if (Math.hypot(...corner) > tipRadius + clearance) continue;
       best = Math.min(best, signedDistance(rotateXY(corner, advance), wheelOutline));
     }
@@ -512,14 +515,14 @@ function brownDetachedEscapement(movement) {
       advance,
       Math.min(toothPitch, advance + wheelFreeRate * travelStep),
       (value) => Math.min(
-        nibClearance(value, offset),
+        palletClearance(value, offset),
         pinWheelClearance(heldLift, value),
       ),
     );
     leftTable.push({
       advance,
       impulse: advance > 1e-7 && advance < toothPitch - 1e-7
-        && nibClearance(advance, offset) < clearance * 4,
+        && palletClearance(advance, offset) < clearance * 4,
       lift,
     });
   }
@@ -618,22 +621,33 @@ function brownDetachedEscapement(movement) {
 
   // ---- Fixed cock with its screw, and the lever stud. ----
   const [cockLeft, cockRight, cockTop, cockNeck] = raster.cockTop;
+  // The neck sweeps in to a half-round bearing end. Its two cheeks
+  // meet the straight upper block and the circular end tangentially.
+  const [cx, cy] = raster.wheelCenter;
+  const cheek = (x, side) => new THREE.CubicBezierCurve(
+    new THREE.Vector2(x, cockNeck), new THREE.Vector2(x, cockNeck + 24),
+    new THREE.Vector2(cx + side * hubRadius / S, cy - 32),
+    new THREE.Vector2(cx + side * hubRadius / S, cy)
+  ).getPoints(48).map(p => fromRaster(p.toArray()));
   const cockOutline = polygonClipping.difference(
     polygonClipping.union(
       poly([
         fromRaster([cockLeft, cockTop]), fromRaster([cockRight, cockTop]),
-        fromRaster([cockRight, cockNeck]), fromRaster([258, 214]),
-        fromRaster([228, 214]), fromRaster([cockLeft, cockNeck]),
+        ...cheek(cockRight, 1),
+        ...Array.from({length: 63}, (_, i) => {
+          const a = Math.PI * (i + 1) / 64;
+          return [hubRadius * Math.cos(a), -hubRadius * Math.sin(a)];
+        }),
+        ...cheek(cockLeft, -1).reverse(),
       ]),
-      poly(circle([0, 0], hubRadius, 48)),
       // A minimal lug in the cock's own plane carries Q's pivot stud (Brown
       // draws the stud just right of the cock, with no other support).
       capsule(fromRaster([cockRight - 6, raster.qPivot[1]]), qPivot, px(11), 32),
       poly(circle(qPivot, px(15), 48)),
     ),
-    poly(circle([0, 0], arborRadius + px(0.3), 32)),
+    poly(circle([0, 0], arborRadius + px(0.3), 64)),
   );
-  const cock = new THREE.Mesh(plate(cockOutline, Z.cockLow, Z.cockHigh), cockMaterial);
+  const cock = new THREE.Mesh(smoothShadeExtrusion(plate(cockOutline, Z.cockLow, Z.cockHigh), .17), cockMaterial);
   cock.userData.role = 'fixed-wheel-cock';
   root.add(cock);
   const cockScrew = new THREE.Mesh(
@@ -705,7 +719,7 @@ function brownDetachedEscapement(movement) {
   pendulum.userData.role = 'detached-pendulum-P';
   root.add(pendulum);
   // Each upright bows outward like the engraving's broken-off pieces P.
-  const barCentre = quadraticPoints([54, 146], [50, 360], [112, 466], 24);
+  const barCentre = quadraticPoints([54, 146], [50, 360], [112, 466], 96);
   const barHalf = 20;
   const barOutline = (mirror) => {
     const map = ([x, y]) => fromRaster([mirror ? 523 - x : x, y]);
@@ -727,8 +741,8 @@ function brownDetachedEscapement(movement) {
     const pts = [...edgeA, ...edgeB.reverse()].map(map);
     return polygonClipping.union(
       poly(mirror ? pts.reverse() : pts),
-      poly(circle(map(barCentre[0]), px(barHalf), 48)),
-      poly(circle(map(barCentre.at(-1)), px(barHalf), 48)),
+      poly(circle(map(barCentre[0]), px(barHalf), 128)),
+      poly(circle(map(barCentre.at(-1)), px(barHalf), 128)),
     );
   };
   const webOutline = poly([
@@ -743,37 +757,27 @@ function brownDetachedEscapement(movement) {
     [55, 330],
   ].map(fromRaster).reverse());
   const pendulumOutline = polygonClipping.union(barOutline(false), barOutline(true), webOutline);
-  const pendulumPlate = new THREE.Mesh(plate(pendulumOutline, Z.frameLow, Z.frameHigh), frameMaterial);
+  const pendulumPlate = new THREE.Mesh(smoothShadeExtrusion(plate(pendulumOutline, Z.frameLow, Z.frameHigh)), frameMaterial);
   pendulumPlate.userData.role = 'pendulum-P-P-and-web';
   pendulum.add(pendulumPlate);
 
-  const [pl, pr, pt, pb] = raster.palletI;
-  const palletPlate = new THREE.Mesh(
-    plate(poly([fromRaster([pl, pb]), [nibFaceAtContact, fromRaster([0, pb])[1]],
-      [nibFaceAtContact, fromRaster([0, pt])[1]], fromRaster([pl, pt])]),
-      Z.palletLow, Z.palletHigh),
-    palletMaterial,
-  );
+  // The same four edges used by the impulse solver define both caps.
+  // The left edge and screw positions follow the right edge at release.
+  const left = palletFaceAtContact - palletWidth;
+  const stock = poly([[left, palletBottom], [palletFaceAtContact, palletBottom],
+    [palletFaceAtContact, palletTop], [left, palletTop]]);
+  const seats = [left + px(12), palletFaceAtContact - px(12)].map(x => [x, (palletTop + palletBottom) / 2]);
+  const bored = polygonClipping.difference(stock, ...seats.map(c => poly(circle(c, px(3), 64))));
+  const palletPlate = new THREE.Mesh(plate(bored, Z.palletLow, Z.palletHigh), palletMaterial);
   palletPlate.userData.role = 'pallet-I-plate';
   pendulum.add(palletPlate);
-  // The nib's working face is offset so the tooth meets it after the drop.
-  const nibFaceRest = nibFaceAtContact;
-  const nib = new THREE.Mesh(
-    plate(poly([
-      [nibFaceRest - nibWidth, fromRaster([0, pt + 4])[1]],
-      [nibFaceRest, fromRaster([0, pt + 4])[1]],
-      [nibFaceRest, nibTop],
-      [nibFaceRest - nibWidth, nibTop],
-    ]), Z.palletLow, Z.nibHigh),
-    palletMaterial,
-  );
-  nib.userData.role = 'pallet-I-impulse-nib';
-  pendulum.add(nib);
-  const palletScrews = [pl + 13, pr - 10].map((x) => {
-    const screw = new THREE.Mesh(solidRod(px(4.5), Z.palletHigh - 0.01, Z.palletHigh + 0.02, 24), darkMaterial);
-    const [sx, sy] = fromRaster([x, (pt + pb) / 2]);
+  const palletScrews = seats.map(([sx, sy]) => {
+    const screw = new THREE.Mesh(solidRod(px(2.96), Z.palletLow, Z.palletHigh, 64), darkMaterial);
     screw.position.set(sx, sy, 0);
     screw.userData.role = 'pallet-I-screw';
+    const head = new THREE.Mesh(solidRod(px(4.5), Z.palletHigh, Z.palletHigh + 0.02, 64), darkMaterial);
+    head.userData.role = 'pallet-I-screw-head';
+    screw.add(head);
     pendulum.add(screw);
     return screw;
   });
@@ -826,7 +830,6 @@ function brownDetachedEscapement(movement) {
     leverHub,
     leverPlate,
     leverStud,
-    nib,
     palletPlate,
     palletScrews,
     pendulum,
@@ -846,10 +849,10 @@ function brownDetachedEscapement(movement) {
     lockPinCenter: pinCenter,
     lockPinRadius: pinRadius,
     mechanismCyclePeriod: pendulumPeriod,
-    nibBottom,
-    nibFaceAtContact,
-    nibTop,
-    nibWidth,
+    palletBottom,
+    palletFaceAtContact,
+    palletTop,
+    palletWidth,
     pendulumPeriod,
     pinClearAngle,
     qBossLocal,
@@ -874,7 +877,7 @@ function brownDetachedEscapement(movement) {
   root.userData.clickLocalToWorld = cLocalToWorld;
   root.userData.mechanism = 'Brown’s detached pendulum escapement: bell-crank Q locks a tooth of the six-toothed hooked escape wheel under its cock; click C on the broad pendulum P, P lifts Q on the leftward swing, the released wheel drops onto the single pallet I and drives it leftward, and Q relocks the next tooth; on the return C pivots aside under Q, leaving the pendulum detached.';
   root.userData.presentation = 'front elevation matching Brown’s plate: pendulum pieces P, P and web, cock with screw, hooked wheel, lever Q, click C with its stop pins, and pallet I';
-  root.userData.reconstructionNote = 'Geometry is traced from Brown’s plate at 0.018 model units per raster pixel. Q lift and C yield are solved from finite outline clearance against the moving pendulum; wheel drop, contact with pallet I’s nib and relock are kinematic. Inferred, not drawn: the nib standing up from pallet I into the wheel plane, that Q’s hooked head lies in the wheel plane on a hub behind its arm, with the hook’s rounded end seated against the locked tooth’s leading face a third of the way down it (Brown sketches it deeper, which the lift C can give Q cannot free), the round of C meeting Q’s boss on its upper side, the click’s round tip, the pivot studs, and that the pendulum translates (its suspension is outside the plate). Q’s gravity rest banking and C’s return spring are not drawn and are prescribed; passive impulse energy and impacts are not simulated.';
+  root.userData.reconstructionNote = 'Geometry is traced from Brown’s plate at 0.018 model units per raster pixel. Q lift and C yield are solved from finite outline clearance against the moving pendulum; wheel drop, contact with the right edge of pallet I and relock are kinematic. The single rectangular pallet extends into the wheel plane. Its right edge is set by the release of Q. Inferred, not drawn: that Q’s hooked head lies in the wheel plane on a hub behind its arm, with the hook’s rounded end seated against the locked tooth’s leading face a third of the way down it (Brown sketches it deeper, which the lift C can give Q cannot free), the round of C meeting Q’s boss on its upper side, the click’s round tip, the pivot studs, and that the pendulum translates (its suspension is outside the plate). Q’s gravity rest banking and C’s return spring are not drawn and are prescribed; passive impulse energy and impacts are not simulated.';
   root.userData.sourceAnimation = {
     available: false,
     independentlyReconstructed: true,

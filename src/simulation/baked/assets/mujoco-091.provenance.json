@@ -4,23 +4,23 @@
   "format": "mujoco-loop",
   "version": 1,
   "asset": "src/simulation/baked/assets/mujoco-091.json.gz",
-  "bytes": 6406,
-  "assetSha256": "4ad39ce5e55b903b3ca1be57375a2735b1527f5e8d45335dcd1152003804d107",
+  "bytes": 3977,
+  "assetSha256": "1c3367b8d6bf4a811dfd1ee1fb5a1b40516655e6a6c10f6c21e368cff06e0197",
   "motionSources": {
     "src/simulation/mujoco-triangular-eccentric/envelope.js": "83946c73a08bf1acfc4a4626360d20a096cb15d228ce8f9907e6946ea998ab8d",
     "src/simulation/mujoco-triangular-eccentric/physics.js": "5dec1c1692d58cd60bfdcd8c8c975b96dddd54bf8c60078f80e0e1ce145938de",
     "src/simulation/mujoco-triangular-eccentric/source.js": "9966b3e2a9483a088c3d66284ae9ad8a738fd62f2b9af87437ed87be20c691c7",
-    "src/simulation/mujoco-triangular-eccentric/visual.js": "3243e3dd42a1f458e1f736573a66ac295712f19aab7148af5dc3410a427e8658",
+    "src/simulation/mujoco-triangular-eccentric/visual.js": "951897cac79727e9766b345ac37590b1ea100fe67445bb3a907e6f72e358c779",
     "src/simulation/mujoco/simulation.js": "425b09d5a4eb3dfd10edc1af6453a069cfa9b880b8239c06431fe46fabedde9e"
   },
   "visualSourcesAtBake": {
-    "src/simulation/mujoco-triangular-eccentric/geometry.js": "8d376a49a2be5b91bb48c12f7be754fe7d235d75ee913144face37a923ebd9af"
+    "src/simulation/mujoco-triangular-eccentric/geometry.js": "c3e41f6931067e6dd9f11e5d8769a16b451b56ad8a7a049548d6eb58de0defc2"
   },
   "physicsXmlSha256": {
-    "default": "8da544a2408bc2ba1756a98a2c4a0290bf9e55151c54650cd5bea1304c1f6913"
+    "default": "b0ec90aad09af56091fe65ac8ca47e593491c3bd22c619c7c867240c7ac1f035"
   },
   "fullXmlSha256": {
-    "default": "4779ec0d7ddfe27875e72c8d11491907fe8395e6c2323257b7cd2677e6e681ab"
+    "default": "93c0ed981d3fd75a00aec6d04c3d232abf985fe6c7b4b64b66842380abe48cfe"
   },
   "config": {
     "sampleRate": 60,
@@ -41,32 +41,32 @@
         "duration": 4,
         "samples": 250,
         "dt": 0.016,
-        "startTime": 28,
+        "startTime": 36,
         "periods": 1,
         "drivePeriod": 4
       },
       "closure": {
-        "rawSeamPixels": 9.991593963399072e-12,
-        "maximumCorrectionPixels": 1.9761969838327786e-12,
-        "maximumRotationCorrection": 0,
+        "rawSeamPixels": 3.679732009205201e-12,
+        "maximumCorrectionPixels": 2.9976021664879227e-12,
+        "maximumRotationCorrection": 2.9802322387695312e-8,
         "wraps": [
           {
             "key": "blocks.input",
-            "angle": 6.283185307187259,
-            "rawAngle": 6.283185307187259
+            "angle": 6.283185307164909,
+            "rawAngle": 6.283185307164909
           }
         ]
       },
-      "roundTripPixels": 0.000007839092642855266,
+      "roundTripPixels": 0.004736478360328755,
       "seam": {
-        "seamStepPixels": 3.0883620192473273,
-        "interiorStepPixels": 3.143095071390239,
-        "seamSecondPixels": 0.07782708547045095,
-        "interiorSecondPixels": 0.13680458068847656
+        "seamStepPixels": 3.0897049571829327,
+        "interiorStepPixels": 3.1399244566782833,
+        "seamSecondPixels": 0.07782897203968468,
+        "interiorSecondPixels": 0.15000104904174805
       }
     }
   },
   "extras": [],
   "removed": [],
-  "bakeSeconds": 1.5269791040420533
+  "bakeSeconds": 1.1387289339999997
 }

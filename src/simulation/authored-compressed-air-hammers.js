@@ -1,5 +1,6 @@
 import {correctHammerWorkingParts} from './hammer-working-parts.js';
 import {plate, poly, circle, polygonClipping, spline} from './finite-plate-geometry.js';
+import {smoothShadeExtrusion} from './smooth-extrusion.js';
 import {mergePassageParts} from './finite-fluid-passages.js';
 import {boredLatheGeometry} from './bored-lathe-geometry.js';
 import * as THREE from 'three';
@@ -73,33 +74,53 @@ function buildBroadHollowFrame(root, bx, by, shaftCenter) {
   const half = 0.30;
   const map = (points) => points.map(([x, y]) => [bx(x), by(y)]);
   const rect = (x0, y0, x1, y1) => poly(map([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]));
-  const outline = poly(map([
-    [80, 965], [80, 888], [115, 888], [115, 752], [135, 722], [175, 705],
-    [350, 700], [352, 760], [368, 780], [392, 778], [420, 748], [447, 695],
-    [457, 660], [462, 600], [460, 555], [445, 505], [425, 440], [417, 380],
-    [413, 300], [410, 232], [485, 232], [485, 380], [690, 380], [690, 232],
-    [715, 232], [715, 194], [765, 194], [752, 300], [735, 400], [720, 435],
-    [650, 475], [610, 510], [587, 560], [585, 610], [595, 660], [620, 720],
-    [650, 785], [670, 830], [697, 820], [730, 700], [785, 668], [785, 645],
-    [900, 645], [905, 668], [930, 700], [945, 800], [965, 868], [1000, 900],
-    [1000, 965],
-  ]));
-  const opening = poly(map([
-    [455, 410], [690, 404], [650, 420], [600, 465], [570, 520], [557, 590],
-    // The S-arm's inner edge is kept about 33 px inside its outer edge all
-    // the way to the foot (it used to cross it at y 760, pinching the
-    // casting in two).
-    [562, 650], [575, 705], [605, 760], [630, 820], [640, 888], [400, 888], [405, 860],
-    [420, 810], [445, 760], [475, 690], [487, 620], [485, 570], [465, 490],
-    [452, 440],
-  ]));
-  const arch = poly(map([
-    [722, 888], [735, 780], [760, 720], [810, 693], [870, 698], [905, 730],
-    [925, 800], [935, 888],
-  ]));
+  // Keep the machined lands flat. Each long run between them is a
+  // tangent curve, with the passage centreline fixing the narrow waist.
+  // Coordinates are doubled plate pixels, measured from the upper left.
+  function profile(start, segments) {
+    const path = new THREE.Path();
+    path.moveTo(...start);
+    for (const segment of segments) {
+      if (segment.length === 2) path.lineTo(...segment);
+      else path.bezierCurveTo(...segment);
+    }
+    return poly(map(path.getPoints(48).map(p => p.toArray())));
+  }
+  const outline = profile([80,965], [
+    [80,888], [115,888], [115,765],
+    [115,710, 163,700, 200,700], [350,700], [350,743],
+    [350,781, 380,798, 411,759],
+    [442,720, 462,675, 462,601],
+    [462,510, 410,465, 410,348],
+    [410,232], [485,232], [485,359],
+    [485,374, 492,380, 509,380], [663,380],
+    [684,380, 690,374, 690,359],
+    [690,232], [715,232], [715,194], [765,194],
+    [756,344, 754,430, 705,455],
+    [656,480, 585,501, 585,608],
+    [585,683, 659,755, 679,828],
+    [699,755, 719,680, 785,653], [785,645], [900,645], [900,657],
+    [962,682, 925,827, 971,865],
+    [994,884, 1000,892, 1000,916], [1000,965],
+  ]);
+  const opening = profile([482,406], [
+    [689,406],
+    [640,422, 557,471, 557,601],
+    [557,718, 641,760, 641,888],
+    [400,888],
+    [400,794, 487,758, 487,604],
+    [487,501, 451,479, 451,434],
+    [451,415, 459,406, 482,406],
+  ]);
+  // Round crown, vertical tangents down to the flat bed.
+  const arch = profile([722,888], [
+    [722,777, 743,693, 836,693],
+    [929,693, 913,772, 928,837],
+    [934,863, 950,882, 972,888],
+  ]);
   // The shaft bosses are cut out here and added below with real bores.
   const bosses = [[405, 486], [689, 716]];
-  let body = polygonClipping.difference(outline, opening, arch,
+  const body = polygonClipping.difference(outline, opening, arch,
     ...bosses.map(([x0, x1]) => rect(x0, 228, x1, 348)));
   // Pump D rises through a round-cornered gap in the pocket's top wall.
   const pocketWindow = polygonClipping.union(rect(150, 718, 336, 888),
@@ -130,13 +151,15 @@ function buildBroadHollowFrame(root, bx, by, shaftCenter) {
   const passageHalfDepth = 0.18;
   const front = polygonClipping.difference(body, pocketWindow);
   const frame = blocks.hollowReservoirFrame;
+  frame.userData.castingProfile = front;
   frame.geometry.dispose();
+  const casting = (shape, low, high) => smoothShadeExtrusion(plate(shape, low, high));
   frame.geometry = mergePassageParts([
-    plate(front, -half, -passageHalfDepth),
-    plate(polygonClipping.difference(front, channel), -passageHalfDepth, passageHalfDepth),
-    plate(front, passageHalfDepth, half),
+    casting(front, -half, -passageHalfDepth),
+    casting(polygonClipping.difference(front, channel), -passageHalfDepth, passageHalfDepth),
+    casting(front, passageHalfDepth, half),
     // The pocket's back wall stands behind pump D.
-    plate(polygonClipping.intersection(body, rect(115, 700, 352, 888)), -0.52, -half),
+    casting(polygonClipping.intersection(body, rect(115, 700, 352, 888)), -0.52, -half),
   ]);
   frame.position.set(0, 0, 0);
   frame.rotation.set(0, 0, 0);

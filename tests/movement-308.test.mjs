@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as THREE from 'three';
+import {nativePlateContours, signedArea} from '../scripts/lib/weighted-clutch-native-contours.mjs';
 import { createMovementModel } from '../src/simulation/registry.js';
 
 const catalog = JSON.parse(await readFile(
@@ -29,13 +30,22 @@ const polygonGap = (a, b) => Math.min(
   ...polygonVertices(a).map((point) => data.signedDistance(point, b)),
   ...polygonVertices(b).map((point) => data.signedDistance(point, a)),
 );
-const nibGap = (state) => {
-  const face = g.nibFaceAtContact + state.pendulumOffset;
-  const x0 = face - g.nibWidth;
-  const wheel = data.wheelOutlineAt(state.wheelAdvance);
-  const rect = [[[[x0, g.nibBottom], [face, g.nibBottom], [face, g.nibTop], [x0, g.nibTop], [x0, g.nibBottom]]]];
-  return polygonGap(rect, wheel);
+const contours = nativePlateContours(data.blocks.palletPlate.geometry)
+  .sort((a,b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)));
+const palletGap = (state) => {
+  const rim = contours[0].map(([x,y]) => [x + state.pendulumOffset, y]);
+  return polygonGap([[[...rim, rim[0]]]], data.wheelOutlineAt(state.wheelAdvance));
 };
+test('308 uses the entire rectangular pallet at the tooth, with two screw bores', () => {
+  assert.equal(contours.length, 3);
+  assert.equal(contours[0].length, 4);
+  const box = new THREE.Box3().setFromBufferAttribute(data.blocks.palletPlate.geometry.attributes.position);
+  const wheel = new THREE.Box3().setFromObject(data.blocks.wheelPlate);
+  assert.ok(box.min.z <= wheel.min.z && box.max.z > 0);
+  assert.ok(Math.abs(box.max.x - g.palletFaceAtContact) < 1e-6);
+  assert.ok(Math.abs(box.max.x - box.min.x - 78 * g.rasterScale) < 1e-6);
+  assert.ok(!data.blocks.pendulum.children.some(m => m.userData.role === 'pallet-I-impulse-nib'));
+});
 const pinGap = (state) => {
   const head = g.leverHeadOutline.map((polygon) => polygon.map(
     (ring) => ring.map((point) => data.leverPoint(point, state.leverLift)),
@@ -113,17 +123,17 @@ test('308 advances exactly one tooth per pendulum cycle, only while swinging lef
   assert.ok(Math.abs(a.wheelAngle - b.wheelAngle - g.toothPitch) < 1e-9);
 });
 
-test('308 finite outlines: Q hook, pallet I nib, Q and C never interpenetrate, and Q relocks every tooth', () => {
+test('308 finite outlines: Q hook, pallet I, Q and C never interpenetrate, and Q relocks every tooth', () => {
   let minimumPin = Infinity;
-  let minimumNib = Infinity;
+  let minimumPallet = Infinity;
   let minimumClick = Infinity;
-  let impulseNib = Infinity;
+  let impulsePallet = Infinity;
   for (let i = 0; i <= 1600; i += 1) {
     const state = data.stateAtTime(period * i / 1600);
     minimumPin = Math.min(minimumPin, pinGap(state));
-    const nib = nibGap(state);
-    minimumNib = Math.min(minimumNib, nib);
-    if (state.impulseActive) impulseNib = Math.min(impulseNib, nib);
+    const pallet = palletGap(state);
+    minimumPallet = Math.min(minimumPallet, pallet);
+    if (state.impulseActive) impulsePallet = Math.min(impulsePallet, pallet);
     minimumClick = Math.min(minimumClick, polygonGap(
       leverWorld(state.leverLift),
       clickWorld(state.pendulumOffset, state.clickAngle),
@@ -135,10 +145,10 @@ test('308 finite outlines: Q hook, pallet I nib, Q and C never interpenetrate, a
   // between rows may give back up to three quarters of it, never more.
   const floor = g.clearance / 4;
   assert.ok(minimumPin >= floor, `pin ${minimumPin}`);
-  assert.ok(minimumNib >= floor, `nib ${minimumNib}`);
+  assert.ok(minimumPallet >= floor, `pallet ${minimumPallet}`);
   assert.ok(minimumClick >= floor, `click ${minimumClick}`);
-  console.log({ minimumPin, minimumNib, minimumClick, impulseNib });
-  assert.ok(impulseNib < 4 * g.clearance, `impulse contact is maintained: ${impulseNib}`);
+  console.log({ minimumPin, minimumPallet, minimumClick, impulsePallet });
+  assert.ok(impulsePallet < 4 * g.clearance, `impulse contact is maintained: ${impulsePallet}`);
 });
 
 test('308 geometry buffers stay fixed while animating', () => {

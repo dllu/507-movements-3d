@@ -9,7 +9,8 @@ import {
 import {fitPistonGuide} from './piston-guide-parts.js';
 import {makeBoredLinkRod} from './bored-link-rod.js';
 import {capsule,plate,poly,circle,polygonClipping as clip} from './finite-plate-geometry.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {smoothShadeExtrusion} from './smooth-extrusion.js';
+import {creaseIndexedNormals} from './crease-normals.js';
 
 function addRole(object, role) {
   object.userData.role = role;
@@ -293,74 +294,74 @@ function stoneLiftingTongs(movement) {
     [-1.931097, 2.879805],
     [-2.155107, 1.307302],
   ];
-  // Pass 96: the traced outline's deep concave kinks became long grooves
-  // along the stone's depth in rotated views. Every vertex except the two
-  // bite seats (indices 0 and 11) is drawn 65% of the way out to the
-  // outline's convex hull, leaving a shallow rough-hewn wobble with Brown's
-  // silhouette and the seats where they were.
-  const hull = (() => {
-    const pts = sourceStoneOutline.map(([x, y]) => [x, y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const half = (list) => { const out = []; for (const p of list) { while (out.length >= 2 && cross(out.at(-2), out.at(-1), p) <= 0) out.pop(); out.push(p); } return out; };
-    const lower = half(pts), upper = half([...pts].reverse());
-    return [...lower.slice(0, -1), ...upper.slice(0, -1)];
-  })();
-  const towardHull = ([x, y]) => {
-    let best = null, bestDistance = Infinity;
-    hull.forEach((a, i) => {
-      const b = hull[(i + 1) % hull.length], dx = b[0] - a[0], dy = b[1] - a[1];
-      const t = THREE.MathUtils.clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1);
-      const q = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(q[0] - x, q[1] - y);
-      if (d < bestDistance) { bestDistance = d; best = q; }
-    });
-    return [x + 0.65 * (best[0] - x), y + 0.65 * (best[1] - y)];
-  };
-  const stoneShapePoints = sourceStoneOutline.map((point, index) => {
-    const [x, y] = index === 0 || index === 11 ? point : towardHull(point);
-    return [x * sourceScale, y * sourceScale];
-  });
-  // The two points bite into small sockets in the stone's sides (the bite
-  // seats), each in the plane of its own tong: the stone is one solid built
-  // of five stacked layers whose outline is Brown's, with a V-socket at the
-  // left seat in the left tong's layer and at the right seat in the right's.
-  // The stone is centred on z 0, the plane of the shackle and hoist rope, so
-  // the pull passes straight through its centre of gravity. The left tong
-  // works at z +tongPlaneZ and the right at -tongPlaneZ.
-  // Pass 101: each socket is the tong point's own V (half-angle atan(0.12 /
-  // 0.29), apex 0.05 in from the seat) offset by a 0.004 running clearance,
-  // so at the lift the point fills it and visibly bites; the old wider,
-  // deeper socket left the point standing 0.03-0.05 off its flanks.
-  const nibHalfAngle = Math.atan2(0.12, 0.29), nibClearance = 0.004;
-  const socketDepth = 0.05 + nibClearance / Math.sin(nibHalfAngle);
-  const socketHalfWidth = socketDepth * Math.tan(nibHalfAngle), socketUpperOpening = 0.016;
-  const stoneOutlineWithSockets = (sockets) => {
-    const points = [];
-    stoneShapePoints.forEach(([x, y], index) => {
-      const seat = sockets.find((side) => index === (side < 0 ? 0 : 11));
-      if (!seat) { points.push([x, y]); return; }
-      const inward = seat < 0 ? 1 : -1;
-      // Brown's outline runs down the left side from the seat and up the
-      // right side to it; keep the socket's rim points in that order.
-      // The point withdraws up and out about 32 degrees off the socket
-      // axis, steeper than the V's 22.5-degree flank, so the upper flank
-      // opens to a wider rim (straight from the seat) and clears the
-      // withdrawing apex; the lower flank stays the point's own V.
-      const up = socketHalfWidth + socketUpperOpening, down = socketHalfWidth;
-      const [first, last] = inward > 0 ? [up, -down] : [-down, up];
-      points.push([x, y + first], [x + socketDepth * inward, y], [x, y + last]);
-    });
-    return poly(points);
-  };
+  // The ink has a softly uneven top, four eased corners and a shallow
+  // dip along the right flank. Keep the two surveyed seats and the ground
+  // datum exact. Do not drag all the kinks of the 2-D animation through
+  // the block as full-depth grooves.
   const stoneHalfDepth = 3.25 / 2;
-  const stoneLayers = [
-    [-stoneHalfDepth, -0.26, []],
-    [-0.26, 0, [1]],
-    [0, 0.26, [-1]],
-    [0.26, stoneHalfDepth, []],
-  ].map(([low, high, sockets]) => plate(stoneOutlineWithSockets(sockets), low, high));
-  const stoneBody = addRole(new THREE.Mesh(mergeGeometries(stoneLayers), stoneMaterial),
+  // Let the point reach the bottom of the V to within the numerical
+  // allowance. The upper lip leaves room for the arc of entry.
+  const pointDepth = .05, socketDepth = pointDepth + .0001;
+  const down = .015, up = .041;
+  const seatY = sourceScale;
+  const section = (z, inset) => {
+    const path = new THREE.Path();
+    // Socket only in the depth occupied by this jaw. Ease its ends back
+    // to the side wall, leaving no buried caps or seams through the block.
+    const socket = sign => {
+      const x = sign * 2 * sourceScale;
+      const weight = THREE.MathUtils.clamp((.14 - Math.abs(z + sign * tongPlaneZ)) / .04, 0, 1);
+      path.lineTo(x - sign * weight * socketDepth, seatY);
+      path.lineTo(x, seatY + (sign > 0 ? up : -down));
+    };
+    const curve = (...coords) => path.bezierCurveTo(...coords.map(x => x * sourceScale));
+    path.moveTo(-2 * sourceScale, seatY + up);
+    socket(-1);
+    curve(-2,.51, -2.12,.30, -2.12,-.4);
+    curve(-2.12,-1.1, -2.04,-1.9, -2.04,-2.73);
+    curve(-2.04,-3.12, -1.99,sourceGroundY, -1.72,sourceGroundY);
+    curve(-1.09,sourceGroundY, -.70,-2.94, -.05,-2.99);
+    curve(.60,-3.04, 1.07,sourceGroundY, 1.70,sourceGroundY);
+    curve(1.97,sourceGroundY, 2.04,-3.12, 2.04,-2.68);
+    curve(2.04,-1.60, 1.92,-1.23, 2.04,-.63);
+    curve(2.16,-.03, 2,.39, 2,1 - down / sourceScale);
+    socket(1);
+    curve(2,1.48, 2.07,1.83, 2.07,2.55);
+    curve(2.07,2.87, 2.04,2.96, 1.80,2.98);
+    curve(.91,3.05, .80,3.19, -.15,3.09);
+    curve(-1.10,2.99, -1.04,3.10, -1.73,3.06);
+    curve(-2.03,3.04, -2.07,2.93, -2.07,2.62);
+    curve(-2.07,1.9, -2,1.5, -2,1 + up / sourceScale);
+    return path.getPoints(16).slice(0, -1).map(p => p.multiplyScalar(1 - inset));
+  };
+  const rim = Array.from({length: 13}, (_, i) => {
+    const a = i * Math.PI / 24;
+    return [stoneHalfDepth - .13 * (1 - Math.sin(a)), .068 * (1 - Math.cos(a))];
+  });
+  const levels = [
+    ...rim.slice().reverse().map(([z, inset]) => [-z, inset]),
+    ...[-.28,-.22,-.02,.02,.22,.28].map(z => [z,0]),
+    ...rim,
+  ];
+  const positions = [], triangles = [];
+  for (const [z, inset] of levels) {
+    const points = section(z, inset), n = points.length, base = positions.length / 3;
+    for (const p of points) positions.push(p.x, p.y, z);
+    if (base) for (let i = 0; i < n; i++) {
+      const a = base + i, b = base + (i + 1) % n;
+      triangles.push(a-n,b-n,b, a-n,b,a);
+    }
+    if (Math.abs(z) === stoneHalfDepth) {
+      for (const [a,b,c] of THREE.ShapeUtils.triangulateShape(points, [])) {
+        triangles.push(base + a, base + (z > 0 ? b : c), base + (z > 0 ? c : b));
+      }
+    }
+  }
+  const block = new THREE.BufferGeometry();
+  block.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  block.setIndex(triangles);
+  const stoneBody = addRole(new THREE.Mesh(creaseIndexedNormals(block), stoneMaterial),
     'source-profiled-lifted-stone');
-  stoneLayers.forEach((layer) => layer.dispose());
   stone.add(stoneBody);
   // Brown draws the stone already hanging in the nippers. The canvas cycle
   // also opens the tongs while the stone is down, so the stone needs a
@@ -400,13 +401,6 @@ function stoneLiftingTongs(movement) {
     'right-biting-tong-with-upper-left-arm');
   root.add(leftJaw, rightJaw);
 
-  const sourceLeftCurve = [
-    [0, 0],
-    [-0.955, 0.601],
-    [-2.121, 0.849],
-    [-3.359, 0.460],
-    [leftBiteLocal.x, leftBiteLocal.y],
-  ];
   const armLength = memberLength * sourceScale;
   const fulcrumPinRadius = 0.15;
   const sidePinRadius = 0.105;
@@ -419,36 +413,33 @@ function stoneLiftingTongs(movement) {
     const sign = side === 'left' ? 1 : -1;
     const finalPoint = new THREE.Vector3(leftBiteLocal.x * sourceScale,
       sign * leftBiteLocal.y * sourceScale, 0);
-    const tipDirection = new THREE.Vector3(Math.SQRT1_2, -sign * Math.SQRT1_2, 0);
-    // The bar stops 0.24 short of the seat; the tapered point carries on to
-    // an apex 0.05 inside the stone's side, in its V socket.
-    const barEnd = finalPoint.clone().addScaledVector(tipDirection, -0.24);
-    const curvePoints = sourceLeftCurve.map(([x, y]) =>
-      new THREE.Vector3(x * sourceScale, sign * y * sourceScale, 0));
-    curvePoints[curvePoints.length - 1] = barEnd;
-    const curve = new THREE.CatmullRomCurve3(curvePoints, false, 'centripetal');
-    const centreline = curve.getPoints(40).map((p) => [p.x, p.y]);
-    const jawHalfWidth = 0.12;
-    const normal = [-tipDirection.y, tipDirection.x];
-    const apex = finalPoint.clone().addScaledVector(tipDirection, 0.05);
-    const nib = poly([
-      [barEnd.x + normal[0] * jawHalfWidth, barEnd.y + normal[1] * jawHalfWidth],
-      [apex.x, apex.y],
-      [barEnd.x - normal[0] * jawHalfWidth, barEnd.y - normal[1] * jawHalfWidth],
-    ]);
+    // Lay out the concentric cheeks in the closed pose, then take the
+    // outline back into the arm's frame. Both arcs terminate directly
+    // on the tapered point. The seat stays fixed as the arm swings.
+    const radius = 2.60 * sourceScale, halfWidth = .12;
+    const arc = offset => {
+      const r = radius + offset;
+      const stop = Math.acos((radius - (jawPivotRestY - 1) * sourceScale - offset) / r);
+      return Array.from({length: 129}, (_, i) => {
+        const a = stop * i / 128;
+        const x = -r * Math.sin(a), y = r * Math.cos(a) - radius;
+        return [(x + y) * Math.SQRT1_2, sign * (y - x) * Math.SQRT1_2];
+      });
+    };
+    const tip = pointDepth * Math.SQRT1_2;
+    const jawProfile = poly([...arc(halfWidth), [finalPoint.x + tip, finalPoint.y - sign * tip],
+      ...arc(-halfWidth).reverse()]);
     const outline = clip.union(
       capsule([0, 0], [armLength, 0], 0.10, 24),
       poly(circle([0, 0], fulcrumPinRadius + pinClearance + 0.06, 96)),
       poly(circle([armLength, 0], sidePinRadius + pinClearance + 0.05, 96)),
-      ...centreline.slice(1).map((point, index) =>
-        capsule(centreline[index], point, jawHalfWidth, 16)),
-      nib,
+      jawProfile,
     );
     const body = plate(clip.difference(outline,
       poly(circle([0, 0], fulcrumPinRadius + pinClearance, 96)),
       poly(circle([armLength, 0], sidePinRadius + pinClearance, 96))),
     -tongDepth / 2, tongDepth / 2);
-    const tongBody = addRole(new THREE.Mesh(body, material),
+    const tongBody = addRole(new THREE.Mesh(smoothShadeExtrusion(body), material),
       `${side}-tong-arm-eye-curved-jaw-and-point`);
     jaw.add(tongBody);
     // The seat point stays fixed in the tong (its index is not drawn).
@@ -716,7 +707,7 @@ function stoneLiftingTongs(movement) {
         officialCanvasEvidence:
           'The official inline mm_494 model supplies four 1.8-unit rhombus members, 35- and 45-degree jaw poses, exact bite seats at (-2,1)/(2,1), a 0.480709-unit rigid stone lift, phases 0/.2/.4/.5/.7/.9, and 15 cycles per minute.',
         reconstructionDisclosure:
-          'Source-space pivot, bite, outline, phase, and travel values are preserved. Single-outline tong plates (arm, eye, curved jaw and point in one extrusion), layer separation at the crossed fulcrum (tongs at z +-0.12, each link in the plane of the tong it never touches, strap and hoist rope in the stone’s centre plane so the pull passes through its centre of gravity), extrusion depths, materials, bite markers, camera, and ideal virtual-work annotation are original 3D engineering choices.',
+          'Source-space pivot, bite, phase, and travel values are preserved. The stone outline follows the engraving with a local seat for each jaw. Single-outline tong plates (arm, eye, curved jaw and point in one extrusion), layer separation at the crossed fulcrum (tongs at z +-0.12, each link in the plane of the tong it never touches, strap and hoist rope in the stone’s centre plane so the pull passes through its centre of gravity), extrusion depths, materials, bite markers, camera, and ideal virtual-work annotation are original 3D engineering choices.',
       },
       fidlerArchivePageUrl:
         'https://archive.org/details/notesonbuildingc02fidliala/page/n244/mode/2up',
@@ -742,7 +733,8 @@ function stoneLiftingTongs(movement) {
     new THREE.Vector3(2.85, 6.9, 2.15),
   );
   root.userData.cameraDistanceScale = 1.03;
-  root.userData.cameraDirection = new THREE.Vector3(1.8, 1.5, 11);
+  root.userData.cameraDirection = new THREE.Vector3(0, 0, 1);
+  root.userData.cameraFov = 6;
   root.userData.groundFloorY = groundFloorY;
   markShadows(root);
   for (const marker of [

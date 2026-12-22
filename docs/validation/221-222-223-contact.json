@@ -6,7 +6,7 @@
     },
     {
       "file": "src/simulation/authored-stepped-sector-gears.js",
-      "sha256": "c0342d29ebb60bf585e15dc82dd4920acfea7ae3011f87d4a408dbd512eb6978"
+      "sha256": "15963d6c41904707b9af2dc8d31abe41b9d0efb6ca1e6f41afa0ef1988da5aa9"
     },
     {
       "file": "src/simulation/variable-idler-gear-parts.js",
@@ -26,11 +26,11 @@
     },
     {
       "file": "src/simulation/variable-sector-parts.js",
-      "sha256": "a7dc906d85bb95772d512768b9eee56314dad77c943462e6ce0c7911765994da"
+      "sha256": "41aa444a26526064cf7bed25c8e9536c30fba62a65da544f535386d76e052703"
     },
     {
       "file": "src/simulation/generated-stepped-sector-relief.js",
-      "sha256": "773f9d6837ebf0ca667a6e9caf682b1f4b0419da5d0d97624582cc0900351332"
+      "sha256": "eab257f0145c515f512736fc3a9dbd199904b0d2f873eb82d1cb334267b5102c"
     },
     {
       "file": "src/simulation/bored-lathe-geometry.js",
@@ -41,12 +41,24 @@
       "sha256": "48b130e220ce4b59faf730ddc50987dfc94dbcd7badd6c0f9dad6061cc1dba78"
     },
     {
+      "file": "src/simulation/smooth-extrusion.js",
+      "sha256": "80cdff664adc3868d7b1c90ee85d7ab8d5dc6b2da518d1522c70a980e1d6b6b9"
+    },
+    {
+      "file": "scripts/generate-stepped-sector-relief.py",
+      "sha256": "04d77e07cab46bdcb35adf32905c3fb395164f484f8e55c7560207482ac243ef"
+    },
+    {
+      "file": "scripts/smooth_profile_ease.py",
+      "sha256": "63689cfa56ed9f8eb88307bc79a4cd4328b076eecc24aa199afd5a1ae32ef65a"
+    },
+    {
       "file": "scripts/review-variable-idler-contact.py",
       "sha256": "955c5838b60a4258f4df0548022e378f85a48ec83705cceab14201b850c9495f"
     },
     {
       "file": "scripts/export-variable-idler-contact.mjs",
-      "sha256": "777f86d41d5292501b2e8417a47a5978d59821f9605b2db17e00f886764cf88f"
+      "sha256": "0b5b3691b214ef1e211c07163816d881c34f71e4eed31dc72303faa2df739d65"
     }
   ],
   "method": "Intersection of actual rendered gear triangle projections over full cycles and 223 transition-neighborhood poses; parallel planar gear solids. Includes sector webs and hubs; excludes other hubs, guides, links and journals, which have scoped finite-solid tests. Max active gap compares each continuously meshing 221/222 pair and the active 223 pair.",
@@ -82,8 +94,8 @@
       "poses": 538,
       "penetratingPairPoses": 0,
       "maximumOverlapArea": 0.0,
-      "maximumClosestGap": 0.004757742211768557,
-      "maximumActiveGap": 0.006789478057976285,
+      "maximumClosestGap": 0.004765640376477323,
+      "maximumActiveGap": 0.006786538561751028,
       "worst": {
         "phase": 0.0007246093749999999,
         "pair": 0,

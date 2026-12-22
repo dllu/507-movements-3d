@@ -177,7 +177,7 @@ test('movement 223 preserves the source radii, sectors, and tooth systems', () =
     sourceReference.plate223.rasterDriverCenter.distanceTo(
       sourceReference.plate223.rasterOutputCenter,
     ),
-    250.00799987200408,
+    Math.hypot(2, 239),
     1e-10,
     'engraving shaft spacing',
   );
@@ -260,16 +260,16 @@ test('movement 223 uses true involutes and relieved changeover teeth', () => {
       ...driverSector.userData.workingTeeth,
       ...outputSector.userData.workingTeeth,
     ]) {
-      assert.equal(tooth.userData.toothProfile, 'true-involute');
-      assert.equal(tooth.userData.transitionRelieved, false);
+      assert.equal(tooth.toothProfile, 'true-involute');
+      assert.equal(tooth.transitionRelieved, false);
     }
     for (const tooth of driverSector.userData.transitionTeeth) {
       assert.equal(
-        tooth.userData.toothProfile,
+        tooth.toothProfile,
         'true-involute-transition-relieved',
       );
-      assert.equal(tooth.userData.transitionRelieved, true);
-      assert.ok(tooth.userData.outerRadius < tooth.userData.pitchRadius);
+      assert.equal(tooth.transitionRelieved, true);
+      assert.ok(tooth.outerRadius < tooth.pitchRadius);
     }
     near(
       driverSector.userData.module,
@@ -278,12 +278,14 @@ test('movement 223 uses true involutes and relieved changeover teeth', () => {
       `plane ${index} modules`,
     );
   });
-  for (let index = 1; index < geometry.planeZs.length; index += 1) {
-    assert.ok(
-      geometry.planeZs[index] - geometry.planeZs[index - 1]
-        > geometry.sectorDepth,
-      `planes ${index - 1} and ${index} have positive axial clearance`,
-    );
+  const { planeZs, sectorDepth } = geometry;
+  for (let i = 0; i < planeZs.length; i++) {
+    for (let j = 0; j < i; j++) {
+      assert.ok(Math.abs(planeZs[i] - planeZs[j]) > sectorDepth,
+        `planes ${i} and ${j} have positive axial clearance`);
+    }
+    const pitch = (geometry.totalLayerWidth - sectorDepth) / (planeZs.length - 1);
+    assert.ok(Math.abs(planeZs[i] - planeZs.at(i - 1)) <= 2 * pitch);
   }
   assert.equal(transmission.historicalTransitionInterferenceRemoved, true);
   assert.match(transmission.transitionMethod, /offline-swept-sector-end-relief-with-prescribed-speed-jumps/);
@@ -360,18 +362,13 @@ test('movement 223 runtime binds both shafts while 262 remains authored', () => 
     assert.ok(blocks.contactMarkers.every((marker) => !marker.visible),
       'undrawn contact markers stay hidden');
   }
-  const bounds = new THREE.Box3().setFromObject(model.root);
-  const size = bounds.getSize(new THREE.Vector3());
-  assert.ok(size.x > 5.3);
-  assert.ok(size.y > 8.1);
-  // Four sector planes, Brown's front hub collar and shaft ends flush with it.
-  assert.ok(size.z > 1.7);
+  // Every visible solid belongs to a sector, shaft or collar.
   let meshCount = 0;
-  model.root.traverse((object) => {
-    if (object.isMesh) meshCount += 1;
+  model.root.traverseVisible(object => {
+    if (object.isMesh) meshCount++;
   });
-  assert.ok(meshCount >= 110);
-  assert.ok(model.cameraDirection.z > model.cameraDirection.x);
+  assert.equal(meshCount, 8 + 2 + 2);
+  assert.ok(model.cameraDirection.angleTo(Z_AXIS) < 1e-8);
 
   const movement507 = createMovementModel(catalog.movements[506]);
   assert.equal(catalog.movements[506].id, 507);
@@ -385,10 +382,10 @@ test('movement 223 runtime binds both shafts while 262 remains authored', () => 
   disposeModel(model.root);
 });
 
-test('movement 223 carries Brown’s front hub collar on both arbors and closes the sector seams', () => {
+test('movement 223 fits Brown’s collars and leaves only a short shaft end at each face', () => {
   const model = createMovementModel(catalog.movements[222]);
   const { blocks, geometry } = model.root.userData;
-  const frontFace = geometry.planeZs.at(-1) + geometry.sectorDepth / 2;
+  const frontFace = Math.max(...geometry.planeZs) + geometry.sectorDepth / 2;
   assert.equal(blocks.hubCollars.length, 2);
   for (const [collar, assembly] of [
     [blocks.hubCollars[0], blocks.driverAssembly],
@@ -401,17 +398,59 @@ test('movement 223 carries Brown’s front hub collar on both arbors and closes 
     near(collar.position.z - (box.max.y - box.min.y) / 2, frontFace, 1e-6,
       'collar seated on the front sector face');
   }
-  const laps = [];
-  model.root.traverse((object) => {
-    if (/web-lap-behind-front-sector$/.test(object.userData.role ?? '')) laps.push(object);
-  });
-  assert.ok(laps.length >= 6, 'every abutting pair of planes is lapped');
-  for (const lap of laps) {
-    const sector = lap.parent;
-    lap.geometry.computeBoundingBox();
-    const radius = Math.max(...[...Array(lap.geometry.attributes.position.count).keys()]
-      .map((i) => Math.hypot(lap.geometry.attributes.position.getX(i), lap.geometry.attributes.position.getY(i))));
-    assert.ok(radius < sector.userData.rootRadius, 'lap stays inside its own root circle');
+  for (const shaft of [blocks.driverShaft, blocks.outputShaft]) {
+    const box = new THREE.Box3().setFromObject(shaft, true);
+    near(box.max.x, 0.25, 1e-6, 'shaft radius at half the collar radius');
+    near(box.max.z - (frontFace + geometry.collarDepth), 0.02, 1e-6, 'front shaft end');
+    near(-frontFace - box.min.z, 0.02, 1e-6, 'back shaft end');
+  }
+  disposeModel(model.root);
+});
+
+test('223 has one closed bored extrusion per plane with no extra stock behind adjacent sectors', () => {
+  const model = createMovementModel(catalog.movements[222]);
+  const { blocks, geometry } = model.root.userData;
+  for (const sector of [...blocks.driverSectors, ...blocks.outputSectors]) {
+    assert.equal(sector.children.length, 1);
+    const mesh = sector.children[0];
+    assert.ok(mesh.visible && mesh.isMesh);
+    const { sectorStart, sectorEnd, hubRadius } = sector.userData;
+    const center = (sectorStart + sectorEnd) / 2;
+    const half = (sectorEnd - sectorStart) / 2;
+    const { index, attributes: { position } } = mesh.geometry;
+    const keys = [];
+    let minAngle = Infinity, maxAngle = -Infinity;
+    for (let i = 0; i < position.count; i++) {
+      const { x, y, z } = new THREE.Vector3().fromBufferAttribute(position, i);
+      keys.push([x, y, z].join(','));
+      near(Math.abs(z), geometry.sectorDepth / 2, 1e-6, 'constant plate stock');
+      assert.ok(Math.hypot(x, y) >= geometry.boreRadius - 1e-6);
+      if (Math.hypot(x, y) <= hubRadius + 1e-6) continue;
+      const offset = Math.atan2(y, x) - center;
+      const angle = Math.atan2(Math.sin(offset), Math.cos(offset));
+      minAngle = Math.min(angle, minAngle);
+      maxAngle = Math.max(angle, maxAngle);
+    }
+    assert.ok(minAngle >= -half - 1e-6 && maxAngle <= half + 1e-6, 'no overhang');
+    // The baked relief simplifies the outline inward by up to 0.0001.
+    near(minAngle, -half, 1e-4, 'first radial edge');
+    near(maxAngle, half, 1e-4, 'last radial edge');
+
+    // Every edge joins two triangles of opposite orientation, including
+    // where flat caps and smooth walls have distinct shading vertices.
+    const edges = new Set();
+    for (let i = 0; i < index.count; i += 3) {
+      for (let j = 0; j < 3; j++) {
+        const a = keys[index.getX(i + j)], b = keys[index.getX(i + (j + 1) % 3)];
+        const edge = a + '/' + b;
+        assert.ok(!edges.has(edge), 'directed edge occurs once');
+        edges.add(edge);
+      }
+    }
+    for (const edge of edges) {
+      const [a, b] = edge.split('/');
+      assert.ok(edges.has(b + '/' + a), 'each edge has a mate');
+    }
   }
   disposeModel(model.root);
 });

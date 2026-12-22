@@ -22,14 +22,12 @@ export function makeMujocoTriangularEccentric(mujoco,options={}) {
   };
   const playback=createPhysicsPlayback(physics,sync);let disposed=false;
   const dispose=()=>{if(disposed)return;disposed=true;physics.dispose();disposeObject3D(visual.root);};
-  // Frame Brown's plate: the stubs to his break line over the full stroke.
-  // The guides and rod runs past the plate edge stay out of the fit.
-  const y=Math.max(...u.geometry.rodTips.map(Math.abs))+2*u.profile.amplitude+.05;
+  const y = Math.max(...u.geometry.rodTips.map(Math.abs))+u.profile.amplitude+.02;
   Object.assign(u,{mechanism:'mujoco-triangular-eccentric-valve-motion',simulationBackend:'mujoco',physics,
     fidelity:'authored',reconstructionStatus:'integrated',supportsRestart:true,
-    reconstructionNote:'The cam is fitted as a constant-width profile. Frame clearance, the guides just past the plate edge (carried from behind), the rod runs into them, the rear shaft bearing and depth are reconstructed.',
-    cameraFitBounds:new THREE.Box3(new THREE.Vector3(-1.85,-y,-.79),new THREE.Vector3(1.85,y,.34)),
-    sampledMotionBounds:{min:[-1.85,-y,-.79],max:[1.85,y,.34]},
+    reconstructionNote:'The cam is fitted as a constant-width profile. The frame has symmetric bowed sides and integral stems. The guides are ideal slide constraints.',
+    cameraFitBounds:new THREE.Box3(new THREE.Vector3(-1.85,-y,-.17),new THREE.Vector3(1.85,y,.34)),
+    sampledMotionBounds:{min:[-1.85,-y,-.17],max:[1.85,y,.34]},
     animationTiming:{authoredCyclePeriod:physics.description.options.period,displayCycleDuration:physics.description.options.period,playbackTimeScale:1},
     qualification:'Only the shaft is actuated. MuJoCo contact advances the passive yoke between two bearing faces. Fixed guides and shaft retention are ideal joints. Masses, friction and contact compliance are assumptions; the cam collider fills a shaft bore that cannot reach the bearing faces.'});
   try{sync();}catch(error){dispose();throw error;}

@@ -1,3 +1,4 @@
+import {creaseIndexedNormals, creaseLatheNormals} from './crease-normals.js';
 import {correctGasMeterParts} from './gas-meter-working-parts.js';
 import {capsule, circle, plate, poly, polygonClipping} from './finite-plate-geometry.js';
 import {curvedPipeWall, mergePassageParts} from './finite-fluid-passages.js';
@@ -17,41 +18,39 @@ const FULL_TURN = Math.PI * 2;
 // over the case wall, the rod of cup H rising through its crown into a
 // turned knob. The lid is one solid of revolution about the case axis,
 // bored for the rod, seated on the top of the case wall.
-function addDomedCover(root, material, rodX, round) {
+function addDomedCover(root, material, round) {
   const baseY = round.caseTop;
   const outer = { rx: round.caseOuter + 0.12, ry: 0.78 };
   const inner = { rx: round.caseOuter - 0.06, ry: 0.60 };
   // The bore is a running fit on the 0.075 rod, which it guides.
   const hole = 0.079;
   const lap = 0.18;
-  const arc = ({ rx, ry }, from, to, count = 64) => Array.from({ length: count + 1 }, (_, i) => {
-    const r = from + (to - from) * i / count;
-    return [r, baseY + ry * Math.sqrt(Math.max(0, 1 - (r / rx) ** 2))];
+  // Equal radial steps left long straight chords at the skirt. Sample by
+  // angle so the meridians turn continuously into the vertical lip. The
+  // rounded crown and its bore are part of the same closed lathe section.
+  const arc = ({rx, ry}, end) => {
+    const angle = Math.acos(end / rx);
+    return Array.from({length: 97}, (_, i) => {
+      const a = angle * i / 96;
+      return [i === 96 ? end : rx * Math.cos(a), baseY + ry * Math.sin(a)];
+    });
+  };
+  const crown = baseY + outer.ry + .30;
+  const shoulder = Array.from({length: 25}, (_, i) => {
+    const a = Math.PI * i / 48;
+    return [.10 + .10 * Math.cos(a), crown - .10 + .10 * Math.sin(a)];
   });
   const profile = [
-    ...arc(inner, hole, inner.rx),
+    ...arc(inner, hole).reverse(),
     [round.caseOuter, baseY], [round.caseOuter, baseY - lap],
-    [outer.rx, baseY - lap],
-    ...arc(outer, outer.rx, hole),
+    [outer.rx, baseY - lap], ...arc(outer, .20), ...shoulder, [hole, crown],
   ];
+  const points = [...profile, profile[0]].map(([r, y]) => new THREE.Vector2(r, y));
   const cover = new THREE.Group();
-  const shell = new THREE.Mesh(latheSectionGeometry(profile, { phiStart: 0, phiLength: FULL_TURN, segments: 192 }), material);
+  const shell = new THREE.Mesh(creaseLatheNormals(new THREE.LatheGeometry(points, 160)), material);
   shell.userData.role = 'round-domed-lid-shell';
   cover.add(shell);
   cover.userData.role = 'fixed-domed-cover-with-rod-knob';
-  const crownOuter = baseY + outer.ry * Math.sqrt(Math.max(0, 1 - (rodX / outer.rx) ** 2));
-  const knobTop = crownOuter + 0.30;
-  const knob = new THREE.Mesh(new THREE.LatheGeometry([
-    new THREE.Vector2(hole, crownOuter - 0.01),
-    new THREE.Vector2(0.20, crownOuter - 0.01),
-    new THREE.Vector2(0.20, knobTop - 0.10),
-    new THREE.Vector2(0.10, knobTop),
-    new THREE.Vector2(hole, knobTop),
-    new THREE.Vector2(hole, crownOuter - 0.01),
-  ], 48), material);
-  knob.position.x = rodX;
-  knob.userData.role = 'fixed-turned-knob-on-cover-crown';
-  cover.add(knob);
   root.add(cover);
   root.userData.blocks.domedCover = cover;
 }
@@ -1155,11 +1154,40 @@ function powersMercuryRegulator(movement) {
   guideBushing.position.x = 0;
   // Valve D: a round inverted cup; its skirt carries the four notches b.
   replaceGeometry(valveTop, new THREE.CylinderGeometry(ROUND.valveSkirtOuter, ROUND.valveSkirtOuter, 0.24, 96));
-  const skirtHalf = ROUND.valveSkirtInner * Math.PI / 4;
-  const notchHalf = 0.28 * ROUND.valveSkirtInner / 0.575;
-  const skirtOutline = polygonClipping.difference(
-    poly([[-skirtHalf, valveNotchBottomLocalY], [skirtHalf, valveNotchBottomLocalY], [skirtHalf, 0.74], [-skirtHalf, 0.74]]),
-    poly([[-notchHalf, valveNotchBottomLocalY - 0.01], [notchHalf, valveNotchBottomLocalY - 0.01], [0, valveNotchApexLocalY]]));
+  // Sweep a continuous annular wall between the exact shoulders and
+  // apex of each V. There are no buried partitions between angular steps.
+  const skirtQuarter = phi0 => {
+    const positions = [], indices = [];
+    const bottom = valveNotchBottomLocalY, rise = valveNotchApexLocalY - bottom;
+    const notch = (.28 / .575) * rise / (rise + .01);
+    const stations = [-Math.PI / 4, -notch, 0, notch, Math.PI / 4];
+    const levels = [bottom, bottom, valveNotchApexLocalY, bottom, bottom];
+    const quad = (a,b,c,d) => indices.push(a,b,c, a,c,d);
+    for (let k = 1; k < stations.length; k++) {
+      for (let j = k === 1 ? 0 : 1; j <= 24; j++) {
+        const phi = phi0 + THREE.MathUtils.lerp(stations[k-1], stations[k], j / 24);
+        const y = THREE.MathUtils.lerp(levels[k-1], levels[k], j / 24);
+        const i = positions.length / 3;
+        for (const r of [ROUND.valveSkirtOuter, ROUND.valveSkirtInner]) {
+          const x = r * Math.sin(phi), z = r * Math.cos(phi);
+          positions.push(x,y,z, x,.74,z);
+        }
+        if (!i) quad(0,1,3,2);
+        else {
+          quad(i-4,i,i+1,i-3);
+          quad(i-2,i-1,i+3,i+2);
+          quad(i-4,i-2,i+2,i);
+          quad(i-3,i+1,i+3,i-1);
+        }
+      }
+    }
+    const end = positions.length / 3;
+    quad(end-4,end-2,end-1,end-3);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    return creaseIndexedNormals(geometry, Math.PI / 6);
+  };
   const skirtPhi = {
     'front-skirt-of-D-around-notch-b-1': 0,
     'rear-skirt-of-D-around-notch-b-2': Math.PI,
@@ -1167,8 +1195,7 @@ function powersMercuryRegulator(movement) {
     'left-skirt-of-D-around-notch-b-4': -Math.PI / 2,
   };
   for (const face of valveSkirtFaces) {
-    replaceGeometry(face, bentWall(skirtOutline, { inner: ROUND.valveSkirtInner,
-      thickness: ROUND.valveSkirtOuter - ROUND.valveSkirtInner, phi0: skirtPhi[face.userData.role], column: 0.02 }));
+    replaceGeometry(face, skirtQuarter(skirtPhi[face.userData.role]));
     face.position.set(0, 0, 0);
     face.rotation.set(0, 0, 0);
   }
@@ -1177,7 +1204,7 @@ function powersMercuryRegulator(movement) {
     post.geometry.dispose();
   }
   valveCornerPosts.length = 0;
-  addDomedCover(root, frameMaterial, 0, ROUND);
+  addDomedCover(root, frameMaterial, ROUND);
   // Delivery pipe F: from the port in the back of the well wall it runs out
   // radially, turns to the left under the channel floor (clear below it)
   // and leaves the case's side, ending in the flange for the burners' pipe.

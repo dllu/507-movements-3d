@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import {createMovementModel} from '../src/simulation/registry.js';
+import {isClosed} from '../scripts/screen-coincident-faces.mjs';
 import {solidSurface,surfacePoints} from './helpers/solid-surface.mjs';
 const catalog=JSON.parse(readFileSync(new URL('../src/data/movements.json',import.meta.url))).movements;
 function clear(moving,points,target,surface,tolerance=1e-6){
@@ -31,8 +32,19 @@ test('493 rendered wedge and packing faces fit the bore without bevel or pad int
 test('494 actual pointed jaws clear the stone until contact and all crossed-joint pins pass through bored members',()=>{
  const model=createMovementModel(catalog[493]),b=model.root.userData.blocks;
  const mesh=o=>o.children.find(c=>c.geometry);
+ assert.ok(isClosed(b.stoneBody.geometry));
+ model.root.updateMatrixWorld(true);
+ const stone=solidSurface(b.stoneBody.geometry);
+ for(const {tongBody} of [b.leftJawParts,b.rightJawParts]){
+  const transform=b.stoneBody.matrixWorld.clone().invert().multiply(tongBody.matrixWorld);
+  const p=tongBody.geometry.attributes.position;
+  let gap=Infinity;
+  for(let i=0;i<p.count;i++)gap=Math.min(gap,stone.distance(new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(transform),.01));
+  assert.ok(gap<.0001, 'the point reaches its seat in the engraved pose');
+ }
  sweep(model,checks([
   // Each tong is one plate: arm, fulcrum eye, curved jaw and pointed nib.
+  [b.stoneBody,[b.leftJawParts.tongBody,b.rightJawParts.tongBody]],
   [b.leftJawParts.tongBody,[b.stoneBody,b.rightJawParts.tongBody,mesh(b.leftUpperLink),mesh(b.rightUpperLink)]],
   [b.rightJawParts.tongBody,[b.stoneBody,mesh(b.leftUpperLink),mesh(b.rightUpperLink)]],
   [mesh(b.leftUpperLink),[mesh(b.rightUpperLink),b.shackleStem]], [mesh(b.rightUpperLink),[b.shackleStem]],

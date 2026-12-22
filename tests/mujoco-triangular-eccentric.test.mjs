@@ -65,10 +65,11 @@ test('091 clearance envelope contains exact cam arcs between its construction sa
 });
 
 test('091 native contact preserves stroke, dwell and clearances for ten turns',t=>{
-  const v=makeMujocoTriangularEccentric(mujoco),u=v.root.userData,p=v.physics,g=u.geometry;
+  const v=makeMujocoTriangularEccentric(mujoco),u=v.root.userData,p=v.physics;
   let error=0,penetration=0,checks=0,solidPenetration=0,maximumDwellSpan=0;
   const dwells=new Map();
   try {
+    assert.deepEqual(u.blocks.yoke.children.map(m=>m.name), ['yoke','liner0','liner1']);
     for(let i=0;i<=40000;i++) {
       if(i)p.step();const [angle,y]=p.data.qpos;
       assert.ok([...p.data.qpos,...p.data.qvel].every(Number.isFinite));
@@ -82,18 +83,11 @@ test('091 native contact preserves stroke, dwell and clearances for ten turns',t
       const contacts=p.data.contact;
       for(let j=0;j<contacts.size();j++){const c=contacts.get(j);penetration=Math.max(penetration,-c.dist);c.delete();}
       contacts.delete();
-      if(i%250===0) {
-        assert.ok(y+g.rodRoots[0]<g.guideCenter-g.guideHalfLength-.06);
-        assert.ok(y+g.rodRoots[1]>-g.guideCenter+g.guideHalfLength+.06);
-        // Each rod end stays at least half-way into its guide bore.
-        assert.ok(y+g.rodEnd>g.guideCenter-1e-3);
-        assert.ok(y-g.rodEnd<-g.guideCenter+1e-3);
-      }
+      assert.ok(Math.abs(y) <= u.profile.amplitude + .002);
       if(i<=4000&&i%250===0) {
         v.sync();const audit=auditClutchSourceSolids(v);assert.deepEqual(audit.topologyIssues,[]);checks+=audit.checks;
         for(const issue of audit.issues){assert.ok([issue.from,issue.to].every(n=>['cam','liner0','liner1'].includes(n)),JSON.stringify(issue));solidPenetration=Math.max(solidPenetration,-issue.gap);}
-        // Rod runs and guides past Brown's crop are deliberately outside the fit.
-        for(const mesh of Object.values(u.parts).filter(m=>!m.userData.beyondPlateCrop)) {
+        for(const mesh of Object.values(u.parts)) {
           const pos=mesh.geometry.attributes.position;
           for(let k=0;k<pos.count;k++)assert.ok(u.cameraFitBounds.containsPoint(new THREE.Vector3().fromBufferAttribute(pos,k).applyMatrix4(mesh.matrixWorld)),mesh.name+' leaves bounds');
         }

@@ -36,5 +36,17 @@ for(const[id,make]of[[274,parabolic],[357,anderson]])test(`${id}: playback prese
  for(let i=0;i<=16;i++)m.update(d.geometry.cyclePeriod*i/16);
  let count=0;m.root.traverse(o=>{if(o.geometry)count++;});assert.equal(count,meshes.length);for(const[o,g,a]of meshes){assert.equal(o.geometry,g);assert.equal(o.geometry.attributes.position.array,a);}
  assert.equal(d.minimumDisplayCycleSeconds,12);assert.equal(d.hideGround,true);assert.match(d.reconstructionNote,/prescribed/);
- if(id===357){const spring=d.blocks.springL,coil=spring.children[0],path=coil.geometry.parameters.path;const p=coil.geometry.attributes.position;for(let i=0;i<=192;i++){const center=path.getPointAt(i/192);for(let j=0;j<9;j++)assert.ok(Math.abs(new THREE.Vector3().fromBufferAttribute(p,i*9+j).distanceTo(center)-.027)<1e-6);}assert.deepEqual(spring.scale.toArray(),[1,1,1]);}
+ if(id===357){
+  const spring=d.blocks.springL,coil=spring.children[0];
+  const {path,tubularSegments,radialSegments}=coil.geometry.parameters;
+  const p=coil.geometry.attributes.position;
+  for(let i=0;i<=tubularSegments;i++){
+   const center=path.getPointAt(i/tubularSegments);
+   for(let j=0;j<=radialSegments;j++){
+    const v=new THREE.Vector3().fromBufferAttribute(p,i*(radialSegments+1)+j);
+    assert.ok(Math.abs(v.distanceTo(center)-.027)<1e-6);
+   }
+  }
+  assert.deepEqual(spring.scale.toArray(),[1,1,1]);
+ }
 });

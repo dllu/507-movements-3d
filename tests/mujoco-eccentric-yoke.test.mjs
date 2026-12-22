@@ -83,12 +83,10 @@ test('090 finite solids, running clearances and complete camera envelope hold th
       }
       checks+=audit.checks;
       const x = u.state.yokePosition;
-      assert.ok(x+g.rodRoots[1]<g.guideCenter-g.guideHalfLength-.06);
-      assert.ok(x+g.rodRoots[0]>-g.guideCenter+g.guideHalfLength+.06);
-      assert.ok(x+g.rodEnd>g.guideCenter+g.guideHalfLength+.025);
-      assert.ok(x-g.rodEnd<-g.guideCenter-g.guideHalfLength-.025);
-      // Rod runs and guides past Brown's crop are deliberately outside the fit.
-      for(const mesh of Object.values(u.parts).filter(m=>!m.userData.beyondPlateCrop)) {
+      assert.ok(Math.abs(x) <= g.eccentricity + .002);
+      assert.equal(u.blocks.yoke.children.length, 1, 'stems and yoke form a single plate');
+      assert.ok(Math.abs(u.blocks.yoke.position.y) < 1e-9, 'guide prevents transverse drift');
+      for(const mesh of Object.values(u.parts)) {
         const p=mesh.geometry.attributes.position;
         for(let i=0;i<p.count;i++)assert.ok(u.cameraFitBounds.containsPoint(
           new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld)),mesh.name+' leaves camera bounds');

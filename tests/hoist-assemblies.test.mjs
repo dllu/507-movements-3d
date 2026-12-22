@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as THREE from 'three';
+import { solidSurface } from './helpers/solid-surface.mjs';
 import { createMovementModel } from '../src/simulation/registry.js';
 
 const catalog = JSON.parse(await readFile(new URL('../src/data/movements.json', import.meta.url)));
@@ -40,10 +41,9 @@ for (const id of [16, 17, 18, 19, 20, 21, 22]) {
     const model = makeModel(id);
     const pulleys = Object.values(model.root.userData.pulleys);
     const ropes = Object.values(model.root.userData.ropes);
-    const bars = [];
-    for (const pulley of pulleys) pulley.userData.frame.traverse((part) => {
-      if (part.geometry?.type === 'BoxGeometry') bars.push(part);
-    });
+    const straps = pulleys.map((pulley) => pulley.userData.frame.userData.stirrup)
+      .filter(Boolean).map((strap) => ({ strap, surface: solidSurface(strap.geometry) }));
+    assert.equal(straps.length, pulleys.length - (id === 18 ? 1 : 0), '018 shares one strap between fixed sheaves');
     for (let sample = 0; sample <= 31; sample += 1) {
       model.update(model.root.userData.animationTiming.authoredCyclePeriod * sample / 31, 0);
       model.root.updateMatrixWorld(true);
@@ -68,13 +68,12 @@ for (const id of [16, 17, 18, 19, 20, 21, 22]) {
             }
           }
         }
-        for (const bar of bars) {
-          const inverse = bar.matrixWorld.clone().invert();
-          const { width, height, depth } = bar.geometry.parameters;
+        for (const { strap, surface } of straps) {
+          const local = strap.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+          const point = new THREE.Vector3();
           for (let i = 0; i < positions.count; i += 1) {
-            const point = new THREE.Vector3().fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
-            assert.ok(Math.abs(point.x) >= width / 2 || Math.abs(point.y) >= height / 2 || Math.abs(point.z) >= depth / 2,
-              'the rope clears the rigid stirrup bars');
+            point.fromBufferAttribute(positions, i).applyMatrix4(local);
+            assert.ok(!surface.inside(point), 'the rope clears the bent stirrup and both bored cheeks');
           }
         }
       }

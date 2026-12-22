@@ -10,7 +10,15 @@ assignment is not a claim that its existing simulation is correct. Previously
 reviewed movements remain reusable references, with their documented residuals.
 The executable inventory is [movement-batches.mjs](../scripts/lib/movement-batches.mjs).
 
-## Latest outcome: fifty-second pass (visible-flaw reassessment)
+## Pass 112 · Plate outlines and castings
+
+The [geometry review](p112-geometry-review.md) covers two catalogue screens
+and 22 revised movements. The plate overhang screen also reports genuine
+attachments. Compare those with the engraving before changing any more
+parts. Rear wedges lying in the same plane as a sector need a separate
+source or visual check, as [223](p112-sectors.md) illustrates.
+
+## Fifty-second pass (visible-flaw reassessment)
 
 The ledger now separates **visible flaws** from **invisible limits** and rates
 every row ✅ reasonable or 🟡 minor. The user's own defect list (63, 73, 84, 88,

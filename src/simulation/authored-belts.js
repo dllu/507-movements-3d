@@ -1942,13 +1942,17 @@ function fixedHoist() {
   });
   pulley.position.copy(center);
   const weight = new THREE.Group();
-  const bagProfile = [
-    [0, -0.65], [0.2, -0.63], [0.37, -0.53], [0.43, -0.38],
-    [0.39, -0.18], [0.26, 0.02], [0.13, 0.16], [0.13, 0.23],
-    [0.17, 0.30], [0.14, 0.38], [0, 0.40],
-  ].map(([radius, y]) => new THREE.Vector2(radius, y));
-  const bag = new THREE.Mesh(new THREE.LatheGeometry(bagProfile, 64), matte(PALETTE.driven));
-  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 10, 32), matte(PALETTE.belt));
+  // The broad sack hangs from a pinched neck. Keep a level tangent at the
+  // poles and turn smoothly through the belly, shoulders, tie and gathered lip.
+  const sack = new THREE.Path();
+  sack.moveTo(0, -0.65);
+  sack.bezierCurveTo(0.21, -0.65, 0.43, -0.60, 0.43, -0.40);
+  sack.bezierCurveTo(0.43, 0.04, 0.12, 0.035, 0.12, 0.22);
+  sack.bezierCurveTo(0.12, 0.25, 0.17, 0.256, 0.17, 0.31);
+  sack.bezierCurveTo(0.17, 0.38, 0.085, 0.40, 0, 0.40);
+  const bag = new THREE.Mesh(new THREE.LatheGeometry(sack.getPoints(24), 96), matte(PALETTE.driven));
+  bag.userData.role = 'gathered-load-sack';
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.137, 0.025, 16, 64), matte(PALETTE.belt));
   tie.rotation.x = Math.PI / 2;
   tie.position.y = 0.23;
   weight.add(bag, tie);
@@ -2435,7 +2439,7 @@ function blockAndTackle() {
   // The becket eye stands on the lower block's front end cheek, on the line of
   // the first rising part so that part leaves it straight.
   const becketZ = bottomCase.userData.edges.at(-1);
-  const becketRise = 0.45;
+  const becketRise = 0.57; // Seat the eye foot on the rounded end of the cheek.
   const becketLocal = (() => {
     const { centerDirection, left } = tangentOffsets(bottomBaseY);
     return left.clone().addScaledVector(centerDirection, becketRise).setZ(becketZ);

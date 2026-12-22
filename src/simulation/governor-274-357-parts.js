@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { creaseLatheNormals } from './crease-normals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boredLatheGeometry } from './bored-lathe-geometry.js';
 import { makeBoredPlanarLink } from './bored-planar-link.js';
@@ -43,10 +44,13 @@ export function correctParabolicGovernor(root){
 }
 // Rear half of a body of revolution about Y from a closed CCW (radius, y)
 // section, closed by the two cut faces Brown's sectional elevation shows.
-function halfLatheSolid(section,segments=192){
+function halfLatheSolid(section,segments=96){
  let area=0;section.forEach(([r,y],i)=>{const[r2,y2]=section[(i+1)%section.length];area+=r*y2-r2*y;});if(area<0)section=[...section].reverse();
  const pts=[...section,section[0]].map(([r,y])=>new THREE.Vector2(r,y));
- const lathe=new THREE.LatheGeometry(pts,segments,Math.PI/2,Math.PI).toNonIndexed();lathe.deleteAttribute('uv');
+ const turned = new THREE.LatheGeometry(pts,segments,Math.PI/2,Math.PI);
+ const lathe = creaseLatheNormals(turned).toNonIndexed();
+ turned.dispose();
+ lathe.deleteAttribute('uv');
  const shape=new THREE.Shape(section.map(([r,y])=>new THREE.Vector2(r,y)));
  const right=new THREE.ShapeGeometry(shape).toNonIndexed();right.deleteAttribute('uv');
  const left=right.clone();left.scale(-1,1,1);const q=left.attributes.position;
@@ -60,14 +64,34 @@ function halfLatheSolid(section,segments=192){
 function castCasing(root,b,p){
  const material=b.lowerStandard.material;
  for(const o of[...root.children])if(/fixed-arch-above|top-bridge-supporting|upper-bearing-cap-on-drive-standard|fixed-cast-base|dark-rim-on-governor-base|fixed-lower-drive-standard|fixed-standard-supporting-stationary-circle-G/.test(o.userData.role??''))o.removeFromParent();
+ // Each pair of cubic runs shares a tangent. Keep the straight bearing
+ // bores, the horizontal shelf for G and the section faces sharply defined.
+ const curve = (a, b, c, d) => new THREE.CubicBezierCurve(
+   ...[a,b,c,d].map(pair => new THREE.Vector2(...pair))
+ ).getPoints(20).map(point => point.toArray());
  const shell=new THREE.Mesh(halfLatheSolid([
-  [.14,4.92],[.14,4.46],[.40,4.27],[.88,4.04],[1.46,3.77],[2.02,3.41],[2.48,2.92],[2.82,2.34],[3.06,1.72],[3.16,1.20],[2.75,.97],[2.3,.95],[2.3,.83],[2.8,.83],[2.8,.75],[2.75,.4],[2.65,.05],[2.25,-.28],[1.75,-.62],[1.25,-1.0],[.55,-1.15],[.125,-1.15],[.125,-1.5],
-  [.62,-1.5],[1.0,-1.32],[1.4,-1.12],[1.95,-.78],[2.55,-.35],[2.9,.1],[2.95,.55],[3.0,.76],[3.3,.80],[3.56,.76],[3.58,.86],[3.30,1.09],[3.2,1.75],[2.95,2.4],[2.6,3.0],[2.1,3.52],[1.5,3.90],[.9,4.17],[.45,4.40],[.26,4.70],[.26,4.92],
+   [.14,4.92],
+   ...curve([.14,4.46],[.52,4.1],[1.18,4.02],[1.87,3.51]),
+   ...curve([1.87,3.51],[2.56,3],[3.02,2.25],[3.16,1.20]).slice(1),
+   ...curve([3.16,1.20],[2.92,1.06],[2.76,.95],[2.54,.95]).slice(1),
+   [2.3,.95],[2.3,.83],[2.8,.83],
+   ...curve([2.8,.75],[2.76,-.12],[2.35,-.13],[1.75,-.62]),
+   ...curve([1.75,-.62],[1.45,-.865],[1.09,-1.15],[.55,-1.15]).slice(1),
+   [.125,-1.15],[.125,-1.5],
+   ...curve([.62,-1.5],[1.33,-1.2],[1.94,-.78],[2.46,-.4]),
+   ...curve([2.46,-.4],[2.98,-.02],[2.90,.39],[3.0,.76]).slice(1),
+   [3.3,.80],[3.56,.76],[3.58,.86],
+   ...curve([3.30,1.09],[3.14,2.31],[2.61,3.14],[1.94,3.63]),
+   ...curve([1.94,3.63],[1.27,4.12],[.26,4.21],[.26,4.80]).slice(1),
+   [.26,4.92],
  ]),material);
  shell.userData.role='fixed-cast-casing-carrying-circle-G-in-section';root.add(shell);
  // The foot is set back so the pulley shaft M passes the section plane.
  const foot=new THREE.Mesh(halfLatheSolid([
-  [.3,-1.5],[.3,-1.62],[.85,-1.62],[1.0,-1.85],[1.05,-2.3],[1.08,-2.9],[1.08,-3.19],[1.55,-3.19],[1.55,-3.1],[1.45,-3.0],[1.3,-2.8],[1.25,-2.2],[1.18,-1.75],[1.0,-1.5],
+   [.3,-1.5],[.3,-1.62],
+   ...curve([.85,-1.62],[1.07,-1.80],[1.08,-2.57],[1.08,-3.19]),
+   [1.55,-3.19],
+   ...curve([1.55,-3.1],[1.06,-2.83],[1.43,-1.83],[1.0,-1.5]),
  ]),material);
  foot.position.z=-.16;foot.userData.role='fixed-cast-foot-housing-bevel-pair';root.add(foot);
  // The engine shaft M leaves to the right, as Brown draws its pulley.
@@ -119,7 +143,7 @@ export function correctAndersonGovernor(root,update){
  p.pairs.push([neck,neckBearing],[b.spiderHub,inputNeck],[b.spiderHub,neck],[b.inputShaft,b.spiderHub],[b.outputShaft,b.spiderHub]);
  for(const moving of[b.spiderInputTrunnion,b.spiderOutputTrunnion,...b.inputYokeEyes,...b.outputYokeEyes,b.outputShaft,b.rotorDisk])p.pairs.push([moving,hingeRing]);
  const coil=b.springL.children[0],path=new class extends THREE.Curve{constructor(){super();this.length=4;this.arcLengthDivisions=512;}getPoint(t,p=new THREE.Vector3()){const r=(t===0||t===1)?0:.105*Math.sin(Math.PI*t)**.35,a=t*12*2*Math.PI;return p.set(r*Math.cos(a),t*this.length,r*Math.sin(a));}}();
- replace(coil,new THREE.TubeGeometry(path,192,.027,8,false));const refill=tubePathUpdater(coil.geometry);
+ replace(coil,new THREE.TubeGeometry(path,384,.027,16,false));const refill=tubePathUpdater(coil.geometry);
  b.springL.userData.setEndpoints=(start,end)=>{const delta=end.clone().sub(start);b.springL.position.copy(start);b.springL.quaternion.setFromUnitVectors(Y,delta.clone().normalize());b.springL.scale.setScalar(1);path.length=delta.length();path.updateArcLengths();refill(path);};
  b.hingeBearings.forEach((h,i)=>{bore(h,.17,.18,.079);p.pairs.push([b.hingePins[i],h]);});
  bore(b.outputBearingCollar,.19,.26,.081);p.pairs.push([b.outputShaft,b.outputBearingCollar]);

@@ -84,8 +84,9 @@ test('movement 303 is one clockwise deadbeat wheel and one pendulum-carried two-
   assert.equal(blocks.pendulumBob.parent, blocks.anchor);
   // Brown marks F only as a dot; the white swing witness is not presented.
   assert.equal(blocks.pendulumIndex.parent, null);
-  assert.equal(blocks.anchorArms.length, 2);
-  assert.ok(blocks.anchorArms.every((arm) => arm.parent === blocks.anchor));
+  assert.equal(blocks.anchorPlate.parent, blocks.anchor);
+  assert.equal(blocks.leftPallet.userData.body, blocks.anchorPlate);
+  assert.equal(blocks.rightPallet.userData.body, blocks.anchorPlate);
   assert.equal(blocks.spokeMeshes.length, 4);
   vectorNear(blocks.anchor.userData.axis,
     new THREE.Vector3(0, 0, 1), 0, 'anchor axis');
@@ -102,8 +103,7 @@ test('movement 303 is one clockwise deadbeat wheel and one pendulum-carried two-
     /(?:left-D|right-E)-concentric-locking-face$/.test(role)).length, 0);
   assert.equal(roles.filter((role) =>
     /(?:left-D|right-E)-impulse-face$/.test(role)).length, 0);
-  assert.equal(roles.filter((role) =>
-    /^(?:left|right)-anchor-arm-and-pallet-[DE]$/.test(role)).length, 2);
+  assert.equal(roles.filter((role) => role === 'Graham-anchor-plate-D-C-E').length, 1);
   assert.equal(roles.some((role) => /generic|procedural/.test(role)), false);
   near(cameraDistanceScale, 1.08, 0, 'source-complete camera scale');
   vectorNear(cameraFitBounds.min,
@@ -555,24 +555,40 @@ test('movement 303 p93: the pendulum strap hangs on the pallet arbor through a r
   disposeModel(model.root);
 });
 
-test('movement 303 p94: pallet tips D and E have no swept spike or stepped notch past the impulse face', async () => {
+test('movement 303 has a single smooth eye and two concentric pallets with plain impulse and relief faces', async () => {
   const { GRAHAM_303_ANCHOR } = await import('../src/simulation/baked/graham-303-anchor.js');
   const model = createMovementModel(catalog.movements[302]);
-  for (const side of ['left', 'right']) {
-  const exit = model.root.userData.palletProfiles[side].impulsePoints.at(-1);
-  const ring = GRAHAM_303_ANCHOR[side].outer;
-  assert.ok(GRAHAM_303_ANCHOR[side].tipTrimmedVertices > 0);
-  let t = 0;
-  ring.forEach(([x, y], i) => {
-    if (Math.hypot(x - exit.x, y - exit.y) < Math.hypot(ring[t][0] - exit.x, ring[t][1] - exit.y)) t = i;
-  });
-  // The next vertex toward the back is the back's outer corner, at least
-  // 0.3 away: one straight edge, with no vertex below it.
-  const n = ring.length;
-  const [prev, next] = [ring[(t - 1 + n) % n], ring[(t + 1) % n]];
-  const longest = Math.max(Math.hypot(next[0] - ring[t][0], next[1] - ring[t][1]),
-    Math.hypot(prev[0] - ring[t][0], prev[1] - ring[t][1]));
-  assert.ok(longest > 0.3, `${side} tip edge ${longest}`);
+  const { blocks, palletProfiles } = model.root.userData;
+  const ring = GRAHAM_303_ANCHOR.outer.map(([x, y]) => new THREE.Vector2(x, y));
+  const at = (i) => ring[(i + ring.length) % ring.length];
+  const eye = ring.filter((p) => p.length() < 0.5);
+  assert.ok(eye.length >= 128);
+  for (const p of eye) near(p.length(), 0.45, 1e-6, 'circular eye');
+  assert.equal(blocks.anchorPlate.geometry.parameters.shapes.holes.length, 1);
+
+  for (const profile of Object.values(palletProfiles)) {
+    const exit = profile.impulsePoints.at(-1);
+    const tip = ring.reduce((best, p, i) => p.distanceTo(exit) < at(best).distanceTo(exit) ? i : best, 0);
+    // The impulse flat ends at one sharp corner followed directly by the
+    // relief flat, with no swept steps or hook where the tooth drops.
+    const entry = at(tip - 1), heel = at(tip + 1);
+    assert.ok(at(tip).distanceTo(exit) < 0.035);
+    assert.ok(entry.distanceTo(profile.impulsePoints[0]) < 0.035);
+    assert.ok(at(tip).distanceTo(entry) > 0.14);
+    assert.ok(at(tip).distanceTo(heel) > 0.3);
+    for (const p of profile.lockPoints) {
+      const nearest = ring.reduce((a, b) => b.distanceTo(p) < a.distanceTo(p) ? b : a);
+      near(nearest.length(), entry.length(), 1e-6, 'lock concentric with C');
+    }
+    // An arm has just four hard corners outside the eye (entry, tip, heel
+    // and throat). The outer elbow must turn continuously into the arm.
+    const turns = ring.flatMap((p, i) => {
+      if (p.length() < 0.5 || Math.sign(p.x) !== -profile.side) return [];
+      const angle = p.clone().sub(at(i - 1)).angleTo(at(i + 1).clone().sub(p));
+      return angle > THREE.MathUtils.degToRad(2) ? [angle] : [];
+    });
+    assert.equal(turns.length, 4);
+    assert.ok(turns.every((angle) => angle > THREE.MathUtils.degToRad(30)));
   }
   disposeModel(model.root);
 });

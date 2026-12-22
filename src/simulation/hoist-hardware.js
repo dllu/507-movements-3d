@@ -1,12 +1,20 @@
 import * as THREE from 'three';
-import { PALETTE, makeBeam, makePulley, makeShaft, markShadows, matte } from './primitives.js';
+import { PALETTE, makePulley, makeShaft, markShadows, matte } from './primitives.js';
+import { hoistStirrupGeometry } from './hoist-stirrup-geometry.js';
+
+function addStirrup(frame, dimensions) {
+  const strap = new THREE.Mesh(hoistStirrupGeometry(dimensions), matte(PALETTE.ink));
+  strap.userData.role = 'bored-sheave-stirrup';
+  frame.add(strap);
+  frame.userData.stirrup = strap;
+}
 
 // A single sheave block can carry a rope termination in a different axial
 // plane. The rigid stirrup reaches that plane above the rim, so the terminating
 // rope never needs to pass through the rotating wheel to reach its attachment.
 export function makeHoistBlock({ radius, color, ropeRadius = 0.032, width = 0.24,
   upperEyeZ = null, upperEyeScale = 1, lowerEyeZ = null, lowerEyeScale = 1,
-  pinBecketZ = null, lowerHook = false, lowerHookScale = 1, pinRadius = 0.065, bore = 0.072 }) {
+  secondAxle = null, pinBecketZ = null, lowerHook = false, lowerHookScale = 1, pinRadius = 0.065, bore = 0.072 }) {
   const block = makePulley({ radius: radius - ropeRadius, width,
     hubLength: Math.min(width * 1.45, width + 0.13), color, spokes: 0, bore });
   const frame = new THREE.Group();
@@ -16,16 +24,13 @@ export function makeHoistBlock({ radius, color, ropeRadius = 0.032, width = 0.24
   const pin = makeShaft({ radius: pinRadius, length: pinMax - pinMin });
   pin.position.z = (pinMax + pinMin) / 2;
   frame.add(pin);
-  const strap = (from, to) => frame.add(makeBeam(from, to,
-    { thickness: 0.065, depth: 0.055, color: PALETTE.ink }));
+  const top = upperEyeZ === null ? 0 : radius + 0.12 * upperEyeScale;
+  const bottom = lowerHook ? radius + 0.10 : lowerEyeZ === null ? 0 : radius + 0.12 * lowerEyeScale;
+  if (top || bottom) addStirrup(frame, { cheekZ, pinRadius, top, bottom, upperEyeZ, secondAxle });
   if (upperEyeZ !== null) {
-    const shoulder = radius + 0.12 * upperEyeScale;
-    for (const z of [-cheekZ, cheekZ]) strap(new THREE.Vector3(0, 0, z), new THREE.Vector3(0, shoulder, z));
-    strap(new THREE.Vector3(0, shoulder, Math.min(-cheekZ, upperEyeZ)),
-      new THREE.Vector3(0, shoulder, Math.max(cheekZ, upperEyeZ)));
     const eye = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.022, 12, 40), matte(PALETTE.ink));
     eye.scale.setScalar(upperEyeScale);
-    eye.position.set(0, shoulder + 0.11 * upperEyeScale, upperEyeZ);
+    eye.position.set(0, top + 0.11 * upperEyeScale, upperEyeZ);
     frame.add(eye);
     block.userData.upperAttachment = new THREE.Vector3(0, radius + 0.32 * upperEyeScale, upperEyeZ);
     block.userData.upperEye = eye;
@@ -38,26 +43,19 @@ export function makeHoistBlock({ radius, color, ropeRadius = 0.032, width = 0.24
     block.userData.becketCollar = collar;
   }
   if (lowerEyeZ !== null) {
-    const shoulder = radius + 0.12 * lowerEyeScale;
-    for (const z of [-cheekZ, cheekZ]) strap(new THREE.Vector3(0, 0, z), new THREE.Vector3(0, -shoulder, z));
-    strap(new THREE.Vector3(0, -shoulder, Math.min(-cheekZ, lowerEyeZ)),
-      new THREE.Vector3(0, -shoulder, Math.max(cheekZ, lowerEyeZ)));
     const eye = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.022, 12, 40), matte(PALETTE.ink));
     eye.scale.setScalar(lowerEyeScale);
-    eye.position.set(0, -shoulder - 0.11 * lowerEyeScale, lowerEyeZ);
+    eye.position.set(0, -bottom - 0.11 * lowerEyeScale, lowerEyeZ);
     frame.add(eye);
     block.userData.lowerAttachment = new THREE.Vector3(0, -radius - 0.32 * lowerEyeScale, lowerEyeZ);
     block.userData.lowerEye = eye;
   }
   if (lowerHook) {
-    const shoulder = radius + 0.10;
-    for (const z of [-cheekZ, cheekZ]) strap(new THREE.Vector3(0, 0, z), new THREE.Vector3(0, -shoulder, z));
-    strap(new THREE.Vector3(0, -shoulder, -cheekZ), new THREE.Vector3(0, -shoulder, cheekZ));
     const hook = makeHoistHook();
     hook.scale.setScalar(lowerHookScale);
-    hook.position.y = -shoulder;
+    hook.position.y = -bottom;
     frame.add(hook);
-    block.userData.lowerAttachment = new THREE.Vector3(0, -shoulder - 0.35 * lowerHookScale, 0);
+    block.userData.lowerAttachment = new THREE.Vector3(0, -bottom - 0.35 * lowerHookScale, 0);
   }
   block.add(frame);
   block.userData.frame = frame;
@@ -74,13 +72,8 @@ export function makeSheaveHanger({ radius, width, direction = 1, openHook = fals
   const material = matte(PALETTE.ink);
   const pin = makeShaft({ length: cheekZ * 2 + 0.12, radius: 0.065 });
   group.add(pin);
-  for (const z of [-cheekZ, cheekZ]) {
-    group.add(makeBeam(new THREE.Vector3(0, 0, z), new THREE.Vector3(0, direction * shoulder, z),
-      { thickness: 0.075, depth: 0.065, color: PALETTE.ink }));
-  }
-  group.add(makeBeam(new THREE.Vector3(0, direction * shoulder, -cheekZ),
-    new THREE.Vector3(0, direction * shoulder, cheekZ),
-    { thickness: 0.075, depth: 0.075, color: PALETTE.ink }));
+  addStirrup(group, { cheekZ, pinRadius: 0.065,
+    top: direction > 0 ? shoulder : 0, bottom: direction < 0 ? shoulder : 0 });
   if (direction > 0 && openHook) {
     const hook = makeHoistHook();
     hook.rotation.z = Math.PI;
@@ -146,48 +139,57 @@ export function makeHoistLoad({ radius = 0.42, height = 0.62, round = false, eye
   return markShadows(group);
 }
 
-// A round-ended wooden block (movement 14) drawn as Brown's slotted barrel:
-// thick end cheeks and partitions share the barrel's circular outline, and a
-// continuous skin over the hook side joins them, leaving the mortise slots
-// open on the front, back and rope side so the sheaves show as in the plate.
+// The mortises in 014 stay open along the straight sides of Brown's wooden
+// block. The half-elliptic crown spans the full width of the cheeks. Cut
+// each partition back to the inner arch so it seats underneath the shell.
 export function makeTackleCase({ levels, radius, width, direction }) {
   const group = new THREE.Group();
   const plateDepth = 0.07;
   const outerRadius = radius + 0.2;
   const skinThickness = 0.06;
-  const plateShape = new THREE.Shape();
-  plateShape.absarc(0, 0, outerRadius, 0, Math.PI * 2, false);
-  const hole = new THREE.Path();
-  hole.absarc(0, 0, 0.068, 0, Math.PI * 2, true);
-  plateShape.holes.push(hole);
-  const geometry = new THREE.ExtrudeGeometry(plateShape,
-    { depth: plateDepth, bevelEnabled: false, curveSegments: 64 });
-  geometry.translate(0, 0, -plateDepth / 2);
+  const halfWidth = outerRadius * 0.89;
+  const lip = outerRadius * 0.47;
+  const archHeight = outerRadius - lip;
+  const arch = (shape, sign, inset = 0, reverse = false) => {
+    const start = sign > 0 ? 0 : Math.PI;
+    shape.absellipse(0, sign * lip, halfWidth - inset, archHeight - inset,
+      start + (reverse ? Math.PI : 0), start + (reverse ? 0 : Math.PI), reverse);
+  };
+  const plateGeometry = (partition) => {
+    const shape = new THREE.Shape();
+    arch(shape, -direction);
+    if (partition) shape.lineTo(direction * halfWidth, direction * lip);
+    arch(shape, direction, partition ? skinThickness : 0);
+    if (partition) shape.lineTo(-direction * halfWidth, direction * lip);
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, 0.068, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+    return new THREE.ExtrudeGeometry(shape, { depth: plateDepth, bevelEnabled: false, curveSegments: 48 })
+      .translate(0, 0, -plateDepth / 2);
+  };
+  const cheek = plateGeometry(false), partition = plateGeometry(true);
   const orderedLevels = [...levels].sort((a, b) => a - b);
   const edges = [orderedLevels[0] - width / 2 - 0.11,
     ...orderedLevels.slice(1).map((z, index) => (orderedLevels[index] + z) / 2),
     orderedLevels.at(-1) + width / 2 + 0.11];
   const material = matte(PALETTE.frame);
-  const plates = edges.map((z) => {
-    const plate = new THREE.Mesh(geometry, material);
+  const plates = edges.map((z, i) => {
+    const plate = new THREE.Mesh(i === 0 || i === edges.length - 1 ? cheek : partition, material);
     plate.position.z = z;
     plate.userData.role = 'solid-block-cheek';
     group.add(plate);
     return plate;
   });
-  const skinCenter = direction > 0 ? Math.PI / 2 : -Math.PI / 2;
-  const skinHalfAngle = THREE.MathUtils.degToRad(62);
   const skinShape = new THREE.Shape();
-  skinShape.absarc(0, 0, outerRadius, skinCenter - skinHalfAngle, skinCenter + skinHalfAngle, false);
-  skinShape.absarc(0, 0, outerRadius - skinThickness, skinCenter + skinHalfAngle, skinCenter - skinHalfAngle, true);
+  arch(skinShape, direction);
+  arch(skinShape, direction, skinThickness, true);
   skinShape.closePath();
   const skinLength = edges.at(-1) - edges[0] - plateDepth;
   const skinGeometry = new THREE.ExtrudeGeometry(skinShape,
-    { depth: skinLength, bevelEnabled: false, curveSegments: 32 });
+    { depth: skinLength, bevelEnabled: false, curveSegments: 48 });
   skinGeometry.translate(0, 0, edges[0] + plateDepth / 2);
   const skin = new THREE.Mesh(skinGeometry, material);
   skin.userData.role = 'solid-block-crown-skin';
-  skin.userData.innerRadius = outerRadius - skinThickness;
   group.add(skin);
   const pin = makeShaft({ length: edges.at(-1) - edges[0] + 0.12, radius: 0.065 });
   pin.position.z = (edges[0] + edges.at(-1)) / 2;

@@ -2,21 +2,57 @@ import * as THREE from 'three';
 import clip from 'polygon-clipping';
 import {matte,PALETTE,markShadows} from '../primitives.js';
 
+import {smoothExtrudeGeometry} from '../smooth-extrusion.js';
+
+// Brown's straight rails blend into broad bowed ends. Solve the two circle
+// centres from their internal tangency, then mirror a quadrant. The short
+// broken-off stems at each side have an external tangent root fillet.
+function frameOutline(halfWidth, halfHeight, flat, corner, stems) {
+  const sag = halfWidth - flat, rise = halfHeight - corner;
+  const radius = (sag ** 2 - corner ** 2 + rise ** 2) / (2 * (sag - corner));
+  const center = halfWidth - radius;
+  const join = Math.atan2(rise, flat - center);
+  const shoulder = stems ? Math.asin((stems.halfWidth + stems.fillet) / (radius + stems.fillet)) : 0;
+  const quadrant = [];
+  function arc(x, y, r, start, end) {
+    const n = Math.ceil(Math.abs(end - start) * 90 / Math.PI);
+    for (let i = quadrant.length ? 1 : 0; i <= n; i++) {
+      const a = start + (end - start) * i / n;
+      quadrant.push([x + r * Math.cos(a), y + r * Math.sin(a)]);
+    }
+  }
+  arc(flat, rise, corner, Math.PI / 2, join);
+  arc(center, 0, radius, join, shoulder);
+  if (stems) {
+    const {fillet, halfWidth} = stems;
+    arc(center + (radius + fillet) * Math.cos(shoulder), halfWidth + fillet,
+      fillet, Math.PI + shoulder, 1.5 * Math.PI);
+  } else quadrant.at(-1)[1] = 0;
+  const points = [];
+  for (const sign of [1, -1]) {
+    const side = quadrant.slice();
+    if (stems) side.push([sign > 0 ? stems.right : stems.left, stems.halfWidth]);
+    const lower = side.slice(0, stems ? side.length : -1).reverse().map(([x,y]) => [x,-y]);
+    for (const [x, y] of side.concat(lower)) points.push([267 + sign * x, 264 - sign * y]);
+  }
+  return points;
+}
+
 export function makeThreeWiperGeometry(){
  const root=new THREE.Group(),frame=new THREE.Group(),rotor=new THREE.Group();root.add(frame,rotor);
  const world=([x,y])=>[(x-257)/100,(264-y)/100];
  const path=(commands)=>{const s=new THREE.Shape();for(const [op,...coords] of commands){const p=[];for(let i=0;i<coords.length;i+=2)p.push(...world(coords.slice(i,i+2)));s[op](...p);}s.closePath();return s.getPoints(12).map(p=>[p.x,p.y]);};
- const outer=path([['moveTo',104,88],['lineTo',426,87],['bezierCurveTo',455,87,466,127,480,173],['bezierCurveTo',503,235,503,305,480,366],['bezierCurveTo',463,416,458,440,428,441],['lineTo',104,440],['bezierCurveTo',74,438,62,401,49,355],['bezierCurveTo',27,283,32,229,53,165],['bezierCurveTo',69,117,75,91,104,88]]);
- const inner=path([['moveTo',127,122],['lineTo',410,121],['bezierCurveTo',434,125,448,174,458,222],['bezierCurveTo',469,277,459,343,440,384],['bezierCurveTo',434,400,427,407,409,407],['lineTo',126,406],['bezierCurveTo',108,406,101,393,91,366],['bezierCurveTo',69,306,65,252,79,201],['bezierCurveTo',95,139,103,123,127,122]]);
+ const outer = frameOutline(230, 176, 161, 34, {halfWidth:21, fillet:19, left:261, right:252}).map(world);
+ const inner = frameOutline(195, 142, 141, 25).map(world);
+ // Keep the asymmetric working faces. The outer ink measurements are
+ // independent of the two wiper contacts.
  const upper=path([['moveTo',334,121],['bezierCurveTo',363,133,365,150,365,174],['lineTo',365,202],['bezierCurveTo',365,218,374,227,394,230],['lineTo',394,158],['bezierCurveTo',394,137,402,126,413,121]]);
  const lower=path([['moveTo',160,305],['bezierCurveTo',180,306,190,317,190,340],['lineTo',190,373],['bezierCurveTo',190,393,201,404,217,408],['lineTo',134,408],['bezierCurveTo',153,395,159,380,160,355]]);
- const leftTab=path([['moveTo',42,230],['bezierCurveTo',29,239,21,245,7,248],['lineTo',5,285],['bezierCurveTo',22,289,32,297,41,311]]);
- const rightTab=path([['moveTo',494,227],['bezierCurveTo',503,238,510,241,518,247],['lineTo',518,285],['bezierCurveTo',507,288,499,296,495,302]]);
- const polygon=clip.union([outer,inner],[upper],[lower],[leftTab],[rightTab]);
+ const polygon=clip.union([outer,inner],[upper],[lower]);
  const parts=[],cells=[];
  for(const rings of polygon){
   const s=new THREE.Shape(rings[0].map(p=>new THREE.Vector2(...p)));s.holes=rings.slice(1).map(r=>new THREE.Path(r.map(p=>new THREE.Vector2(...p))));
-  const geometry=new THREE.ExtrudeGeometry(s,{depth:.18,bevelEnabled:false,curveSegments:1});geometry.translate(0,0,-.09);
+  const geometry=smoothExtrudeGeometry(s,.18,{low:-.09,curveSegments:1});
   const mesh=new THREE.Mesh(geometry,matte(PALETTE.driven));frame.add(mesh);parts.push(mesh);
   const contour=rings[0].slice(0,-1).map(p=>new THREE.Vector2(...p)),holes=rings.slice(1).map(r=>r.slice(0,-1).map(p=>new THREE.Vector2(...p)));
   const vertices=[...contour,...holes.flat()];

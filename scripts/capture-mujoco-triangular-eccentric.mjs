@@ -31,7 +31,7 @@ try {
     {name:'source-front',time:0},{name:'source-overlay',time:0},{name:'front',time:0},
     {name:'downstroke',time:1},{name:'lower-dwell',time:2},{name:'upstroke',time:3},
     {name:'oblique',time:1,direction:[3,2,8]},{name:'rear',time:3,direction:[-3,2,-8]},
-    {name:'contact',time:0,detail:'contact'},{name:'guide',time:2,detail:'guide'},
+    {name:'contact',time:0,detail:'contact'},{name:'stem',time:2,detail:'stem'},
   ]) {
     const state=await page.evaluate(async spec=>{
       const {THREE:{Vector3,OrthographicCamera}}=await import('/src/simulation/mujoco-triangular-eccentric/visual.js');
@@ -44,9 +44,9 @@ try {
         camera.position.set(x,y,10);camera.lookAt(x,y,0);camera.updateMatrixWorld();
       }
       if(spec.detail) {
-        const center=spec.detail==='guide'?new Vector3(0,u.geometry.guideCenter,0):
+        const center=spec.detail==='stem'?new Vector3(0,u.geometry.rodRoots[0]+u.state.yokePosition,0):
           new Vector3(0,u.profile.largeRadius,0);
-        const half=spec.detail==='guide'?.55:.65;
+        const half=spec.detail==='stem'?.55:.65;
         camera=new OrthographicCamera(-half,half,half,-half,.01,100);
         camera.position.copy(center).add(new Vector3(3,1,8));camera.lookAt(center);camera.updateMatrixWorld();
       }

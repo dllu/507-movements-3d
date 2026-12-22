@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import clip from 'polygon-clipping';
 import * as THREE from 'three';
 import { createMovementModel } from '../src/simulation/registry.js';
 
@@ -570,5 +571,27 @@ test('movement 472 disk M is driven at right angles by the leather-faced wheel o
   tyre.geometry.computeBoundingBox();
   const size = tyre.geometry.boundingBox.getSize(new THREE.Vector3());
   near(size.x / 2, geometry.frictionWheelRadius, 2e-3, 'tyre radius is the rolling radius');
+  disposeModel(model.root);
+});
+
+test('472 reservoir stays inside the two-window casting except at pump and valve ports', () => {
+  const { model } = movementModel();
+  const { blocks, geometry, groundFloorY } = model.root.userData;
+  const frame = blocks.hollowReservoirFrame.userData.castingProfile;
+  assert.equal(frame.length, 1);
+  assert.equal(frame[0].length, 3);
+  const exits = clip.difference(blocks.reservoirAir.geometry.userData.plate.polygons, frame);
+  assert.equal(exits.length, 2);
+  // Inspect every vertex of both openings in the doubled source coordinates.
+  const ports = [[248, 263, 883, 889], [732, 748, 187, 195]];
+  exits.sort((a,b) => a[0][0][0] - b[0][0][0]);
+  exits.forEach(([ring], i) => {
+    const [left, right, top, bottom] = ports[i];
+    for (const [x,y] of ring) {
+      const u = 540 + x / geometry.brownUnitsPerPixel;
+      const v = 965 - (y - groundFloorY) / geometry.brownUnitsPerPixel;
+      assert.ok(u >= left && u <= right && v >= top && v <= bottom, `unexpected opening at ${u},${v}`);
+    }
+  });
   disposeModel(model.root);
 });

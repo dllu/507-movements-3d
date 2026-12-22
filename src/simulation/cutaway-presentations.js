@@ -335,7 +335,7 @@ export const CUTAWAY_SPECS = {
     // whole in front. Quicksilver is silvery metal. The whole casting takes
     // one colour, as Brown hatches it as one piece.
     plane: {point: new THREE.Vector3(0, 0, 0.29)},
-    cut: [/^fixed-side-wall-/, 'fixed-domed-case-roof-reconstruction', 'round-domed-lid-shell', 'fixed-turned-knob-on-cover-crown',
+    cut: [/^fixed-side-wall-/, 'fixed-domed-case-roof-reconstruction', 'round-domed-lid-shell',
       'outer-quicksilver-channel-sealing-cup-H-1', 'finite-open-mercury-trough-around-D', 'fixed-base-of-valve-D-mercury-seat',
       /^lower-rim-\d-of-H-dipping/, 'closed-top-of-inverted-cup-H',
       'closed-top-of-inverted-valve-D', /-skirt-of-D-around-notch-b-/],

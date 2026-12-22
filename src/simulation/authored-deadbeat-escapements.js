@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { smoothShadeExtrusion } from './smooth-extrusion.js';
 import { GRAHAM_303_ANCHOR } from './baked/graham-303-anchor.js';
 import {
   PALETTE,
@@ -18,13 +19,13 @@ function cylinderAlongZ(radius, length, material, segments = 34) {
   return cylinder;
 }
 
-function centeredExtrusion(shape, depth, bevelSize = 0.008) {
+function centeredExtrusion(shape, depth, bevelSize = 0.008, curveSegments = 10) {
   const geometry = new THREE.ExtrudeGeometry(shape, {
     bevelEnabled: true,
     bevelSegments: 1,
     bevelSize,
     bevelThickness: bevelSize,
-    curveSegments: 10,
+    curveSegments,
     depth,
     steps: 1,
   });
@@ -111,29 +112,8 @@ function edgeTube(points, depth, radius, material, role) {
   return edge;
 }
 
-function makeDeadbeatPallet(lockPoints, impulsePoints, {
-  bodySide = -1,
-  depth,
-  sideName,
-  thickness,
-}) {
-  // bodySide -1 puts the solid between the working face and the pallet
-  // arbor (a tooth bearing on an outer face); +1 puts it beyond the face.
+function makeDeadbeatPallet(lockPoints, impulsePoints, { body, depth, sideName }) {
   const root = new THREE.Group();
-  const workingPath = [
-    ...lockPoints.slice().reverse(),
-    ...impulsePoints.slice(1),
-  ];
-  const innerPath = workingPath.map((point) => point.clone()
-    .addScaledVector(point.clone().normalize(), bodySide * thickness));
-  const body = new THREE.Mesh(
-    centeredExtrusion(polygonShape([
-      ...workingPath,
-      ...innerPath.reverse(),
-    ]), depth, 0.006),
-    matte(PALETTE.accent, { metalness: 0.18, roughness: 0.50 }),
-  );
-  body.userData.role = `${sideName}-deadbeat-pallet-solid`;
   const edgeMaterial = matte(PALETTE.white, {
     metalness: 0.12,
     roughness: 0.42,
@@ -152,7 +132,7 @@ function makeDeadbeatPallet(lockPoints, impulsePoints, {
     edgeMaterial,
     `${sideName}-impulse-face`,
   );
-  root.add(body, lockEdge, impulseEdge);
+  root.add(lockEdge, impulseEdge);
   root.userData.body = body;
   root.userData.impulseEdge = impulseEdge;
   root.userData.impulsePoints = impulsePoints;
@@ -445,70 +425,47 @@ function grahamDeadbeatPendulumEscapement(movement) {
   const rightLockPoints = lockFacePoints(-1);
   const leftImpulsePoints = impulseFacePoints(1);
   const rightImpulsePoints = impulseFacePoints(-1);
-  const leftPallet = makeDeadbeatPallet(
-    leftLockPoints,
-    leftImpulsePoints,
-    { depth: anchorDepth + 0.06, sideName: 'left-D', thickness: 0.27 },
-  );
+  // D, C and E share one plate and one bored eye. The bore allows for the
+  // bevel's inward growth and leaves a close fit around the pallet arbor.
+  const arborRadius = 0.12;
+  const plateDepth = anchorDepth + 0.06;
+  const { outer, anchorBevel } = GRAHAM_303_ANCHOR;
+  const shape = polygonShape(outer.map(([x, y]) => new THREE.Vector2(x, y)));
+  const arborBore = (bevel) => {
+    const path = new THREE.Path();
+    path.absarc(0, 0, arborRadius + bevel + 0.001, 0, FULL_TURN, true);
+    return path;
+  };
+  shape.holes.push(arborBore(anchorBevel));
+  const blank = centeredExtrusion(shape, plateDepth, anchorBevel, 64);
+  const anchorPlate = new THREE.Mesh(smoothShadeExtrusion(blank), anchorMaterial);
+  blank.dispose();
+  anchorPlate.userData.role = 'Graham-anchor-plate-D-C-E';
+
+  const leftPallet = makeDeadbeatPallet(leftLockPoints, leftImpulsePoints, {
+    body: anchorPlate, depth: plateDepth, sideName: 'left-D',
+  });
   leftPallet.userData.role =
     'left-pallet-D-outer-dead-face-and-A-impulse-face';
-  const rightPallet = makeDeadbeatPallet(
-    rightLockPoints,
-    rightImpulsePoints,
-    {
-      bodySide: 1,
-      depth: anchorDepth + 0.06,
-      sideName: 'right-E',
-      thickness: 0.27,
-    },
-  );
+  const rightPallet = makeDeadbeatPallet(rightLockPoints, rightImpulsePoints, {
+    body: anchorPlate, depth: plateDepth, sideName: 'right-E',
+  });
   rightPallet.userData.role =
     'right-pallet-E-inner-dead-face-and-B-impulse-face';
 
-  const point3 = (point, z = 0) => new THREE.Vector3(
-    point.x,
-    point.y,
-    z,
-  );
-  // Each side's arm and pallet is one baked outline: a source-proportioned
-  // blank minus the envelope swept by the teeth in the anchor frame, so the
-  // solved lock/impulse faces remain while flanks and neighbours clear.
-  const anchorArms = [
-    ['left', leftPallet, 'left-anchor-arm-and-pallet-D'],
-    ['right', rightPallet, 'right-anchor-arm-and-pallet-E'],
-  ].map(([side, pallet, role], index) => {
-    const baked = GRAHAM_303_ANCHOR[side];
-    const shape = polygonShape(baked.outer.map(([x, y]) => new THREE.Vector2(x, y)));
-    for (const hole of baked.holes) {
-      shape.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
-    }
-    const piece = new THREE.Mesh(
-      centeredExtrusion(shape, anchorDepth + 0.06, GRAHAM_303_ANCHOR.anchorBevel),
-      anchorMaterial,
-    );
-    piece.userData.index = index;
-    piece.userData.role = role;
-    const oldBody = pallet.userData.body;
-    pallet.remove(oldBody);
-    oldBody.geometry.dispose();
-    pallet.userData.body = piece;
-    return piece;
-  });
-  const anchorPivotHub = cylinderAlongZ(0.28, 0.82, darkMaterial, 36);
-  anchorPivotHub.userData.role = 'Graham-pallet-arbor-C';
-  // Anchor-local depth of the pendulum plane: world z -0.6, behind the wheel
-  // arbor (rear end -0.5) and its bearing, in front of the rear supports.
+  // A single arbor passes through the anchor and pendulum eyes. It ends
+  // 0.01 inside the rod's rear face and just proud of the front plate.
   const pendulumZ = -0.85;
-  // The arbor's rear end stops 0.01 inside the rod's back face (anchor-local
-  // z -0.92) instead of lying flush with it; its front end is unchanged.
-  const anchorArbor = cylinderAlongZ(0.12, 0.83, darkMaterial, 28);
-  anchorArbor.position.z = -0.495;
+  const pendulumRodWidth = 0.12, pendulumRodDepth = 0.14, pendulumEyeRadius = 0.24;
+  const arborBack = pendulumZ - pendulumRodDepth / 2 + 0.01;
+  const arborFront = plateDepth / 2 + 0.02;
+  const anchorArbor = cylinderAlongZ(arborRadius, arborFront - arborBack, darkMaterial, 128);
+  anchorArbor.position.z = (arborFront + arborBack) / 2;
   anchorArbor.userData.role = 'Graham-pallet-arbor-to-pendulum';
   const pendulumRodLength = 7.35;
   // The rod is one flat strap that ends at the top in a round eye
   // concentric with the pallet arbor, so it hangs on the arbor instead of
   // butting against its end.
-  const pendulumRodWidth = 0.12, pendulumRodDepth = 0.14, pendulumEyeRadius = 0.24;
   const pendulumRodShape = (() => {
     const half = pendulumRodWidth / 2;
     const join = -Math.sqrt(pendulumEyeRadius ** 2 - half ** 2);
@@ -519,10 +476,11 @@ function grahamDeadbeatPendulumEscapement(movement) {
     shape.lineTo(half, join);
     shape.absarc(0, 0, pendulumEyeRadius, start, Math.PI - start, false);
     shape.lineTo(-half, -pendulumRodLength);
+    shape.holes.push(arborBore(0));
     return shape;
   })();
   const pendulumRodGeometry = new THREE.ExtrudeGeometry(pendulumRodShape, {
-    bevelEnabled: false, curveSegments: 48, depth: pendulumRodDepth,
+    bevelEnabled: false, curveSegments: 64, depth: pendulumRodDepth,
   });
   pendulumRodGeometry.translate(0, 0, pendulumZ - pendulumRodDepth / 2);
   const pendulumRod = new THREE.Mesh(pendulumRodGeometry, anchorMaterial);
@@ -546,10 +504,9 @@ function grahamDeadbeatPendulumEscapement(movement) {
     pendulumRod,
     pendulumBob,
     pendulumIndex,
-    ...anchorArms,
+    anchorPlate,
     leftPallet,
     rightPallet,
-    anchorPivotHub,
   );
 
   const fixedFrame = new THREE.Group();
@@ -860,8 +817,7 @@ function grahamDeadbeatPendulumEscapement(movement) {
   };
   root.userData.blocks = {
     anchor,
-    anchorArms,
-    anchorPivotHub,
+    anchorPlate,
     contactMarker,
     escapeWheel,
     fixedFrame,

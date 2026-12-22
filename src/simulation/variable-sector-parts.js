@@ -1,19 +1,71 @@
 import * as THREE from 'three';
-import contours from './generated-stepped-sector-relief.js';
-import {smoothExtrudeGeometry} from './smooth-extrusion.js';
-import {boredLatheGeometry} from './bored-lathe-geometry.js';
-const replace=(mesh,geometry)=>{mesh.geometry.dispose();mesh.geometry=geometry;};
-export function correctVariableSectors(root){
- const b=root.userData.blocks;
- for(const sector of[...b.driverSectors,...b.outputSectors])replace(sector.children[1],boredLatheGeometry([{radial:.39,axial:-.11},{radial:.39,axial:.11}],.107,64));
- if(contours)for(const[index,sector]of b.outputSectors.entries()){
-  sector.userData.generationWebGeometry=sector.children[0].geometry;
-  const shape=new THREE.Shape(contours[index].map(p=>new THREE.Vector2(...p))),hole=new THREE.Path();hole.absarc(0,0,.107,0,Math.PI*2,false);shape.holes.push(hole);
-  replace(sector.children[0],smoothExtrudeGeometry(shape,.22,{low:-.11}));sector.children[1].visible=false;for(const tooth of sector.userData.toothMeshes)tooth.visible=false;sector.userData.finiteProfile='offline-swept-transition-relief';
- }
- for(const index of[b.driverFaceIndex,b.outputFaceIndex]){replace(index.children[0],new THREE.BoxGeometry(.54,.07,.028));index.children[0].position.x=.50;}
- root.userData.hideGround=true;root.userData.minimumDisplayCycleSeconds=12;
- root.userData.reconstructionNote='Four axially separated sector pairs give four output speed ratios. Relieved ends prevent sampled tooth collisions, but the ratio changes remain instantaneous prescribed handoffs; continuous loaded engagement is not modeled. Brown’s animation also warns about these transitions.';
- root.userData.transmission.transitionMethod='offline-swept-sector-end-relief-with-prescribed-speed-jumps';
- root.traverse(o=>{for(const material of(Array.isArray(o.material)?o.material:[o.material]))if(material)material.fog=false;});
+import { smoothExtrudeGeometry } from './smooth-extrusion.js';
+
+const TURN = 2 * Math.PI;
+
+// Walk a single outline, from one radial edge along the teeth and back
+// around the exposed part of the hub. The two driver end teeth stop at
+// their centre lines. No web, root or tooth extends into the next sector.
+function blankOutline({
+  baseRadius, hubRadius, involuteStartRadius, pitchHalfToothAngle,
+  pressureAngle, rootRadius, sectorEnd, sectorStart, teeth,
+}) {
+  const points = [];
+  const point = (radius, angle) => {
+    points.push(new THREE.Vector2(radius * Math.cos(angle), radius * Math.sin(angle)));
+  };
+  const arcTo = (radius, start, end) => {
+    const count = Math.ceil((end - start) / (TURN / 256));
+    for (let i = 1; i <= count; i++) point(radius, start + (end - start) * i / count);
+  };
+  const parameter = radius => Math.sqrt(Math.max(0, (radius / baseRadius) ** 2 - 1));
+  const atBase = pitchHalfToothAngle + Math.tan(pressureAngle) - pressureAngle;
+  const halfWidth = t => atBase - (t - Math.atan(t));
+  const t0 = parameter(involuteStartRadius);
+  const rootHalfWidth = halfWidth(t0);
+  let rootStart = sectorStart;
+  for (const { centerAngle, outerRadius, index, transitionRelieved } of teeth) {
+    const firstStub = transitionRelieved && index === 0;
+    const lastStub = transitionRelieved && index === teeth.length - 1;
+    const t1 = parameter(outerRadius);
+    const tipStart = firstStub ? sectorStart : centerAngle - halfWidth(t1);
+    const tipEnd = lastStub ? sectorEnd : centerAngle + halfWidth(t1);
+    const flankPoint = (i, side) => {
+      const t = t0 + (t1 - t0) * i / 24;
+      point(baseRadius * Math.sqrt(1 + t * t), centerAngle + side * halfWidth(t));
+    };
+    if (firstStub) {
+      point(outerRadius, sectorStart);
+    } else {
+      if (index === 0) point(rootRadius, sectorStart);
+      arcTo(rootRadius, rootStart, centerAngle - rootHalfWidth);
+      if (rootRadius < involuteStartRadius) point(involuteStartRadius, centerAngle - rootHalfWidth);
+      for (let i = 1; i <= 24; i++) flankPoint(i, -1);
+    }
+    arcTo(outerRadius, tipStart, tipEnd);
+    if (!lastStub) {
+      for (let i = 23; i >= 0; i--) flankPoint(i, 1);
+      rootStart = centerAngle + rootHalfWidth;
+      if (rootRadius < involuteStartRadius) point(rootRadius, rootStart);
+    }
+  }
+  if (!teeth.at(-1).transitionRelieved) arcTo(rootRadius, rootStart, sectorEnd);
+  point(hubRadius, sectorEnd);
+  arcTo(hubRadius, sectorEnd, sectorStart + TURN);
+  return points;
+}
+
+// The offline cutter needs the original, uncut output blank. Build it on
+// request, without carrying an extra set of invisible meshes in the scene.
+export function sectorGeometry(spec, relief) {
+  const points = relief ? relief.map(p => new THREE.Vector2(...p)) : blankOutline(spec);
+  const shape = new THREE.Shape(points);
+  // Turn the bore samples half a step so earcut's bridge to the outer
+  // contour cannot be collinear with a sector's horizontal radial edge.
+  const bore = Array.from({ length: 128 }, (_, i) => {
+    const angle = TURN * (i + 0.5) / 128;
+    return new THREE.Vector2(Math.cos(angle), Math.sin(angle)).multiplyScalar(spec.boreRadius);
+  });
+  shape.holes.push(new THREE.Path(bore));
+  return smoothExtrudeGeometry(shape, spec.depth, { low: -spec.depth / 2 });
 }

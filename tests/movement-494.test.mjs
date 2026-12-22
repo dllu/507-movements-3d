@@ -154,7 +154,7 @@ test('movement 494 records Brown, the official canvas, and Fidler’s weight-tig
   assert.match(evidence.fidlerCorroboration,
     /Henry Fidler’s 1893.*page 218.*upper eyes are drawn inward.*tightening their points.*anti-tear-out.*center-of-gravity precautions/s);
   assert.match(evidence.reconstructionDisclosure,
-    /Source-space pivot.*bite.*outline.*phase.*travel values.*layer separation.*ideal virtual-work annotation.*original 3D/s);
+    /Source-space pivot.*bite.*phase.*travel values.*stone outline.*layer separation.*ideal virtual-work annotation.*original 3D/s);
   assert.match(sourceReference.fidlerArchivePageUrl,
     /archive\.org\/details\/notesonbuildingc02fidliala\/page\/n244/);
   disposeModel(model.root);

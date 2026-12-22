@@ -10,6 +10,11 @@ def inverse(p):
  return[e/det,-b/det,-d/det,a/det,(b*y-e*x)/det,(d*x-a*y)/det]
 results=[]
 for pair,(a,b) in enumerate(row['pairs']):
+ # The bore is applied by the renderer after relief. An open triangulation
+ # here would instead carry its wall into the baked outer contour.
+ for index in (a,b):
+  shape=polygons[index]
+  assert shape.geom_type=='Polygon' and len(shape.interiors)==1, (pair,index,'invalid sector blank')
  blank=polygons[b];area=blank.area;cutter=polygons[a].buffer(.0008,resolution=2)
  for poses in row['generationPoses']:blank=blank.difference(affine_transform(cutter,inverse(poses[pair])))
  blank=blank.simplify(.00002,preserve_topology=True)

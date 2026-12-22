@@ -22,20 +22,14 @@ export function twoFixedOneMovable() {
   const upperX = movableX + movableRadius + 0.145 - upperRadius;
   const lowerFixedX = movableX - movableRadius + lowerFixedRadius;
   const becketZ = 0;
-  const upperFixed = makeHoistBlock({ radius: upperRadius, color: PALETTE.driver, upperEyeZ: 0 });
+  const upperFixed = makeHoistBlock({ radius: upperRadius, color: PALETTE.driver, upperEyeZ: 0,
+    secondAxle: [lowerFixedX - upperX, lowerFixedY - upperY] });
   const lowerFixed = makeHoistBlock({ radius: lowerFixedRadius, color: PALETTE.accent });
   const movable = makeHoistBlock({ radius: movableRadius, color: PALETTE.driven,
     upperEyeZ: becketZ, upperEyeScale: 0.6, lowerHook: true, lowerHookScale: 0.5 });
   upperFixed.position.set(upperX, upperY, 0);
   lowerFixed.position.set(lowerFixedX, lowerFixedY, 0);
   movable.position.set(movableX, movableBaseY, 0);
-  const links = [-1, 1].map((sign) => {
-    const link = makeBeam(new THREE.Vector3(0, 0, sign * lowerFixed.userData.cheekZ),
-      new THREE.Vector3(upperX - lowerFixedX, upperY - lowerFixedY, sign * upperFixed.userData.cheekZ),
-      { thickness: 0.065, depth: 0.055, color: PALETTE.ink });
-    lowerFixed.userData.frame.add(link);
-    return link;
-  });
   const support = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.7), matte(PALETTE.frame));
   support.position.set(upperX, 2.79, 0);
   const mountingStem = makeBeam(upperFixed.position.clone().add(upperFixed.userData.upperAttachment),
@@ -99,7 +93,7 @@ export function twoFixedOneMovable() {
   root.userData.nominalRopeLength = nominalRopeLength;
   root.userData.pulleys = { upperFixed, lowerFixed, movable };
   root.userData.ropes = { rope };
-  root.userData.blocks = { upperFixed, lowerFixed, movable, weight, support, rope, links };
+  root.userData.blocks = { upperFixed, lowerFixed, movable, weight, support, rope, stirrup: upperFixed.userData.frame.userData.stirrup };
   root.userData.contactDefinitions = definitions;
   root.userData.geometry = { upperRadius, lowerFixedRadius, movableRadius, becketZ, movableBaseY,
     effortDirection: effortDirection.clone() };

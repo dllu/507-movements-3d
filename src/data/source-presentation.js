@@ -29,13 +29,11 @@ export default {
   },
   90: {
     camera: [0, 0, 1],
-    remove: ['guide\\dWeb', 'guideTieBar', 'shaftSupport'],
-    note: 'Flat front elevation of the oval yoke with its two rods, the eccentric disk and the shaft. Brown breaks the rods off; they run on whole into the fixed guides his text names, just past the plate edge. No frame is drawn, so the guides stand free (no webs, tie bar or rear shaft bearing; p60 support policy) and the shaft ends as a plain stub. Only the production MuJoCo model is presented; its physics keeps ideal guides and bearings.',
+    note: 'Front elevation of the oval yoke with integral stems ending just beyond the breaks. The fixed guides in Brown’s caption are ideal constraints, outside this view.',
   },
   91: {
     camera: [0, 0, 1],
-    remove: ['guide\\d(?:Web)?', 'guideTieBar', 'shaftSupport'],
-    note: 'Flat front elevation of the yoke with its upper and lower rods, the triangular eccentric and the shaft. Brown breaks the rods off and draws no guides or frame; the rods run on whole and straight past the plate edge and end cleanly, with no guides, tie bar or rear shaft bearing (p60 support policy). Only the production MuJoCo model is presented; its physics keeps ideal guides and bearings.',
+    note: 'Front elevation of the bowed yoke with integral stems and parallel bearing strips. Brown breaks off the stems and omits the guides and frame.',
   },
   93: {
     remove: ['guide\\d', 'crossbar\\d', 'post\\d', 'shaftSupport'],

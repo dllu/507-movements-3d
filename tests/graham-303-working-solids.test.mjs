@@ -37,7 +37,22 @@ test('303 baked anchor matches the production escapement geometry', () => {
   }
 });
 
-test('303 wheel, anchor/pendulum and fixed frame are clear through the cycle', () => {
+test('303 the same arbor fits through the anchor and pendulum eyes', () => {
+  const { anchorPlate, anchorArbor, pendulumRod } = create().root.userData.blocks;
+  const radius = anchorArbor.geometry.parameters.radiusTop;
+  for (const mesh of [anchorPlate, pendulumRod]) {
+    const field = solidSurface(mesh.geometry);
+    const z = (field.box.min.z + field.box.max.z) / 2;
+    for (let i = 0; i < 64; i++) {
+      const angle = Math.PI * i / 32;
+      const radial = (r) => new THREE.Vector3(r * Math.cos(angle), r * Math.sin(angle), z);
+      assert.equal(field.inside(radial(radius)), false, 'arbor clears the bore');
+      assert.equal(field.inside(radial(radius + 0.003)), true, 'bore fits the arbor');
+    }
+  }
+});
+
+test('303 wheel clears the anchor and pendulum through the cycle', () => {
   const model = create(), b = model.root.userData.blocks;
   const groups = [closedMeshes(b.wheelRotor), closedMeshes(b.anchor), closedMeshes(b.fixedFrame)];
   let worst = { depth: 0 };
@@ -54,14 +69,13 @@ test('303 wheel, anchor/pendulum and fixed frame are clear through the cycle', (
 
 test('303 active tooth tip stays just outside its lock or impulse face', () => {
   const model = create(), d = model.root.userData, b = d.blocks;
-  const fields = b.anchorArms.map((arm) => solidSurface(arm.geometry));
+  const plate = solidSurface(b.anchorPlate.geometry);
   const gaps = { lock: [Infinity, 0], impulse: [Infinity, 0] };
   const tipIn = (state, extraAngle = 0) => {
-    const index = state.activeSide > 0 ? 0 : 1;
     b.anchor.rotation.z = state.anchorAngle + extraAngle; b.anchor.updateMatrixWorld(true);
     const p = new THREE.Vector3(state.activeToothPoint.x, state.activeToothPoint.y, 0.1)
-      .applyMatrix4(b.anchorArms[index].matrixWorld.clone().invert());
-    return { inside: fields[index].inside(p), distance: fields[index].distance(p) };
+      .applyMatrix4(b.anchorPlate.matrixWorld.clone().invert());
+    return { inside: plate.inside(p), distance: plate.distance(p) };
   };
   for (let i = 0; i <= 2000; i += 1) {
     const time = 4 * i / 2000, state = d.stateAtTime(time);

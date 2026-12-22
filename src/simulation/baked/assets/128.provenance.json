@@ -34,11 +34,11 @@
     10
   ],
   "source": {
-    "reportSha256": "0cf7960cd133190548afc64dcbc8d7fae3c73c145c0f021b5a80744137e5265f",
+    "reportSha256": "dc71a268356b25df2dd4fd3e49baad234580c07a34cbe255459aa233e27667da",
     "simulationSources": [
       {
         "file": "src/simulation/mujoco-three-wiper/geometry.js",
-        "sha256": "9a7f5efd58519c127bcb925809e19339af22cba232897d772fccac4f3ebc7044"
+        "sha256": "677b7148cbb2f87c73e2dfe4fed05714b483d0de4c28da65b3c216d8972f9ad1"
       },
       {
         "file": "src/simulation/mujoco-three-wiper/physics.js",
@@ -67,6 +67,6 @@
     "maximumPenetrationPixels": 0.06596195776944758
   },
   "samples": 17991,
-  "bytes": 413116,
-  "assetSha256": "32c74e24df9df917833cc9dfe4e2ed14a217f8674af69b0443cf5ea1a8f0540c"
+  "bytes": 420674,
+  "assetSha256": "9dbe6b9d82fe240ab6ae6b2093aa9c0bd463cae8f520e8e5d25db105fca038c1"
 }

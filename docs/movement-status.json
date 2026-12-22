@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedOn": "2026-10-01",
+  "updatedOn": "2026-12-21",
   "evidencePolicy": "Historical source inspections without attributable reviewer identity remain unverified. Scoped nonpenetration is not global clearance. MuJoCo follows installed production routes; rejected studies are separate.",
   "movements": [
     {
@@ -424,16 +424,16 @@
       "id": 12,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p91-w-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "A rounded sack with a pinched neck replaces the angular load. A continuous strap surrounds the sheave."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane1-belts-gears-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses) plus a dense rope probe: only the rope end tied into the bag neck (0.004, intended)."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 30 poses. The rope tip seats about 0.010 into the sack lip. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -449,32 +449,34 @@
         "docs/p75-figures-review.md",
         "docs/p81-audit-review.md",
         "docs/p86-4a-review.md",
-        "docs/p91-w-review.md"
+        "docs/p91-w-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hand is a simple stylised fist; loaded rope dynamics unverified. The hauling hand is a Blender-modelled fist wrapped round the rope; the rope and its loose tail overlap inside the fist; the wrist bend is stylized. The eye ring is carried on an eye-bolt shank into the beam. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change.",
+      "limits": "The circular sack sections omit folds and deformation. A stylized fist holds the rope and its loose tail, which overlap inside the hand. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 13,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g2-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Both the upper hanger and the lower hook strap have rounded bends and bored ends."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/belts-1-23-review.md",
-        "note": "Documented finite rope/groove or sheave/flange/stirrup and distinct-strand sampled checks pass; ideal rope forces remain separate. Pass-50 relative-motion screen after boring/keying: see docs/belts-1-23-review.md."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 30 poses. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -490,32 +492,34 @@
         "docs/p81-audit-review.md",
         "docs/p81-fa-review.md",
         "docs/p90-fa-review.md",
-        "docs/p104-g2-review.md"
+        "docs/p104-g2-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Ideal rope/sheave motion; elasticity, friction and unrestricted load swinging are not simulated. The hauling hand is a Blender-modelled fist wrapped round the rope; the rope and its loose tail overlap inside the fist; the wrist bend is stylized. The load's eye seats in the hook bowl. No hand, as plate 13 draws; the fall leaves the sheave at the plate's 13° and runs straight past the crop, its capped end showing only when zoomed far out. p90: the weight eye is seated on a boss. p104: the hook tip is capped (shared hook builder).",
+      "limits": "The hauling fall leaves the crop at 13° without a hand. Its capped end is visible when zoomed out. The load eye rests in the hook bowl. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 14,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g2-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Each block has an elliptical crown meeting the full width of its cheeks. The becket foot now seats on the cheek."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w2b-belts-clutches-review.md",
-        "note": "Pass-51 screen: rope-on-sheave contact 0.0164 and the rope end seated in its eye 0.0098; no solid pairs."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed case plates at 30 poses. The becket foot seats roughly 0.015 into the cheek. Rope seats are intentional. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -530,32 +534,34 @@
         "docs/p78-a-review.md",
         "docs/p81-audit-review.md",
         "docs/p91-w-review.md",
-        "docs/p104-g2-review.md"
+        "docs/p104-g2-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. The load's eye seats in the hook bowl. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p104: the hook tip is capped (shared hook builder).",
+      "limits": "Seven parts support the load including the standing end, where the caption rule gives six. The becket location is inferred. The load eye rests in the hook bowl. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 15,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g2-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "The bored straps span the whole stack of stepped sheaves without box joints."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane1-belts-gears-review.md",
-        "note": "Rope resampled at 1536 segments: the 0.031 groove-edge cut was corner-cutting and is now 0.0004; the fixed end tied into the pin end (0.016) is intended."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 30 poses. Earlier groove check measured 0.0004. The fixed end is tied into the pin end. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -569,32 +575,34 @@
         "docs/p55-ends-review.md",
         "docs/p64-audit-review.md",
         "docs/p91-w-review.md",
-        "docs/p104-g2-review.md"
+        "docs/p104-g2-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p104: the hook tip is capped (shared hook builder).",
+      "limits": "The fixed becket gives six supporting parts where the caption gives seven. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 16,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g2-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Continuous bored straps support the fixed and moving sheaves."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/belts-1-23-review.md",
-        "note": "Documented finite rope/groove or sheave/flange/stirrup and distinct-strand sampled checks pass; ideal rope forces remain separate. Pass-50 relative-motion screen after boring/keying: see docs/belts-1-23-review.md."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -610,32 +618,34 @@
         "docs/p81-audit-review.md",
         "docs/p90-fa-review.md",
         "docs/p91-w-review.md",
-        "docs/p104-g2-review.md"
+        "docs/p104-g2-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. The load's eye seats in the hook bowl. p90: the weight eye is seated on a boss. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p104: the hook tip is capped (shared hook builder).",
+      "limits": "The weight eye rests in the hook bowl. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 17,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g2-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "A reverse bend carries the offset suspension eye of the intermediate sheave."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/belts-1-23-review.md",
-        "note": "Documented finite rope/groove or sheave/flange/stirrup and distinct-strand sampled checks pass; ideal rope forces remain separate. Pass-50 relative-motion screen after boring/keying: see docs/belts-1-23-review.md."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -651,32 +661,34 @@
         "docs/p81-audit-review.md",
         "docs/p90-fa-review.md",
         "docs/p91-w-review.md",
-        "docs/p104-g2-review.md"
+        "docs/p104-g2-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. The load's eye seats in the hook bowl. p90: the middle pulley hangs by a stirrup eye in the rope's plane on a short axle (the eye is 0.32 behind the sheave plane). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p104: the hook tip is capped (shared hook builder).",
+      "limits": "The suspension eye lies 0.32 behind the carrier sheave to clear the crossing rope. Tipping under load is unsolved. The load eye rests in the hook bowl. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 18,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g2-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "One continuous pair of cheeks carries both fixed axles, including the lateral offset."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w2b-belts-clutches-review.md",
-        "note": "Pass-51 screen: rope-on-sheave contact only (0.0020)."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. The earlier 0.0020 rope contact was on the sheave. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -690,32 +702,34 @@
         "docs/p64-audit-review.md",
         "docs/p90-fa-review.md",
         "docs/p91-w-review.md",
-        "docs/p104-g2-review.md"
+        "docs/p104-g2-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. p90: the weight eye is seated on a boss. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p104: the hook tip is capped (shared hook builder).",
+      "limits": "The fixed axle offset and the suspension depth are inferred. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 19,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-g-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "The cascade and three lower sheaves have continuous straps with circular pin eyes."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/belts-1-23-review.md",
-        "note": "Documented finite rope/groove or sheave/flange/stirrup and distinct-strand sampled checks pass; ideal rope forces remain separate. Pass-50 relative-motion screen after boring/keying: see docs/belts-1-23-review.md."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -728,106 +742,34 @@
         "docs/p64-audit-review.md",
         "docs/p90-fa-review.md",
         "docs/p91-w-review.md",
-        "docs/p96-g-review.md"
+        "docs/p96-g-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. p90: the weight eye is seated on a boss. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. Pass 96: the lower sheaves are 0.4 of their diameter wide with pins of 0.35 sheave radius.",
+      "limits": "The lower sheaves are 0.4 diameters wide with pins of 0.35 sheave radius. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 20,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p91-w-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "The three successive pulleys have bent straps with bored eyes."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/belts-1-23-review.md",
-        "note": "Documented finite rope/groove or sheave/flange/stirrup and distinct-strand sampled checks pass; ideal rope forces remain separate. Pass-50 relative-motion screen after boring/keying: see docs/belts-1-23-review.md."
-      },
-      "references": [
-        "docs/review-progress.md",
-        "docs/minimal-interface-review.md",
-        "docs/belts-1-23-review.md",
-        "docs/w2b-belts-clutches-review.md",
-        "docs/visual-assessment-pass52.md",
-        "docs/pass53-user-review.md",
-        "docs/p55-ends-review.md",
-        "docs/p64-audit-review.md",
-        "docs/p90-fa-review.md",
-        "docs/p91-w-review.md"
-      ],
-      "mujoco": {
-        "mode": "none",
-        "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
-      },
-      "updatedOn": "2026-09-27",
-      "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. p90: the weight eye is seated on a boss. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change.",
-      "assessment": "reasonable"
-    },
-    {
-      "id": 21,
-      "visual": {
-        "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p91-w-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
-      },
-      "intersections": {
-        "status": "sampled-clear",
-        "evidence": "docs/belts-1-23-review.md",
-        "note": "Documented finite rope/groove or sheave/flange/stirrup and distinct-strand sampled checks pass; ideal rope forces remain separate. Pass-50 relative-motion screen after boring/keying: see docs/belts-1-23-review.md."
-      },
-      "references": [
-        "docs/review-progress.md",
-        "docs/minimal-interface-review.md",
-        "docs/belts-1-23-review.md",
-        "docs/w2b-belts-clutches-review.md",
-        "docs/visual-assessment-pass52.md",
-        "docs/pass53-user-review.md",
-        "docs/p55-ends-review.md",
-        "docs/p64-audit-review.md",
-        "docs/p90-fa-review.md",
-        "docs/p91-w-review.md"
-      ],
-      "mujoco": {
-        "mode": "none",
-        "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
-      },
-      "updatedOn": "2026-09-27",
-      "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. p90: the weight eye is seated on a boss. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change.",
-      "assessment": "reasonable"
-    },
-    {
-      "id": 22,
-      "visual": {
-        "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-g-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
-      },
-      "intersections": {
-        "status": "sampled-clear",
-        "evidence": "docs/belts-1-23-review.md",
-        "note": "Documented finite rope/groove or sheave/flange/stirrup and distinct-strand sampled checks pass; ideal rope forces remain separate. Pass-50 relative-motion screen after boring/keying: see docs/belts-1-23-review.md."
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
       },
       "references": [
         "docs/review-progress.md",
@@ -840,16 +782,96 @@
         "docs/p64-audit-review.md",
         "docs/p90-fa-review.md",
         "docs/p91-w-review.md",
-        "docs/p96-g-review.md"
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hauling fall ends at a hand just beyond the plate, as in 12. p90: the weight eye is seated on a boss. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. Pass 96: the S-hook tip is rounded and closed.",
+      "limits": "Eye positions on the load and clearance in depth are inferred. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "assessment": "reasonable"
+    },
+    {
+      "id": 21,
+      "visual": {
+        "status": "yes",
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Both suspension straps have constant-thickness bends and bored eyes."
+      },
+      "intersections": {
+        "status": "sampled-clear",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
+      },
+      "references": [
+        "docs/review-progress.md",
+        "docs/minimal-interface-review.md",
+        "docs/belts-1-23-review.md",
+        "docs/w2b-belts-clutches-review.md",
+        "docs/visual-assessment-pass52.md",
+        "docs/pass53-user-review.md",
+        "docs/p55-ends-review.md",
+        "docs/p64-audit-review.md",
+        "docs/p90-fa-review.md",
+        "docs/p91-w-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
+      ],
+      "mujoco": {
+        "mode": "none",
+        "evidence": "src/simulation/authored-belts.js",
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
+      },
+      "updatedOn": "2026-12-21",
+      "visibleFlaws": "",
+      "limits": "Eye positions on the load and clearance in depth are inferred. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "assessment": "reasonable"
+    },
+    {
+      "id": 22,
+      "visual": {
+        "status": "yes",
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "The fixed guide and the three moving pulleys use continuous bent straps with bored eyes."
+      },
+      "intersections": {
+        "status": "sampled-clear",
+        "evidence": "docs/p112-pulleys.md",
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
+      },
+      "references": [
+        "docs/review-progress.md",
+        "docs/minimal-interface-review.md",
+        "docs/belts-1-23-review.md",
+        "docs/w2b-belts-clutches-review.md",
+        "docs/visual-assessment-pass52.md",
+        "docs/pass53-user-review.md",
+        "docs/p55-ends-review.md",
+        "docs/p64-audit-review.md",
+        "docs/p90-fa-review.md",
+        "docs/p91-w-review.md",
+        "docs/p96-g-review.md",
+        "docs/p112-pulleys.md",
+        "docs/p112-geometry-review.md"
+      ],
+      "mujoco": {
+        "mode": "none",
+        "evidence": "src/simulation/authored-belts.js",
+        "note": "Analytical rope and sheave motion. No production MuJoCo."
+      },
+      "updatedOn": "2026-12-21",
+      "visibleFlaws": "",
+      "limits": "The S-hook has a rounded, closed tip. Clearance in depth is inferred. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
@@ -2768,16 +2790,16 @@
       "id": 74,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-64 read-only audit lane",
-        "reviewPass": 64,
-        "reviewedOn": "2026-09-26",
-        "evidence": "docs/p64-audit-review.md",
-        "note": "Pass-64 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "A smooth crown runs into the flat back of each bevel wheel. The rim and seating cone remain sharp."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "artifacts/review/074-reconstruction-notes.md",
-        "note": "Latest movement review reports scoped finite-surface/contact or assembly checks passing; historical sampled evidence, not continuous collision certification or a fresh audit."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Closed and outward body and tooth meshes. Sampled Float32 surfaces of gears, integral shafts and bodies clear at entry and release."
       },
       "references": [
         "artifacts/review/074-reconstruction-notes.md",
@@ -2785,16 +2807,17 @@
         "docs/minimal-interface-review.md",
         "docs/visual-review-pass-49.md",
         "docs/visual-assessment-pass52.md",
-        "docs/p64-audit-review.md"
+        "docs/p64-audit-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/mutilated-bevel.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical or prescribed motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-26",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "32/40 tooth counts and relieved ends are reconstructed; dwell/loaded entry use idealized assumptions.",
+      "limits": "The shallow rear crowns, 32/40 tooth counts and relieved ends are inferred. Dwell and loaded entry remain idealized.",
       "assessment": "reasonable"
     },
     {
@@ -3417,16 +3440,16 @@
       "id": 90,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-63 read-only audit lane",
-        "reviewPass": 63,
-        "reviewedOn": "2026-09-26",
-        "evidence": "docs/p63-audit-review.md",
-        "note": "Pass-63 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "One oval casting with filleted stem roots and straight internal bearing lands."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w3h-mujoco-review.md",
-        "note": "Production-route screen (scripts/screen-production-intersections.mjs, 0.01 spacing, 129 poses): worst 0.00001, working contact only."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Continuous swept-circle clearance 0.10 source pixel. Ten-turn native soft contact penetration reached 0.00339 pixel. No sampled finite solid penetration."
       },
       "references": [
         "docs/mujoco-090-eccentric-yoke.md",
@@ -3442,7 +3465,8 @@
         "docs/p59-fixes-review.md",
         "docs/p60-bake-a-review.md",
         "docs/p62-mujoco-review.md",
-        "docs/p63-audit-review.md"
+        "docs/p63-audit-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "baked",
@@ -3450,27 +3474,27 @@
           "src/simulation/baked/mujoco-baked-routes.js",
           "src/simulation/mujoco-eccentric-yoke/visual.js"
         ],
-        "note": "Production model-loader plays a baked, whole-period looping recording of the live MuJoCo solve (src/simulation/baked/assets/mujoco-NNN.json.gz); ?live runs the live physics."
+        "note": "Rebaked four-second MuJoCo recording. The live contact solve remains available with ?live."
       },
-      "updatedOn": "2026-09-26",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Minimal undrawn supports are added so nothing floats. Guides stand just past the plate edge. Production plays a baked, seamlessly looping MuJoCo recording; the live simulation remains available with ?live. Physics keeps ideal guides and bearings; the undrawn guide hardware is not shown.",
+      "limits": "Short stems end at the engraved breaks. Ideal bearings and slide guides outside the drawing constrain the motion. The original animation extends the rods farther.",
       "assessment": "reasonable"
     },
     {
       "id": 91,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-63 read-only audit lane",
-        "reviewPass": 63,
-        "reviewedOn": "2026-09-26",
-        "evidence": "docs/p63-audit-review.md",
-        "note": "Pass-63 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Symmetric circular cheeks join the straight rails and filleted stems. Both bearing strips remain."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w3h-mujoco-review.md",
-        "note": "Production-route screen: worst 0.00031, intended liner/cam contact."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Ten-turn native soft contact penetration reached 0.02479 source pixel. Sampled liner and cam solid penetration reached 0.00586 pixel."
       },
       "references": [
         "docs/mujoco-091-triangular-eccentric.md",
@@ -3485,7 +3509,8 @@
         "docs/p56-a-review.md",
         "docs/p60-bake-a-review.md",
         "docs/p62-mujoco-review.md",
-        "docs/p63-audit-review.md"
+        "docs/p63-audit-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "baked",
@@ -3493,11 +3518,11 @@
           "src/simulation/baked/mujoco-baked-routes.js",
           "src/simulation/mujoco-triangular-eccentric/visual.js"
         ],
-        "note": "Production model-loader plays a baked, whole-period looping recording of the live MuJoCo solve (src/simulation/baked/assets/mujoco-NNN.json.gz); ?live runs the live physics."
+        "note": "Rebaked four-second MuJoCo recording. The live contact solve remains available with ?live."
       },
-      "updatedOn": "2026-09-26",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Minimal undrawn supports are added so nothing floats. Guides stand just past the plate edge. Production plays a baked, seamlessly looping MuJoCo recording; the live simulation remains available with ?live. Physics keeps ideal guides and bearings; the undrawn guide hardware is not shown.",
+      "limits": "Short stems end at the engraved breaks. Ideal bearings and slide guides outside the drawing constrain the motion. The original animation extends the rods farther.",
       "assessment": "reasonable",
       "userReported": "2026-09-24"
     },
@@ -5011,16 +5036,16 @@
       "id": 128,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-64 read-only audit lane",
-        "reviewPass": 64,
-        "reviewedOn": "2026-09-26",
-        "evidence": "docs/p64-audit-review.md",
-        "note": "Pass-64 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Bowed frame, corner arcs and integral stem fillets are tangent. The two distinct wiper faces are preserved."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/movement-128.md",
-        "note": "Final native bake has no penetrating contacts outside named cam regions; intended soft-contact allowance remains. Pass-49 relative-motion screen reports 0.0187 solid overlap (dark-outline-on-rounded-wiper-head x white-wiper-frame-contact-witness); unclassified, may be intended contact."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "No outside-wall contacts or resets in 18 seconds of native validation. Intended soft contact reached 0.066 source pixel. The earlier offline witness overlap of 0.0187 concerned the separate registry model."
       },
       "references": [
         "docs/movement-128.md",
@@ -5029,16 +5054,17 @@
         "docs/validation/body-intersection-screen-pass49.json",
         "docs/visual-review-pass-49.md",
         "docs/visual-assessment-pass52.md",
-        "docs/p64-audit-review.md"
+        "docs/p64-audit-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "baked",
         "evidence": "src/simulation/baked/three-wiper.js",
-        "note": "Production model-loader loads recorded offline MuJoCo motion; no live browser solve."
+        "note": "Recorded MuJoCo solve with regenerated frame collision cells. Live validation runs offline."
       },
-      "updatedOn": "2026-09-26",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Passive motion depends on assumed guide friction; precise contours, hidden guide hardware and physical scale inferred.",
+      "limits": "Guide friction, broken stem lengths, hidden supports and scale are inferred. Production uses a recorded startup and repeating six-second stroke.",
       "assessment": "reasonable"
     },
     {
@@ -8955,16 +8981,16 @@
       "id": 223,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p92-g-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-sectors.md",
+        "note": "All eight sectors are single bored plates. Removed the eight hidden laps and resized the shaft ends and collars."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w2e-181-271-review.md",
-        "note": "Pass-51 screen: clear."
+        "evidence": "docs/p112-sectors.md",
+        "note": "Projected teeth and webs in each shared plane showed zero overlap at 538 poses including handoffs. Maximum active gap 0.006787. Axial fit and bores tested separately."
       },
       "references": [
         "docs/variable-idler-gear-review.md",
@@ -8975,17 +9001,19 @@
         "docs/p64-fix-b2-review.md",
         "docs/p66-audit-review.md",
         "docs/p86-3-review.md",
-        "docs/p92-g-review.md"
+        "docs/p92-g-review.md",
+        "docs/p112-sectors.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-stepped-sector-gears.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical or prescribed motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
-      "visibleFlaws": "",
-      "limits": "Gear motion prescribed; the four speed changes are instantaneous handoffs, and running gaps do not establish loaded mesh or backlash. Small web laps behind abutting sectors (hidden from the front) close the see-through gaps between planes. The overlapping sectors of one shaft share one colour. p86: the driver sectors' changeover stub teeth are cut flush with the sector edges. Pass 92: the baked gear outlines are smoothed (micro-steps removed, material only); contact audits still show no overlap.",
-      "assessment": "reasonable"
+      "updatedOn": "2026-12-21",
+      "visibleFlaws": "Hairline gaps and cast shadows can appear between the separate sector planes.",
+      "limits": "Plate order and 0.03 axial gaps are inferred. Four speed changes are instantaneous. Loaded engagement and backlash remain unverified.",
+      "assessment": "minor"
     },
     {
       "id": 224,
@@ -12147,16 +12175,16 @@
       "id": 303,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-94 lane, integrated by primary agent",
-        "reviewPass": 94,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p94-a-review.md",
-        "note": "Pass 94: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-anchor.md",
+        "note": "One bored anchor with tangent elbows, concentric locks and flat impulse faces. The strap and anchor share one pin."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/graham-303-anchor-review.md",
-        "note": "Relative-motion screen (0.01 spacing, 257 phases) and focused 97-phase test: wheel, anchor/pendulum and frame clear. Open working-edge tubes checked only as sources."
+        "evidence": "docs/p112-anchor.md",
+        "note": "A 257-pose body screen found no penetration. The 97-pose solid test and 2,001 active tip samples cover the wheel and anchor. The proximity screen detects a running gap at two of six poses."
       },
       "references": [
         "docs/graham-303-anchor-review.md",
@@ -12168,17 +12196,19 @@
         "docs/p64-audit-review.md",
         "docs/p89-review.md",
         "docs/p93-fd-review.md",
-        "docs/p94-a-review.md"
+        "docs/p94-a-review.md",
+        "docs/p112-anchor.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-deadbeat-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical or prescribed motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
-      "visibleFlaws": "",
-      "limits": "Working faces 0.014–0.030 from the nominal tip; anchor outline reconstructed from proportions, not traced; arbors shown without a frame, as drawn. Pendulum, impulse and drop dynamics prescribed. p89: the pallet arbor ends 0.01 inside the pendulum rod (its flush end hatched). p93: the strap ends in an eye around the arbor; the hub slot is removed. p94: the pallet tips are trimmed after the envelope cut (no spike or notch on E or D); working contact still clear.",
-      "assessment": "reasonable"
+      "updatedOn": "2026-12-21",
+      "visibleFlaws": "The round eye simplifies Brown’s broad crown. The 0.0134–0.0274 active tip gap shows at high zoom.",
+      "limits": "Arm angles and thickness are inferred. The arbor ends 0.01 inside the strap. No frame is drawn. Swing, impulse and drop remain prescribed.",
+      "assessment": "minor"
     },
     {
       "id": 304,
@@ -12342,16 +12372,16 @@
       "id": 308,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-fd-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "A single rectangular bored pallet reaches the wheel plane. The working edge needs no projecting nib. Smooth cheeks run to the cock bearing."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane4-escapements-misc-review.md",
-        "note": "Finite 2D outlines solved at 0.002 clearance (interpolated playback ≥0.00075); pass-51 relative-motion screen (0.01 spacing, 129 poses) clear."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "1,601 poses against the full pallet perimeter gave a minimum gap of 0.001682. The 129-pose body screen at 0.01 spacing found zero penetration."
       },
       "references": [
         "docs/detached-chronometer-review.md",
@@ -12365,17 +12395,18 @@
         "docs/p93-fd-review.md",
         "docs/p94-p-review.md",
         "docs/p95-review.md",
-        "docs/p96-fd-review.md"
+        "docs/p96-fd-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-detached-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical or prescribed motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
-      "visibleFlaws": "",
-      "limits": "Inferred, not drawn: the nib on pallet I, the lock pin on Q, C's round tip, pivot studs and pendulum translation. The lock has no draw, so the wheel creeps ≈3.5° as Q lifts. Q's banking and C's spring are prescribed; impulse energy is not simulated. p90: a small lug in the cock's plane carries Q's pivot stud. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p93: Q is a broad bell crank ending in a hook; the rear pin is gone. p94: the hook end sits 12 px inside the tip circle with its bar along the face; the wheel creeps about 6°. p95: imperceptible at 1280×800 (see docs/p95-review.md): The hook locks about a third of the way down the tooth face, not at root depth (a root lock needs about 19° of lift; C gives at most 11.4°). p96: low audit findings fixed (see review).",
-      "assessment": "reasonable"
+      "updatedOn": "2026-12-21",
+      "visibleFlaws": "The 78 × 20 pixel pallet sits 29.6 pixels right and 8.5 up from the engraving to accept the tooth at release.",
+      "limits": "Q locks about a third of the way down the tooth face. A root lock needs more lift than C gives. The wheel creeps about 6° during release. Studs, the small pivot lug, C’s rounded tip and pendulum translation are inferred. Banking and spring return are prescribed. Impulse energy is unsolved.",
+      "assessment": "minor"
     },
     {
       "id": 309,
@@ -14386,16 +14417,16 @@
       "id": 357,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p92-h-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "A curved turned bell, bowl and flared foot replace polygonal runs. The spring retains its turn count."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5c-333-400-review.md",
-        "note": "Pass-51 screen: the 0.159 lever N/rod C/swivel/Cardan pin overlaps are fixed with real bores; only spring ends seated in their eyes (0.043/0.027)."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Selected joint surfaces at 17 poses and both conical meshes over one pitch passed. Both cut castings have closed edges. The 33-pose screen found zero solid penetration. The coil and curved arm have open ends. The spring seats of 0.0430 and 0.0263 are intentional."
       },
       "references": [
         "docs/governor-274-357-review.md",
@@ -14407,17 +14438,18 @@
         "docs/w5c-333-400-review.md",
         "docs/visual-assessment-pass52.md",
         "docs/p64-audit-review.md",
-        "docs/p92-h-review.md"
+        "docs/p92-h-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-anderson-governors.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical or prescribed motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
-      "visibleFlaws": "",
-      "limits": "The casing reads slightly tall. Tilt imposed from quasi-static spring/gyro balance. Pass 92: pins no longer sit on part edges; each carrying part has a round eye or end centred on its pin.",
-      "assessment": "reasonable"
+      "updatedOn": "2026-12-21",
+      "visibleFlaws": "The casing looks slightly tall compared with Brown’s section.",
+      "limits": "Casing thickness, straight seats and hidden depth are inferred. Tilt follows a quasi-static spring and gyro balance.",
+      "assessment": "minor"
     },
     {
       "id": 358,
@@ -19329,16 +19361,16 @@
       "id": 472,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-88 lane, integrated by primary agent",
-        "reviewPass": 88,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p88-x-review.md",
-        "note": "Pass 88: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Smooth cast contours carry the arch, reservoir column and feet around both windows."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/m13-rebuilds-review.md",
-        "note": "Pass-51 m13 screen 0.086 → 0.0000 (seated friction contact, impact face and display air only)."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "The projected passage leaves the casting only at the two intended ports. Selected hammer interfaces passed. The earlier screen found only friction, impact and displayed air contact."
       },
       "references": [
         "docs/hammer-family-review.md",
@@ -19355,16 +19387,17 @@
         "docs/p69-w4-review.md",
         "docs/p73-fb2-review.md",
         "docs/p81-audit-review.md",
-        "docs/p88-x-review.md"
+        "docs/p88-x-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-compressed-air-hammers.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical or prescribed motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The valve disc is driven by a leather-tyred wheel on shaft E bearing on its underside (Brown's variable friction disk); reservoir C is a closed passage hidden inside the frame; D's check valves are not drawn; pressures are prescribed; the friction drive does not slip. p88: cylinder B ends at its heads (no coincident faces).",
+      "limits": "The inferred reservoir passage runs inside the frame. D’s check valves are omitted as drawn. Pressures and impact are prescribed. The leather-tyred friction drive assumes no slip.",
       "assessment": "reasonable"
     },
     {
@@ -19762,16 +19795,16 @@
       "id": 482,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "One bored dome includes the crown and lip. Each notched valve quadrant is swept continuously to its V."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/gas-meter-regulator-family-review.md",
-        "note": "Known residual: Mercury envelopes include immersed walls; quasi-static balance omits inertia, friction, capillarity and seal transients."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Known mercury envelopes include immersed walls. Selected moving guide and passage interfaces passed. A 0.079 bore clears the 0.075 rod."
       },
       "references": [
         "docs/gas-meter-regulator-family-review.md",
@@ -19791,16 +19824,17 @@
         "docs/p81-audit-review.md",
         "docs/p84-d-review.md",
         "docs/p90-ff-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-mercury-gas-regulators.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical or prescribed motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "One clean cutaway of a round case whose outer wall forms the quicksilver channel and whose deep well is the chamber; F is a round port in the back of the well, from which the delivery pipe runs out under the channel floor; the well floor is left whole in front of the cut, carrying lever d's stand; valve D hangs from lever d's pin by its slotted hanger, which runs back to the section plane; the separate view of valve D is not modelled; mercury levels are static. p90: the flange bores no longer flicker. p101: the well walls take no shadows (no stray scythe shadow).",
+      "limits": "Round cutaway with rear outlet F under the channel floor, an intact front well floor and a slotted hanger for D. The separate detail of D is omitted. Mercury levels are static. Quasi-static balance omits inertia, friction, capillarity and seal transients.",
       "assessment": "reasonable"
     },
     {
@@ -20270,16 +20304,16 @@
       "id": 494,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — primary visual review",
+        "reviewPass": 112,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Concentric jaws meet the two local sockets of one contoured stone. The front view shows both points."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lifting-contact-review.md",
-        "note": "Selected finite interfaces sampled in cited review; no global or continuous collision certificate. Prescribed tong/stone lift; grip friction, deformation and load capacity unvalidated. Pass-49 relative-motion screen reports 0.0784 solid overlap (hoist-shackle-ring x fixed-overhead-hoist-eye); unclassified, may be intended contact."
+        "evidence": "docs/p112-geometry-review.md",
+        "note": "Each point seats within 0.000029. Two-way surface checks over 65 poses and a 65-pose body screen found no unintended solid penetration. The former overhead eye is absent. The rope touches the shackle."
       },
       "references": [
         "docs/lifting-contact-review.md",
@@ -20295,16 +20329,17 @@
         "docs/p74-a-review.md",
         "docs/p81-audit-review.md",
         "docs/p96-ff-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p112-geometry-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-stone-tongs.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical or prescribed motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Each tong is one flat plate joined at every pin, with the chain, shackle and rope hanging over the stone's centre of gravity; Brown draws no ground, so a bed is added for the stone to rest on; the lift is small; grip friction and load capacity are prescribed. p96: the stone grooves are shallow. p101: the stone sockets fit the tong points, so the points bite at the lift.",
+      "limits": "Block depth and the rounded perimeter are inferred. The bed supports the released stone. Lift and grip are prescribed. Friction, deformation and load capacity are unverified.",
       "assessment": "reasonable"
     },
     {
