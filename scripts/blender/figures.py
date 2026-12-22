@@ -1,4 +1,4 @@
-# Blender models for the figures in movements 12-22, 247, 420 (hauling
+# Blender models for the figures in movements 12, 14-22, 420 (hauling
 # hand), 376 (horse) and 377 (walker). Pass 82: the walker's trouser legs
 # and the horse's legs are single continuous limbs, bent at the knee in the
 # factories. Each part is built from overlapping
@@ -164,81 +164,203 @@ def with_material(o, index, count=2):
 
 def build_hand(OUT):
     clear()
-    S = 0.031  # grip units per cm
-    RHO = 1.1  # rope channel radius in cm (baked; remapped per rope at load)
-    b = Builder()
-    # Fingers wrap the rope in planes across it: (x, radius, MCP, PIP, DIP, tip) in cm.
-    fingers = [
-      ( 2.85, 0.90, (-1.0, 2.8), (-2.7, -0.7), (-0.9, -2.4), (0.9, -2.1)),
-      ( 0.95, 0.93, (-1.3, 2.9), (-2.8, -0.9), (-0.8, -2.5), (1.0, -2.1)),
-      (-0.95, 0.88, (-1.2, 2.8), (-2.7, -0.9), (-0.7, -2.4), (0.9, -2.0)),
-      (-2.75, 0.78, (-0.9, 2.5), (-2.5, -0.8), (-0.8, -2.2), (0.7, -1.9)),
-    ]
-    W = (-5.4, 4.0, 0.6)   # wrist centre: palm axis runs down the rope toward the forearm
-    for i, (x, r, mcp, pip, dip, tip) in enumerate(fingers):
-        pts = [(x, *mcp), (x, *pip), (x, *dip), (x, *tip)]
-        b.chain(pts, [r * 1.08, r, r * 0.93, r * 0.8])
-        b.sphere((x, *mcp), r * 1.22)          # knuckle
-        # metacarpal to the carpus
-        c = (W[0] + x * 0.35, W[1] - 0.2, W[2] + 0.4)
-        b.capsule((x, mcp[0] + 0.5, mcp[1] - 0.45), c, r * 1.45, 1.75)
-    # flat dorsum slab over the metacarpals
-    import mathutils
-    axis = (Vector(W) - Vector((0, -1.2, 2.7))).normalized()
-    q = Vector((0, 1, 0)).rotation_difference(axis).to_matrix().to_4x4()
-    for t, wdt in ((0.3, 3.7), (0.55, 3.4), (0.8, 3.0)):
-        c = Vector((0, -1.2, 2.7)).lerp(Vector(W), t)
-        b.sphere(tuple(c), 1.0, scale=(wdt, 1.9, 1.35), rot=q)
-    # palm mass / heel of the hand behind the rope
-    b.sphere((-2.4, 2.6, 0.2), 2.3, scale=(1.3, 0.9, 0.8))
-    b.sphere((0.5, 2.3, 0.6), 2.0, scale=(1.4, 0.8, 0.9))
-    # wrist
-    b.sphere(W, 2.2, scale=(1.0, 1.0, 0.8))
-    # thumb: thenar, metacarpal, phalanges curling round the rope's top end
-    T0 = (1.2, 3.3, -0.6)
-    T1 = (3.9, 1.6, -1.6)
-    T2 = (4.4, -0.9, -1.6)
-    T3 = (3.5, -2.6, -0.4)
-    b.sphere((0.6, 2.9, -0.9), 1.7, scale=(1.5, 1.0, 0.9))
-    b.chain([T0, T1, T2, T3], [1.3, 1.05, 0.95, 0.82])
-    o = b.obj('fist_cm')
-    bmesh_m = Matrix.Diagonal((S, S, S, 1))
-    o.data.transform(bmesh_m)
-    # rope channel along X
-    cb = Builder(); cb.cylinder((-0.5, 0, 0), (0.5, 0, 0), RHO * S, seg=48)
-    cut = cb.obj('channel')
-    p = process(o, 0.0045, smooth=0.9, smooth_iter=14, cutters=[cut], target_tris=3200)
-    info = export(p, OUT + 'hand-fist.json', {'channelRadius': RHO * S, 'wrist': [c * S for c in W]})
-    return info
+    S = .031  # model units per cm
 
-def build_forearm(OUT):
-    import math
-    for n in ('forearm','cuff','forearm_p','cuff_p'):
-        if n in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[n], do_unlink=True)
-    S = 0.031
-    def wavy(name, profile, seg=48, waves=0, amp=None, flat=1.0):
-        bm = bmesh.new(); rings = []
-        for j, (r, h) in enumerate(profile):
+    # A smooth line of elliptical cross sections. Use the same anatomical
+    # landmarks for the tight rope grip and for the more open rail grip.
+    def sweep(b, rows, across=(1,0,0), steps=4, sides=20):
+        controls = [Vector(row[:3]) for row in rows]
+        radii = [Vector(row[3:]) for row in rows]
+        def sample(p, i, t):
+            a, b, c, d = p[max(0,i-1)], p[i], p[i+1], p[min(len(p)-1,i+2)]
+            return b + .5*t*((c-a) + t*((2*a-5*b+4*c-d) + t*(-a+3*b-3*c+d)))
+        sections = [(sample(controls,i,j/steps), sample(radii,i,j/steps))
+                    for i in range(len(rows)-1) for j in range(steps)]
+        sections.append((controls[-1], radii[-1]))
+        rings = []
+        for k,(centre, (rx, ry)) in enumerate(sections):
+            axis = (sections[min(k+1,len(sections)-1)][0] - sections[max(0,k-1)][0]).normalized()
+            v = axis.cross(Vector(across)).normalized()
+            u = v.cross(axis)
             ring = []
-            for k in range(seg):
-                a = 2 * math.pi * k / seg
-                rr = r * (1 + (amp[j] if amp else 0) * math.cos(waves * a))
-                # local: axis along -Y, cross-section in X (width) and Z (flattened)
-                ring.append(bm.verts.new((rr * math.cos(a) * S, -h * S, rr * math.sin(a) * flat * S)))
+            for j in range(sides):
+                a = math.tau*j/sides
+                ring.append(b.bm.verts.new(centre + u*(rx*math.cos(a)) + v*(ry*math.sin(a))))
+            if rings:
+                prev = rings[-1]
+                for j in range(sides):
+                    b.bm.faces.new((prev[j-1],prev[j],ring[j],ring[j-1]))
             rings.append(ring)
-        for i in range(len(rings) - 1):
-            for k in range(seg):
-                bm.faces.new((rings[i][k], rings[i + 1][k], rings[i + 1][(k + 1) % seg], rings[i][(k + 1) % seg]))
-        bm.faces.new(rings[0]); bm.faces.new(list(reversed(rings[-1])))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-        o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
-    # forearm from the wrist (y=0) down its length; oval section wider across the dorsum
-    fore = wavy('forearm', [(1.2, -1.0), (2.2, -0.6), (2.55, 0.5), (2.7, 3.0), (3.2, 7.0), (3.6, 11.0), (3.7, 14.5), (3.6, 17.0), (2.0, 17.6)], flat=0.78)
-    cuff = wavy('cuff', [(3.2, 11.8), (3.9, 12.2), (4.3, 13.5), (4.9, 15.5), (5.5, 17.3), (5.3, 17.8), (3.5, 17.8)], waves=9,
-                amp=[0, 0.02, 0.04, 0.07, 0.10, 0.10, 0.0], flat=0.85)
-    r1 = export(fore, OUT + 'hand-forearm.json')
-    r2 = export(cuff, OUT + 'hand-cuff.json')
+        b.bm.faces.new(list(reversed(rings[0])))
+        b.bm.faces.new(rings[-1])
+
+    def finish(data, fingers, extra):
+        # Remove enclosed pockets from the remesh where thumb and palm
+        # meet, then retain the single connected outer surface.
+        import base64
+        from mathutils.bvhtree import BVHTree
+        bm = bmesh.new()
+        bm.from_mesh(data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.0002)
+        remaining = set(bm.verts)
+        queue = [min(remaining, key=lambda v: v.co.x)]
+        remaining.remove(queue[0])
+        for v in queue:
+            for e in v.link_edges:
+                other = e.other_vert(v)
+                if other in remaining:
+                    queue.append(other)
+                    remaining.remove(other)
+        if remaining:
+            bmesh.ops.delete(bm, geom=list(remaining), context='VERTS')
+        bm.normal_update()
+        # A small baked occlusion term gives the creases and knuckle
+        # folds depth even with the viewer's optional screen AO disabled.
+        tree = BVHTree.FromBMesh(bm)
+        rays = []
+        for j in range(48):
+            r = math.sqrt((j+.5)/48)
+            phi = j*2.39996323
+            rays.append(Vector((r*math.cos(phi),r*math.sin(phi),math.sqrt(1-r*r))))
+        tint = bytearray()
+        for v in bm.verts:
+            x,y,z = v.co
+            origin = v.co + .014*v.normal
+            q = Vector((0,0,1)).rotation_difference(v.normal)
+            shade = 0
+            for direction in rays:
+                _,_,_,d = tree.ray_cast(origin, q @ direction, 2.5)
+                if d is not None:
+                    shade += 1 - d/2.5
+            # Rounded nail beds, defined on the skin itself. They follow
+            # the fingertips under mirroring, scaling and channel fitting.
+            nail = None
+            if z > 3.94+extra and y < .4:
+                u = x-2.02
+                v0 = y+.98-.15*extra
+                nail = ((u-.48*v0)/.683)**2 + ((v0+.48*u)/.825)**2
+            elif 1.85+extra < z < 2.98+extra and y > -1.9:
+                for i,(cx,w,dl) in enumerate(fingers):
+                    u = x - (cx+.14*y+(.041*i-.062)*z)
+                    v0 = y - (.40+dl-.45*extra)
+                    if abs(u) < w:
+                        nail = (u/(.49*w))**2 + (v0/.66)**2
+            coverage = max(0,min(1, (1.28-nail)*1.48)) if nail is not None else 0
+            tint.extend((round(255*shade/len(rays)), round(255*coverage)))
+        bm.to_mesh(data)
+        bm.free()
+        return base64.b64encode(tint).decode('ascii')
+
+    def grip(rail):
+        # +X up the rope, +Y toward the thumb base. The pulley engraving
+        # shows the curled fingertips, the walker shows the opposite side.
+        b = Builder()
+        radius = 2.54 if rail else .91
+        extra = radius - .91
+        wrist = (-5.4,4,-.6) if rail else (-6.3,4.25,-.65)
+        # Broad arch over the back, palm heel and thenar eminence.
+        sweep(b, [
+            (0,-1.95,-1.77-extra, 2.96,.49),
+            (0,-1.28,-2.20-extra, 3.75,.82),
+            (-.15,.30,-2.04-extra, 3.98,1.13),
+            (-.5,1.8,-2.0-extra*.89, 3.94,1.58),
+            (-1.10,2.98,-1.39-extra*.60, 3.61,1.68),
+            (-2.22,3.94,-1.04-extra*.21, 3.08,1.85),
+            (-4.27,3.95,-.69, 2.73,1.87),
+            (*wrist, 2.34,1.79),
+            (wrist[0]-.92,wrist[1],wrist[2], 1.75,1.48),
+            (wrist[0]-1.35,wrist[1],wrist[2], .78,.94)
+        ], across=(1,1,0))
+        b.sphere((-3.17,2.41+.52*extra,-.51),1,scale=(2.44,1.72,1.98))
+        b.sphere((-.64,3.02+.65*extra,.21),1,scale=(3.26,1.92,2.29),
+                 rot=Matrix.Rotation(-.57,4,'Z'))
+        # Step the metacarpal heads and shorten the little finger. Subtle
+        # constrictions either side of the knuckles keep the pads distinct.
+        fingers = [(2.94,1.02,.04),(.944,1.06,.19),(-1.014,1.00,.02),(-2.79,.885,-.38)]
+        for i,(x,w,length) in enumerate(fingers):
+            # On the rail the distal joints extend further before curling.
+            # A small fan at the knuckles closes toward the fingertips.
+            path = [
+                (1.18, -1.99-extra, .46,.47),
+                (.70, -2.04-extra, .85,.86),
+                (-.62, -2.32-extra, 1.02,1.14),
+                (-1.39, -2.34-extra, 1.05,1.21),
+                (-1.91-.38*extra, -2.12-.92*extra, 1.00,1.10),
+                (-2.26-.76*extra, -1.27-.71*extra, .976,1.00),
+                (-2.70-extra, -.15-.25*extra, 1.002,.937),
+                (-2.71-extra, .56+.12*extra, 1.013,1.04),
+                (-2.31-.93*extra, 1.06+.55*extra, .927,.802),
+                (-1.67-.71*extra, 1.39+.81*extra, .949,.895),
+                (-1.03-.54*extra, 1.76+.96*extra, .956,.942),
+                (-.68-.49*extra, 1.86+extra, .878,.812),
+                (.06+length-.45*extra, 1.84+extra, .898,.834),
+                (.65+length-.45*extra, 1.76+extra, .849,.786),
+                (1.08+length-.45*extra, 1.53+extra, .695,.67),
+                (1.34+length-.45*extra, 1.39+extra, .37,.39),
+            ]
+            sweep(b, [(x+.14*y+(.041*i-.062)*z, y, z, rx*w,ry*w) for y,z,rx,ry in path])
+            # Arc of the extensor tendons on the back of the hand.
+            sweep(b, [(x-.21,-1.55,-2.30-extra, .60*w,.67*w),
+                      (x-.15,-1,-2.26-extra, .90*w,1.13*w),
+                      (.99*x-.11,.28,-2.60-extra, .79*w,.79*w),
+                      (.96*x-.47,1.85,-2.29-.86*extra, .61*w,.79*w),
+                      (.87*x-1.07,2.87,-1.63-.65*extra,.43,.65),
+                      (.75*x-1.69,3.42,-1.28-.32*extra,.22,.42)])
+        # Opposed thumb crosses the index finger. The pad rests on its
+        # middle phalanx, with the tip and thumbnail still legible.
+        sweep(b, [
+            (-2.96,3.96+.48*extra,.06, .80,.82),
+            (-2.04,3.49+.68*extra,.36, 1.32,1.46),
+            (-.63,3.27+.7*extra,1.1, 1.60,1.49),
+            (1.23,3.22+.79*extra,1.83+.34*extra, 1.39,1.37),
+            (2.46,2.77+.70*extra,2.48+.63*extra, 1.15,1.21),
+            (3.02,1.87+.58*extra,3.13+.79*extra, 1.18,1.04),
+            (2.88,.66+.36*extra,3.50+.95*extra, 1.08,.925),
+            (2.57,.11+.28*extra,3.53+extra, 1.11,.99),
+            (2.41,-.27+.19*extra,3.56+extra, 1.00,.889),
+            (2.04,-.95+.15*extra,3.57+extra, 1.00,.885),
+            (1.73,-1.49+.19*extra,3.49+extra, .827,.804),
+            (1.57,-1.77+.18*extra,3.41+extra, .55,.55),
+            (1.49,-1.90+.19*extra,3.36+extra, .24,.26),
+        ], across=(1,1,0))
+        if not rail:
+            # The wrist and tapering forearm are part of the same skin.
+            sweep(b, [
+                (-4.1,4.13,-.70, 2.29,1.7), (-5.6,4.25,-.70, 2.43,1.81),
+                (-6.3,4.25,-.65, 2.39,1.79), (-7.4,4.25,-.65, 2.37,1.78),
+                (-9.1,4.25,-.65, 2.6,1.97), (-12,4.25,-.65, 3.03,2.32),
+                (-15.5,4.25,-.65, 3.34,2.61), (-17,4.25,-.65, 3.35,2.69)
+            ], across=(0,1,0))
+        bmesh.ops.recalc_face_normals(b.bm, faces=b.bm.faces[:])
+        name = 'rail-grip' if rail else 'hand-fist'
+        o = b.obj(name)
+        p = process(o, .080, smooth=.84, smooth_iter=12, target_tris=12800)
+        bm = bmesh.new()
+        bm.from_mesh(p.data)
+        for _ in range(5):
+            bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=.35,
+                                  use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm.to_mesh(p.data)
+        bm.free()
+        cb = Builder()
+        cb.cylinder((-20,0,0),(12,0,0),radius,seg=64)
+        channel = cb.obj('channel')
+        cut = p.modifiers.new('bore','BOOLEAN')
+        cut.operation = 'DIFFERENCE'
+        cut.object = channel
+        cut.solver = 'EXACT'
+        dg = bpy.context.evaluated_depsgraph_get()
+        data = bpy.data.meshes.new_from_object(p.evaluated_get(dg))
+        p.modifiers.clear()
+        p.data = data
+        tint = finish(data, fingers, extra)
+        data.transform(Matrix.Diagonal((S,S,-S if rail else S,1)))
+        if rail: data.flip_normals()
+        return export(p, OUT+name+'.json', {
+            'channelRadius': radius*S, 'skinTint': tint,
+            'wrist': [wrist[0]*S,wrist[1]*S,wrist[2]*(-S if rail else S)],
+        })
+    return {'rope': grip(False), 'rail': grip(True)}
 
 def build_walker(OUT):
     res = {}
@@ -473,7 +595,6 @@ def build_horse(OUT):
 def build_all(out):
     out = out.rstrip('/') + '/'
     report = {'hand': build_hand(out)}
-    build_forearm(out)
     report['walker'] = build_walker(out)
     report['horse'] = build_horse(out)
     return report

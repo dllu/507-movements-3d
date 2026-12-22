@@ -424,16 +424,19 @@
       "id": 12,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "A rounded sack with a pinched neck replaces the angular load. A continuous strap surrounds the sheave."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked both stroke extremes, the palm and the back against the engraving. The thumb crosses the fingers, the rope turns in the grip and the wrist flexes below it."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 30 poses. The rope tip seats about 0.010 into the sack lip. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 30 poses. The rope tip seats about 0.010 into the sack lip. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -451,16 +454,17 @@
         "docs/p86-4a-review.md",
         "docs/p91-w-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical pulley travel with wrist flex prescribed from the pull. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The circular sack sections omit folds and deformation. A stylized fist holds the rope and its loose tail, which overlap inside the hand. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "The circular sack sections omit folds and deformation. The wrist bend is inferred. The loose end has a fixed shape and its strands may change phase at the grip. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
@@ -510,16 +514,19 @@
       "id": 14,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Each block has an elliptical crown meeting the full width of its cheeks. The becket foot now seats on the cheek."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed case plates at 30 poses. The becket foot seats roughly 0.015 into the cheek. Rope seats are intentional. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed case plates at 30 poses. The becket foot seats roughly 0.015 into the cheek. Rope seats are intentional. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -536,32 +543,36 @@
         "docs/p91-w-review.md",
         "docs/p104-g2-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Seven parts support the load including the standing end, where the caption rule gives six. The becket location is inferred. The load eye rests in the hook bowl. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "Seven parts support the load including the standing end, where the caption rule gives six. The becket location is inferred. The load eye rests in the hook bowl. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 15,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "The bored straps span the whole stack of stepped sheaves without box joints."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 30 poses. Earlier groove check measured 0.0004. The fixed end is tied into the pin end. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 30 poses. Earlier groove check measured 0.0004. The fixed end is tied into the pin end. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -577,32 +588,36 @@
         "docs/p91-w-review.md",
         "docs/p104-g2-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The fixed becket gives six supporting parts where the caption gives seven. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "The fixed becket gives six supporting parts where the caption gives seven. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 16,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Continuous bored straps support the fixed and moving sheaves."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -620,32 +635,36 @@
         "docs/p91-w-review.md",
         "docs/p104-g2-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The weight eye rests in the hook bowl. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "The weight eye rests in the hook bowl. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 17,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "A reverse bend carries the offset suspension eye of the intermediate sheave."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -663,32 +682,36 @@
         "docs/p91-w-review.md",
         "docs/p104-g2-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The suspension eye lies 0.32 behind the carrier sheave to clear the crossing rope. Tipping under load is unsolved. The load eye rests in the hook bowl. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "The suspension eye lies 0.32 behind the carrier sheave to clear the crossing rope. Tipping under load is unsolved. The load eye rests in the hook bowl. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 18,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "One continuous pair of cheeks carries both fixed axles, including the lateral offset."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 32 poses. The earlier 0.0020 rope contact was on the sheave. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. The earlier 0.0020 rope contact was on the sheave. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -704,32 +727,36 @@
         "docs/p91-w-review.md",
         "docs/p104-g2-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The fixed axle offset and the suspension depth are inferred. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "The fixed axle offset and the suspension depth are inferred. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 19,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "The cascade and three lower sheaves have continuous straps with circular pin eyes."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -744,32 +771,36 @@
         "docs/p91-w-review.md",
         "docs/p96-g-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The lower sheaves are 0.4 diameters wide with pins of 0.35 sheave radius. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "The lower sheaves are 0.4 diameters wide with pins of 0.35 sheave radius. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 20,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "The three successive pulleys have bent straps with bored eyes."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -783,32 +814,36 @@
         "docs/p90-fa-review.md",
         "docs/p91-w-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Eye positions on the load and clearance in depth are inferred. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "Eye positions on the load and clearance in depth are inferred. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 21,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Both suspension straps have constant-thickness bends and bored eyes."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -822,32 +857,36 @@
         "docs/p90-fa-review.md",
         "docs/p91-w-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Eye positions on the load and clearance in depth are inferred. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "Eye positions on the load and clearance in depth are inferred. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 22,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "The fixed guide and the three moving pulleys use continuous bent straps with bored eyes."
+        "evidence": "docs/p114-hand.md",
+        "note": "Checked the opening against Brown and followed the effort rope beyond the crop. The curled fingertips and cuff clear the loose end in front and reverse views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-pulleys.md",
-        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope."
+        "evidence": [
+          "docs/p112-pulleys.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Rendered rope vertices cleared the changed straps at 32 poses. Other rope and groove checks retain their earlier scope. The two rendered rope ends meet and strand vertices clear the skin and sleeve at nine poses."
       },
       "references": [
         "docs/review-progress.md",
@@ -862,16 +901,17 @@
         "docs/p91-w-review.md",
         "docs/p96-g-review.md",
         "docs/p112-pulleys.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Analytical rope and sheave motion. No production MuJoCo."
+        "note": "Analytical tackle travel with the grip following the effort rope. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The S-hook has a rounded, closed tip. Clearance in depth is inferred. The effort hand is beyond the plate. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
+      "limits": "The S-hook has a rounded, closed tip. Clearance in depth is inferred. The effort hand is beyond the plate. The fingers and loose tail hold a fixed pose. Travel is prescribed. Rope elasticity, friction and free swing are unverified.",
       "assessment": "reasonable"
     },
     {
@@ -15254,16 +15294,19 @@
       "id": 377,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex — primary agent, pass 113",
-        "reviewPass": 113,
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p113-walker.md",
-        "note": "Compared the opening, oblique and close views and the gait with the engraving. The near knee is raised. The owner accepted the higher upright position in pass 108."
+        "evidence": "docs/p114-hand.md",
+        "note": "Compared the opening stance to the engraving and inspected both sides of the wider rail grip through the stride. The accepted higher station remains."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p113-walker.md",
-        "note": "1,401 shoe and board poses with a minimum gap of 0.00050, sampled trouser, jacket and rail clearance and 101 grip poses. Garment joins are intentional."
+        "evidence": [
+          "docs/p113-walker.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "1,401 shoe and board poses with a minimum gap of 0.00050, sampled trouser, jacket and rail clearance and 101 grip poses. Garment joins are intentional. Both reshaped hands stay fixed at the rail through 101 poses. The sampled clearance remains positive and below 0.005 at its minimum."
       },
       "references": [
         "docs/treadmill-377-contact-review.md",
@@ -15292,16 +15335,17 @@
         "docs/p99-e-review.md",
         "docs/p101-u5-review.md",
         "docs/movement-status.md",
-        "docs/p113-walker.md"
+        "docs/p113-walker.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-person-treadmills.js",
-        "note": "Prescribed tread contact and inverse kinematics for legs and arms. No production MuJoCo."
+        "note": "Prescribed tread contact, arm and leg inverse kinematics and a fixed two-handed grip. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The higher upright station accepted in pass 108 is retained. Fourteen boards inclined 35° form the stair. Each planted shoe follows one board and the hands stay on the rail with small clearance. Garments join at the hips, shoulders, cuffs and shoes. The stride and grip are prescribed. Sampled checks do not establish balance or contact forces.",
+      "limits": "The higher upright station accepted in pass 108 is retained. Fourteen boards inclined 35° form the stair. Each planted shoe follows one board and the hands stay on the rail with small clearance. Garments join at the hips, shoulders, cuffs and shoes. The stride and finger poses are prescribed. The grip does not deform under load. Sampled checks do not establish balance or contact forces.",
       "assessment": "reasonable"
     },
     {
@@ -17070,16 +17114,19 @@
       "id": 420,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f5-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex — primary agent, pass 114",
+        "reviewPass": 114,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p114-hand.md",
+        "note": "Compared the opening with the engraving and inspected the new grip on both sides during the bell cycle. The hand extends the plate’s short cord."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/w4d-401-507-review.md",
-        "note": "Pass-51 screen: 0.103 intended spring seats; the pedestal/hammer overlaps are gone."
+        "evidence": [
+          "docs/w4d-401-507-review.md",
+          "docs/p114-hand.md"
+        ],
+        "note": "Pass-51 screen: 0.103 intended spring seats; the pedestal/hammer overlaps are gone. The two rendered rope ends meet and strand vertices clear the skin and sleeve at 41 poses."
       },
       "references": [
         "docs/spring-pivot-family-review.md",
@@ -17098,16 +17145,17 @@
         "docs/p73-audit-review.md",
         "docs/p90-fe-review.md",
         "docs/p91-w-review.md",
-        "docs/p101-f5-review.md"
+        "docs/p101-f5-review.md",
+        "docs/p114-hand.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-spring-return-bell-hammers.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted pull and release, hammer and spring response. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The hand pulls the cord to lift the hammer; the fall is a prescribed constant-acceleration stand-in for gravity and the rebound a prescribed damped spring lift; forces are not integrated; the hand follows a prescribed path. p90: low-severity audit finding fixed (see review). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p101: the bell hangs on a minimal wall-mounted hanger behind it (Brown draws no support), hidden by the bell in the default view.",
+      "limits": "The hand pulls the cord to lift the hammer; the fall is a prescribed constant-acceleration stand-in for gravity and the rebound a prescribed damped spring lift; forces are not integrated; the hand follows a prescribed path. p90: low-severity audit finding fixed (see review). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p101: the bell hangs on a minimal wall-mounted hanger behind it (Brown draws no support), hidden by the bell in the default view. The grip and loose tail shape are inferred. Strand phase can change at the join.",
       "assessment": "reasonable"
     },
     {

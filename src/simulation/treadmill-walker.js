@@ -293,7 +293,7 @@ function walkerArm(side, rail, skin, fabric) {
     .premultiply(new THREE.Quaternion().setFromAxisAngle(Z_AXIS, Math.PI / 4));
   if (side > 0) fist.scale.x *= -1;
   fist.userData.role = 'person-hand-gripping-rail';
-  const wrist = fist.localToWorld(new THREE.Vector3(...figureMeshInfo('hand-fist').wrist));
+  const wrist = fist.localToWorld(new THREE.Vector3(...figureMeshInfo('rail-grip').wrist));
   const arm = new THREE.Mesh(sleeve(side, wrist), fabric);
   arm.add(fist);
   arm.userData.side = side;

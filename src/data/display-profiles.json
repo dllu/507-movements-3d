@@ -220,7 +220,7 @@
       "fastestPart": "Group",
       "motionBounds": {
         "min": [
-          -3.4877352712370335,
+          -3.3032563994587756,
           -3.049999971388862,
           -0.3800000071525574
         ],
@@ -254,16 +254,16 @@
       "peakAngularSpeed": 2.305882344516171,
       "peakVisibleAngularSpeed": 2.3058823445161707,
       "sustainedVisibleAngularSpeed": 2.1303822169856934,
-      "floorY": -6.884411750573991,
+      "floorY": -6.938279376764177,
       "fastestPart": "solid-pulley-drum",
       "motionBounds": {
         "min": [
           -0.6105999994277954,
-          -6.884411750573991,
+          -6.938279376764177,
           -0.9100000262260437
         ],
         "max": [
-          4.521682968852367,
+          4.541176957356867,
           2.6207781267166137,
           0.9100000262260437
         ]
@@ -273,12 +273,12 @@
       "peakAngularSpeed": 0.5737931016399495,
       "peakVisibleAngularSpeed": 0.5737931016399495,
       "sustainedVisibleAngularSpeed": 0.5301214130347809,
-      "floorY": -6.745802595888712,
+      "floorY": -6.8274159458032635,
       "fastestPart": "Group",
       "motionBounds": {
         "min": [
-          -2.6151454951886848,
-          -6.745802595888712,
+          -2.413289640791461,
+          -6.8274159458032635,
           -0.45500001311302185
         ],
         "max": [
@@ -292,12 +292,12 @@
       "peakAngularSpeed": 0.47727272586587083,
       "peakVisibleAngularSpeed": 0.47727272586587083,
       "sustainedVisibleAngularSpeed": 0.4409470700691159,
-      "floorY": -5.448041772426593,
+      "floorY": -5.530400037349688,
       "fastestPart": "Group",
       "motionBounds": {
         "min": [
           -1.600000023841858,
-          -5.448041772426593,
+          -5.530400037349688,
           -0.4000000059604645
         ],
         "max": [
@@ -311,16 +311,16 @@
       "peakAngularSpeed": 0.35739084808862015,
       "peakVisibleAngularSpeed": 0.35739084808862015,
       "sustainedVisibleAngularSpeed": 0.32904467508073665,
-      "floorY": -5.3607983613949655,
+      "floorY": -5.432300760839546,
       "fastestPart": "solid-pulley-drum",
       "motionBounds": {
         "min": [
           -1.350000023841858,
-          -5.3607983613949655,
+          -5.432300760839546,
           -0.4000000059604645
         ],
         "max": [
-          2.6614420283550517,
+          2.6792372593164377,
           2.6799999986588956,
           0.724999976158142
         ]
@@ -330,12 +330,12 @@
       "peakAngularSpeed": 0.47869519333209715,
       "peakVisibleAngularSpeed": 0.47869519333209715,
       "sustainedVisibleAngularSpeed": 0.44235572052879285,
-      "floorY": -5.530780932200459,
+      "floorY": -5.600787112010029,
       "fastestPart": "Group",
       "motionBounds": {
         "min": [
-          -3.4712045780577987,
-          -5.530780932200459,
+          -3.2905657766311975,
+          -5.600787112010029,
           -0.3499999940395355
         ],
         "max": [
@@ -347,14 +347,14 @@
     },
     "19": {
       "peakAngularSpeed": 0.9874285687994091,
-      "peakVisibleAngularSpeed": 0.8980259884787372,
-      "sustainedVisibleAngularSpeed": 0.829676080114159,
-      "floorY": -6.099156394964779,
+      "peakVisibleAngularSpeed": 0.8990018187905207,
+      "sustainedVisibleAngularSpeed": 0.830577638730863,
+      "floorY": -6.165954605108822,
       "fastestPart": "solid-pulley-drum",
       "motionBounds": {
         "min": [
-          -3.1613214678885497,
-          -6.099156394964779,
+          -2.984759568721423,
+          -6.165954605108822,
           -0.7799999713897705
         ],
         "max": [
@@ -368,12 +368,12 @@
       "peakAngularSpeed": 0.3499999989831081,
       "peakVisibleAngularSpeed": 0.3499999989831081,
       "sustainedVisibleAngularSpeed": 0.32336118472246983,
-      "floorY": -5.0630509179097425,
+      "floorY": -5.130675296114088,
       "fastestPart": "solid-pulley-drum",
       "motionBounds": {
         "min": [
-          -2.956267593971291,
-          -5.0630509179097425,
+          -2.7786922025801544,
+          -5.130675296114088,
           -0.699999988079071
         ],
         "max": [
@@ -387,12 +387,12 @@
       "peakAngularSpeed": 0.3976470575693096,
       "peakVisibleAngularSpeed": 0.3976470575693096,
       "sustainedVisibleAngularSpeed": 0.36738193513475775,
-      "floorY": -4.686748644938038,
+      "floorY": -4.765139243235157,
       "fastestPart": "Group",
       "motionBounds": {
         "min": [
-          -2.1690408639172536,
-          -4.686748644938038,
+          -1.9758269066966694,
+          -4.765139243235157,
           -0.5899999737739563
         ],
         "max": [
@@ -406,12 +406,12 @@
       "peakAngularSpeed": 0.823529409372019,
       "peakVisibleAngularSpeed": 0.823529409372019,
       "sustainedVisibleAngularSpeed": 0.7608498464087854,
-      "floorY": -5.228041760505665,
+      "floorY": -5.31040002542876,
       "fastestPart": "solid-pulley-drum",
       "motionBounds": {
         "min": [
           -1.220000002384186,
-          -5.228041760505665,
+          -5.31040002542876,
           -0.5600000023841858
         ],
         "max": [
@@ -7980,12 +7980,12 @@
       "peakAngularSpeed": 4.3186934304177145,
       "peakVisibleAngularSpeed": 4.3186934304177145,
       "sustainedVisibleAngularSpeed": 0.4809825783266948,
-      "floorY": -3.2904540628272465,
+      "floorY": -3.25615334809603,
       "fastestPart": "rectangular-hammer-head",
       "motionBounds": {
         "min": [
-          -3.7629609604880376,
-          -3.2904540628272465,
+          -3.561260904446244,
+          -3.25615334809603,
           -1.1100000143051147
         ],
         "max": [

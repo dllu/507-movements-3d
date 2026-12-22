@@ -2009,7 +2009,9 @@ function fixedHoist() {
   const { staple: hook, ceiling: support, shank: eyeBoltShank } = addHookStaple(suspension,
     pitchRadius + 0.15, { width: 2.4, offset: -0.2, eyeBolt: true });
   root.add(markShadows(suspension));
-  const hand = makeHaulingHand(effortDirection, 0.042);
+  const hand = makeHaulingHand(effortDirection, 0.042, {
+    entry: 0.18, deflection: THREE.MathUtils.degToRad(24), movingWrist: true,
+  });
   root.add(hand);
   root.userData.blocks = { pulley, rope, weight, suspension, pin, hook, eyeBoltShank, support, hand };
   root.userData.cameraFov = 18;
@@ -2023,7 +2025,8 @@ function fixedHoist() {
   root.userData.nominalRopeLength = initialPath.curve.getLength();
   const update = (time) => {
     const frequency = 0.72;
-    const motion = Math.sin(time * frequency) * 0.46;
+    const stroke = Math.sin(time * frequency);
+    const motion = stroke * 0.46;
     const motionSpeed = Math.cos(time * frequency) * 0.46 * frequency;
     const path = makeRopePath(motion);
     const ropeTravel = -motion;
@@ -2034,6 +2037,9 @@ function fixedHoist() {
     rope.userData.updateDistance(0);
     weight.position.copy(path.loadAttachment).add(new THREE.Vector3(0, -0.39, 0));
     hand.position.copy(path.effortEnd);
+    // The forearm steepens slightly on the downstroke, with the fingers
+    // fixed to the same length of rope.
+    hand.userData.setWristFlex(THREE.MathUtils.degToRad(5) * stroke);
     setSpin(pulley, Math.sign(contactArc.sweep) * ropeTravel / pitchRadius);
     root.userData.attachments = {
       effort: path.effortEnd,
