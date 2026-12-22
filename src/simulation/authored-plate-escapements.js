@@ -334,22 +334,34 @@ function deadbeat289(movement) {
   const pitch = TAU / count;
   const tipRadius = 137 * s;
   const rootRadius = 111 * s;
-  // Hooked, forward-leaning teeth: the leading face leans ahead of its root
-  // and the long back runs down to a sharp root.
-  const lean = (tune.lean ?? 3.5) * DEG;
-  const tooth = [[-lean, rootRadius], [0, tipRadius], [-(pitch + lean), rootRadius]];
+  // The tip must lead enough for the flank below it to clear K's locking
+  // arc during the supplementary swing. Each root starts the next tooth.
+  const lean = (tune.lean ?? 7) * DEG;
+  const tooth = [[-lean, rootRadius], [0, tipRadius]];
   const a = P(257, 47);
   const bandCenter = P(257, 358);
   const outerR = 184 * s;
   const innerR = 164 * s;
-  const onWheel = (angleDeg, radiusPx) => polar([0, 0], radiusPx * s, angleDeg * DEG);
+  // Construct the four corners by putting the tooth tip in the anchor's
+  // frame at either end of impulse. The locks span 15½ teeth, so half a
+  // pitch separates each handoff. The first 40% of a pitch drives the
+  // anchor and the last 10% is free drop. H moves clockwise on impulse
+  // and K counterclockwise. On both pallets the release edge is inboard.
+  const lockH = 174.5 * DEG;
+  const lockK = lockH - (count - 1) * pitch / 2;
+  const lift = 0.63 * DEG;
+  const impulse = 0.4 * pitch;
+  const corner = (toothAngle, anchorAngle) => {
+    const tip = polar([0, 0], tipRadius, toothAngle);
+    return add(a, rot([tip[0] - a[0], tip[1] - a[1]], -anchorAngle));
+  };
   // Pallet H (left): locking ledge about a ending at c, impulse face c-e.
-  const c = onWheel(tune.cAngle ?? 175, tune.cRadius ?? 133);
-  const e = onWheel(tune.eAngle ?? 178.4, tune.eRadius ?? 144);
+  const c = corner(lockH, lift);
+  const e = corner(lockH + impulse, -lift);
   const ledgeEnd = circleAtX(a, Math.hypot(c[0] - a[0], c[1] - a[1]), P(100, 0)[0], false);
   // Pallet K (right): locking underside about a from b, impulse face b-d.
-  const b = onWheel(tune.bAngle ?? 2, tune.bRadius ?? 133);
-  const d = onWheel(tune.dAngle ?? 5.8, tune.dRadius ?? 141);
+  const b = corner(lockK, -lift);
+  const d = corner(lockK + impulse, lift);
   const kOuterX = P(436, 0)[0];
   const undersideEnd = circleAtX(a, Math.hypot(b[0] - a[0], b[1] - a[1]), kOuterX, false);
   const hOuterX = P(78, 0)[0];
@@ -361,20 +373,23 @@ function deadbeat289(movement) {
     [circleAtX(bandCenter, outerR, stemRight, true)],
     arcFromTo(bandCenter, circleAtX(bandCenter, outerR, stemRight, true), circleAtX(bandCenter, outerR, kOuterX, true), false, 40),
     [undersideEnd],
-    arcFromTo(a, undersideEnd, b, false, 10),
+    arcFromTo(a, undersideEnd, b, false, 64),
     [d],
     [circleAtX(bandCenter, innerR, P(410, 0)[0], true)],
     arcFromTo(bandCenter, circleAtX(bandCenter, innerR, P(410, 0)[0], true), circleAtX(bandCenter, innerR, P(100, 0)[0], true), true, 60),
     [ledgeEnd],
-    arcFromTo(a, ledgeEnd, c, true, 8),
+    arcFromTo(a, ledgeEnd, c, true, 64),
     [e, P(78, 342)],
     [circleAtX(bandCenter, outerR, hOuterX, true)],
     arcFromTo(bandCenter, circleAtX(bandCenter, outerR, hOuterX, true), circleAtX(bandCenter, outerR, stemLeft, true), false, 40),
   );
-  return pivotedEscapement({
+  const model = pivotedEscapement({
     movement,
     name: 'movement-289-dead-beat-anchor-escapement',
     period: 2,
+    // Enough free acceleration for a tooth to follow either receding face
+    // from its first sample of impulse, without briefly losing contact.
+    dropAcceleration: 160,
     wheel: {
       role: 'escape-wheel-A',
       center: [0, 0],
@@ -403,7 +418,7 @@ function deadbeat289(movement) {
       pivot: a,
       outline,
       holes: [circlePoints(a, 9 * s, 40)],
-      amplitude: (tune.amplitude ?? 2) * DEG,
+      amplitude: (tune.amplitude ?? 1.05) * DEG,
       clipMargin: 0.3,
       rest: (tune.rest ?? 0) * DEG,
     },
@@ -421,6 +436,29 @@ function deadbeat289(movement) {
     plotView: [-3.6, -1.2, 3.6, 3.2],
     mechanism: 'The pendulum rocks anchor H-L-K about a. A tooth of wheel A rests on a locking face that is an arc about a, so the wheel stands dead still while the pallet slides; as the pallet withdraws the tooth slides over the short impulse face c-e or d-b, pushing the anchor, and drops to the other pallet.',
   });
+  // A circular lock has one angular limit throughout the supplementary
+  // swing. The 64 straight chords give limits differing by <0.00001 pitch.
+  // Use their most restrictive contact at both locks, preserving every
+  // impulse and drop sample. Start at H, with K half a pitch later.
+  const { solution } = model.root.userData;
+  const { angles, states } = solution;
+  const half = pitch / 2;
+  const deviation = angles.map((u) => u - half * Math.round(u / half));
+  const onLock = (i) => states[i] !== 0 && Math.abs(deviation[i]) < pitch * 1e-5;
+  const limit = Math.min(...deviation.filter((_, i) => onLock(i)));
+  if (Number.isFinite(limit)) {
+    for (let i = 0; i < angles.length; i++) {
+      if (onLock(i)) {
+        angles[i] = half * Math.round(angles[i] / half);
+        states[i] = 3;
+      } else {
+        angles[i] -= limit;
+      }
+    }
+    solution.phaseOffset += limit;
+    model.update(0);
+  }
+  return model;
 }
 
 // ---------------------------------------------------------------------------
@@ -582,15 +620,12 @@ function lever296(movement) {
   const v = [-u[1], u[0]];
   const F = (a, l) => [O[0] + u[0] * a * s + v[0] * l * s, O[1] + u[1] * a * s + v[1] * l * s];
   const m = mouth / s;
-  const halfSlot = 5.5;
-  // Pallets as drawn, each turned a few degrees about B (right 2, left 3;
-  // 4-7 px at the pallets) so the pallets' impulse faces carry the wheel
-  // through nearly all of each beat's half tooth while the pin swings the
-  // lever (about 0.45 and 0.5 pitch, with 0.03 recoil and 0.08 free drop);
-  // as traced the wheel moved only 0.25 on one beat and ran 0.45 free with
-  // the lever at rest after the other.
+  const halfSlot = pinSize / s;
+  // Set the two acting ends three degrees either way about B. Their lift faces
+  // must carry the tooth while the pin is still inside the fork. Merely
+  // indexing by one pitch also admits a pair of almost entirely free drops.
   const turnAboutB = (point, degrees) => add(rot([point[0] - B[0], point[1] - B[1]], degrees * DEG), B);
-  const RP = (x, y) => turnAboutB(P(x, y), tune.rightTurn ?? 2);
+  const RP = (x, y) => turnAboutB(P(x, y), tune.rightTurn ?? -3);
   const LP = (x, y) => turnAboutB(P(x, y), tune.leftTurn ?? 3);
   const leverOutline = [
     P(294, 14), P(446, 54), P(508, 36), P(496, 92), RP(430, 88),
@@ -604,18 +639,27 @@ function lever296(movement) {
   const balanceAmplitude = (tune.balanceAmplitude ?? 230) * DEG;
   const beta0 = Math.atan2(u[1], u[0]);
   const balanceAngle = (t) => balanceAmplitude * Math.sin(TAU * t / period);
-  const pinAt = (beta) => [O[0] + pinRadius * Math.cos(beta0 + beta), O[1] + pinRadius * Math.sin(beta0 + beta)];
-  const restDirection = Math.atan2(pinAt(0)[1] - B[1], pinAt(0)[0] - B[0]);
-  const exitBeta = Math.acos(mouth / pinRadius);
-  const slotAngle = (beta) => {
-    const pin = pinAt(beta);
-    return Math.atan2(pin[1] - B[1], pin[0] - B[0]) - restDirection;
-  };
-  const banking = slotAngle(exitBeta);
+  // In the straight slot the centre of the pin is on the lever axis.
+  // As it emerges the pin rolls around one corner before clearing it.
+  // Banking at the mouth centre would leave the corner inside the pin.
+  const span = Math.hypot(B[0] - O[0], B[1] - O[1]);
+  const mouthDistance = span - mouth;
+  const cornerRadius = Math.hypot(mouthDistance, pinSize);
+  const cornerAngle = Math.atan2(pinSize, mouthDistance);
+  const outer = pinRadius + pinSize;
+  // At tangency the corner lies on the outer circle swept by the pin.
+  const exitBeta = Math.acos((span ** 2 + outer ** 2 - cornerRadius ** 2) / (2 * span * outer));
   const leverAngle = (t) => {
-    const beta = balanceAngle(t);
-    if (Math.abs(beta) <= exitBeta) return slotAngle(beta);
-    return Math.sign(beta) * banking;
+    const swing = balanceAngle(t);
+    const beta = Math.min(exitBeta, Math.abs(swing));
+    const x = span - pinRadius * Math.cos(beta), y = pinRadius * Math.sin(beta);
+    const distance = Math.hypot(x, y);
+    let angle = Math.atan2(y, x);
+    if (distance > mouthDistance) {
+      const cos = (distance ** 2 + cornerRadius ** 2 - pinSize ** 2) / (2 * distance * cornerRadius);
+      angle += Math.acos(THREE.MathUtils.clamp(cos, -1, 1)) - cornerAngle;
+    }
+    return -Math.sign(swing) * angle;
   };
   const balance = new THREE.Group();
   balance.name = 'balance-D';
@@ -624,7 +668,7 @@ function lever296(movement) {
     movement,
     name: 'movement-296-lever-escapement',
     period,
-    dropAcceleration: tune.drop ?? 40,
+    dropAcceleration: tune.drop ?? 750,
     wheel: {
       role: 'club-tooth-escape-wheel-A',
       center: [0, 0],
@@ -670,7 +714,7 @@ function lever296(movement) {
       // the lever where they overlap.
       const diskMaterial = matte(PALETTE.accent, { metalness: 0.2, roughness: 0.55 });
       const disk = plateMesh(circlePoints([0, 0], 46 * s, 96), [circlePoints([0, 0], 5 * s, 32)], -0.34, -0.14, diskMaterial, 'balance-roller-disk-D');
-      const pin = arborMesh([pinRadius * Math.cos(beta0), pinRadius * Math.sin(beta0)], pinSize, -0.14, 0.08, materials.arbor, 'roller-pin');
+      const pin = arborMesh([pinRadius * Math.cos(beta0), pinRadius * Math.sin(beta0)], pinSize, -0.14, 0.08, materials.arbor, 'roller-pin', 0.0005);
       // The fixed staff through D's centre (it was placed at the wheel's
       // centre, coincident with the escape-wheel arbor, leaving D empty).
       const arbor = arborMesh(O, 5 * s, -0.4, 0.0, materials.arbor, 'balance-arbor-D');
@@ -768,12 +812,15 @@ function free291(movement) {
   const tailAngle0 = tauUp;
   const b = P(440, 199);
   const armToTip = b[0] - springTip[0];
-  const fall = 0.05 * period;
+  // After a slips clear, d must be back in the tooth path before the end
+  // of impulse. A slower return lets a tooth land on the roller's circular
+  // rim and the returning stop knocks the wheel backwards.
+  const fall = 0.016 * period;
   const lift = (A) => tipOffset[0] * Math.tan(A) - (tipOffset[1] - c);
   const depress = (A) => tipOffset[0] * Math.tan(A) - (tipOffset[1] + c);
   // The stud meets the spring `lead` before the notch faces the wheel, so
   // the tooth released at d falls into the notch as it comes round.
-  const lead = (tune.unlockLead ?? 55) * DEG;
+  const lead = (tune.unlockLead ?? 51.25) * DEG;
   const omega = TAU / period;
   const clampUnit = (v) => Math.max(-1, Math.min(1, v));
   const tCCW = (theta) => Math.asin(clampUnit(theta / balanceAmplitude)) / omega;
@@ -829,7 +876,7 @@ function free291(movement) {
     movement,
     name: 'movement-291-arnold-free-escapement',
     period,
-    dropAcceleration: tune.drop ?? 1500,
+    dropAcceleration: tune.drop ?? 1200,
     wheel: {
       role: 'escape-wheel-B',
       center: [0, 0],
@@ -1199,11 +1246,13 @@ function cylinderEscapement(movement) {
   const axisRadius = 420 * s;
   const W = [0, 0];
   const cylAxis = [0, axisRadius];
-  const Rt = (tune.tipRadius ?? 426) * s;
-  const heelTop = (tune.heelTop ?? 412) * s;
+  // Keystone, figs 129–131. The point runs on the smaller circle.
+  // Scale the compass construction to Brown's 420 px centre distance.
+  const Rt = (tune.tipRadius ?? 407.45) * s;
+  const heelTop = (tune.heelTop ?? 435.76) * s;
   const heelBottom = 400 * s;
   const valleyBottom = (tune.valleyBottom ?? 352) * s;
-  const wedge = (tune.wedgeLength ?? 9.2) * DEG;
+  const wedge = (tune.wedgeLength ?? 10) * DEG;
   const stalkHalf = 1.4 * DEG;
   // The wheel web (rim, stalks and round-bottomed valleys) lies in the plane
   // of the cylinder's deep cut; each tooth's wedge head stands on a short
@@ -1217,26 +1266,32 @@ function cylinderEscapement(movement) {
   const tooth = [[stalkHalf, heelBottom], ...valley.slice(0, -1)];
   const phase = (tune.phase ?? 96) * DEG;
   const headAngle = (k) => phase - k * pitch;
-  const heelSpan = 2.6 * DEG;
   const head = (k) => {
-    const h = headAngle(k);
-    return [
-      polar(W, heelTop, h + stalkHalf), polar(W, Rt, h - wedge), polar(W, Rt - 5 * s, h - wedge + 1.2 * DEG),
-      polar(W, heelBottom - 6 * s, h - heelSpan + stalkHalf), polar(W, heelBottom - 6 * s, h + stalkHalf),
-    ];
+    const h = headAngle(k) + stalkHalf;
+    const heel = polar(W, heelTop, h);
+    const point = polar(W, Rt, h - wedge);
+    const dx = point[0] - heel[0], dy = point[1] - heel[1];
+    const chord = Math.hypot(dx, dy);
+    // The impulse face is an arc of the point-circle radius, bulging
+    // outwards. Both lips run on this face, on opposite vibrations.
+    const rise = Rt - Math.sqrt(Rt ** 2 - chord ** 2 / 4);
+    const mid = [(point[0] + heel[0]) / 2 - dy * rise / chord,
+      (point[1] + heel[1]) / 2 + dx * rise / chord];
+    return joinPath(arcThrough(heel, mid, point, 20), arcPoints(W, Rt, h - wedge, h, 16).slice(1));
   };
   const pillar = (k) => {
     const h = headAngle(k);
     return [polar(W, heelBottom - 6 * s, h + stalkHalf), polar(W, heelBottom - 6 * s, h - stalkHalf),
-      polar(W, heelTop - 2 * s, h - stalkHalf), polar(W, heelTop - 2 * s, h + stalkHalf)];
+      polar(W, heelTop - 12 * s, h - stalkHalf), polar(W, heelTop - 12 * s, h + stalkHalf)];
   };
   const rimInner = (tune.rimInner ?? 325) * s;
   const rimChamfer = 3 * s;
   // Cylinder section at the wheel: a C of the tube's wall, lips rounded.
   const Rc = 49 * s;
-  const rc = 39 * s;
-  const wallSpan = (tune.wallSpan ?? 180) * DEG;
-  const openFacing = (tune.openFacing ?? -90) * DEG;
+  // The bore admits the entire heel-to-point chord with a small allowance.
+  const rc = 39.68 * s;
+  const wallSpan = (tune.wallSpan ?? 196) * DEG;
+  const openFacing = (tune.openFacing ?? -92) * DEG;
   const wallFrom = openFacing + (TAU - wallSpan) / 2;
   const wallTo = wallFrom + wallSpan;
   const lipR = (Rc - rc) / 2;
@@ -1248,7 +1303,7 @@ function cylinderEscapement(movement) {
     arcPoints(polar([0, 0], mid, wallFrom), lipR, wallFrom + Math.PI, wallFrom + TAU, 10),
   );
   const period = 2;
-  const amplitude = (tune.amplitude ?? 100) * DEG;
+  const amplitude = (tune.amplitude ?? 60) * DEG;
   // Cylinder along z (294's axis): u is Brown's 294 axial pixel.
   const k = 1.307 * s;
   const zOf = (u) => -(u - 242) * k;
@@ -1256,7 +1311,8 @@ function cylinderEscapement(movement) {
   const cylinderParts = [];
   const cut1 = [zOf(283), zOf(202)];
   const cut2 = [zOf(357), zOf(283)];
-  const headZ = [cut1[0] + 0.1, cut1[0] + 0.35];
+  // Only the head rises above the shoulder into the working passage.
+  const headZ = [cut1[0], cut1[0] + 0.25];
   const webZ = [cut2[1] - 0.45, cut2[1] - 0.25];
   const deepSpan = (tune.deepSpan ?? 110) * DEG;
   const deepFrom = openFacing + Math.PI - deepSpan / 2;
@@ -1311,7 +1367,7 @@ function cylinderEscapement(movement) {
       direction: -1,
       tooth,
       phase,
-      tipRadius: Rt,
+      tipRadius: heelTop,
       rootRadius: valleyBottom,
       cells: [
         ...toothCells(count, phase, tooth, valleyBottom, 10 * s).map((cell) => ({ points: cell.points, layer: 2 })),

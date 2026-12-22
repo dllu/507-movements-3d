@@ -32,8 +32,10 @@ export const reed396 = Object.freeze({
   lockingFaceRake: .05, backSlope: .45,
   // Lever angles (degrees) of the pallet actions, measured from the bank at
   // which each pallet locks: g locks for 2.7 degrees then its impulse face
-  // carries the tooth until the lever reaches -0.5 degrees; f locks over 7.5.
-  gLockTravel: 2.7, gRelease: -.5, gImpulseWheelTravel: 4, fLockTravel: 7.5,
+  // carries the tooth until the lever reaches -0.5 degrees. The end of f
+  // determines when the released tooth will catch the rising pallet j.
+  gLockTravel: 2.7, gRelease: -.5, gImpulseWheelTravel: 4, fLockTravel: 7.77,
+  fRelief: 11,
   palletThickness: .1, lockLead: .002,
   jReach: .015, jBand: [-.03, .035], jLength: .18,
 });
@@ -62,10 +64,10 @@ export function reed396Profiles() {
   teeth.push([rotate396([R.rootRadius, 0], (i + R.lockingFaceRake) * R.pitch), rotate396([R.tipRadius, 0], i * R.pitch), rotate396([R.rootRadius, 0], (i + R.backSlope) * R.pitch)]);
  }
  const pivot = [R.leverPivot, 0], tip = (a) => rotate396([R.tipRadius, 0], a), local = (p, lever) => rotate396(sub(p, pivot), -lever);
- const lockArc = (a, bank, travel, count) => {
+ const lockArc = (a, bank, travel, count, relief = 0) => {
   const ahead = sub(local(add(tip(a), rotate396([0, -1], a)), bank), local(tip(a), bank)), length = Math.hypot(...ahead);
   const face = tip(a - R.lockLead / R.tipRadius);
-  return {points: Array.from({length: count + 1}, (_, k) => local(face, bank + travel * k / count)), thickness: ahead.map((x) => x / length * R.palletThickness)};
+  return {points: Array.from({length: count + 1}, (_, k) => local(face, bank + travel * k / count)), thickness: rotate396(ahead, relief).map((x) => x / length * R.palletThickness)};
  };
  const slices = ({points, thickness}) => points.slice(0, -1).map((p, k) => [p, points[k + 1], add(points[k + 1], thickness), add(p, thickness)]);
  {
@@ -73,13 +75,17 @@ export function reed396Profiles() {
   const release = local(tip(R.gAngle - R.gImpulseWheelTravel * deg), R.gRelease * deg);
   pallets.G = [...slices(arc), hull([corner, release, add(corner, arc.thickness), add(release, arc.thickness)])];
  }
- pallets.F = slices(lockArc(R.fAngle, R.leverAmplitude, -R.fLockTravel * deg, 480));
+ // F is a detent only (Reed, US 31,999, figs. 3–4). Relieve its end
+ // behind the concentric lock so the tooth drops clear instead of
+ // pushing the lever along the thickness of the pallet on withdrawal.
+ const detent = lockArc(R.fAngle, R.leverAmplitude, -R.fLockTravel * deg, 480, R.fRelief * deg);
+ pallets.F = slices(detent);
  const jTip = -R.balanceCenter - R.tipRadius + R.jReach, [y0, y1] = R.jBand;
  pallets.J = [[[jTip - R.jLength, y0], [jTip, y0], [jTip, y1], [jTip - R.jLength, y1]]];
  const circles = Object.fromEntries(Object.entries(pallets).map(([name, list]) => [name, list.map(boundingCircle)]));
  // Simple outlines of the same pallets for the rendered plates.
  const outline = ({points, thickness}) => [...points, ...points.map((p) => add(p, thickness)).reverse()];
- const outlines = {G: [outline(lockArc(R.gAngle, -R.leverAmplitude, R.gLockTravel * deg, 240)), pallets.G.at(-1)], F: [outline(lockArc(R.fAngle, R.leverAmplitude, -R.fLockTravel * deg, 480))], J: pallets.J};
+ const outlines = {G: [outline(lockArc(R.gAngle, -R.leverAmplitude, R.gLockTravel * deg, 240)), pallets.G.at(-1)], F: [outline(detent)], J: pallets.J};
  cachedProfiles = {wheel, teeth, pallets, circles, outlines};
  return cachedProfiles;
 }

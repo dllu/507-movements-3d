@@ -493,6 +493,17 @@ test('movement 311 holds exact no-recoil outer locks and cocks the opposite arm 
 
   assert.ok(geometry.liftingPinRadius < geometry.lockingLegRadius / 10,
     'lifting pins act near the arbor while locks act at the leg tips');
+  // Beckett's locked pose. The pin supporting an arm and the next one
+  // to lift stand vertically over each other. The third lies level with
+  // the common arbor, on the opposite side of the shaft.
+  for (const phase of [0, 0.5]) {
+    const { wheelAngle } = stateAtCyclePhase(phase);
+    const [bottom, middle, top] = [0, 1, 2]
+      .map((index) => liftingPinAt(wheelAngle, index))
+      .sort((a, b) => a.y - b.y);
+    near(bottom.x, top.x, 1e-12, 'two working pins stand in line');
+    near(middle.y, geometry.wheelCenter.y, 1e-12, 'idle pin at arbor height');
+  }
   const steps = [
     {
       end: geometry.firstWheelStepEndPhase,

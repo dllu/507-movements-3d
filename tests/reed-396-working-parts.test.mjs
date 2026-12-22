@@ -18,10 +18,10 @@ test('396 interpolation stays in the finite admissible region between bake knots
  // Knots are 1/1024 s apart; the unloaded wheel drops at most freeDropSpeed per unit time.
  assert.ok(maxJump<=reed396.freeDropSpeed*reed396.period/4096+1e-12,`${maxJump}`);console.log({offKnotMinimum:min,maxKnotStep:maxJump});
 });
-test('396 actual finite contact normals resist the wheel and assist G and J; F remains explicitly unqualified as a pure detent',()=>{
+test('396 actual finite contact normals resist the wheel and assist G and J',()=>{
  const p=reed396Profiles(),m=make({id:396}),d=m.root.userData,stats={G:{count:0,minWheel:Infinity,minPower:Infinity},J:{count:0,minWheel:Infinity,minPower:Infinity}};
  for(let i=1;i<bake.samples.length-1;i++){const t=bake.times[i],s=d.stateAtTime(t);if(!s.impulseActive)continue;const c=reed396Contact(s.wheelAngle,reed396Obstacles(s,p.pallets),p.teeth),[x,y]=c.point,[nx,ny]=c.normal,name=s.finiteContactPallet,center=name==='J'?reed396.balanceCenter:reed396.leverPivot,torque=-((x-center)*ny-y*nx),speed=name==='J'?s.balanceAngularSpeed:s.leverAngularSpeed,st=stats[name];assert.ok(Math.abs(c.gap)<2e-7);assert.ok(x*ny-y*nx>.5);assert.ok(torque*speed>=-1e-10);st.count++;st.minWheel=Math.min(st.minWheel,x*ny-y*nx);st.minPower=Math.min(st.minPower,torque*speed);}
- assert.ok(stats.G.count>50);assert.ok(stats.J.count>=5);assert.equal(d.dynamics.detentOnlyFQualified,false);assert.equal(d.dynamics.forkContactSolved,false);assert.match(d.reconstructionNote,/detent-only.*unresolved/);console.log(stats);
+ assert.ok(stats.G.count>50);assert.ok(stats.J.count>=5);assert.equal(d.dynamics.forkContactSolved,false);console.log(stats);
 });
 test('396 the anchor and pallet j are single plates in the wheel plane; webs and spokes join their rims',()=>{
  const m=make({id:396}),d=m.root.userData,b=d.blocks,p=d.workingParts396,x=audit();m.update(0);m.root.updateMatrixWorld(true);
@@ -77,4 +77,35 @@ test('396 keeps Brown’s proportions: balance staff 1.8 tip radii out, rim 1.6 
  const plate=b.escapeWheel.userData.toothedRim.geometry.userData.plate;assert.equal(plate.polygons.length,1);
  for(const radius of [.6,.9,1.2]){let inside=0,count=0;for(let k=0;k<3600;k++){const a=2*Math.PI*k/3600,p=[radius*Math.cos(a),radius*Math.sin(a)];const hit=plate.polygons[0].reduce((acc,ring,ri)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c;}return ri===0?c:acc&&!c;},false);if(hit)inside++;count++;}
   const arcWidth=2*Math.PI*radius*inside/count/3;assert.ok(arcWidth<.3,`crossing arm ${arcWidth} at r ${radius}`);}
+});
+
+test('396 F holds without driving the lever, then the tooth drops clear to J', () => {
+  const { root } = make({ id: 396 });
+  const { stateAtTime, dynamics } = root.userData;
+  const { pallets, teeth } = reed396Profiles();
+  const hold = stateAtTime(2).wheelAngle;
+  const sequence = [];
+  let moving = 0;
+  for (let i = 0; i < bake.samples.length; ++i) {
+    const [angle, mode] = bake.samples[i];
+    if (sequence.at(-1) !== mode) sequence.push(mode);
+    if (mode !== 2) continue;
+    assert.ok(Math.abs(angle - hold) < 1e-8, 'wheel moves on detent F');
+    const s = stateAtTime(bake.times[i]);
+    if (Math.abs(s.leverAngularSpeed) < 1e-6) continue;
+    const c = reed396Contact(angle, reed396Obstacles(s, pallets), teeth);
+    const [x, y] = c.point, [nx, ny] = c.normal;
+    assert.equal(c.pallet, 1);
+    assert.ok(Math.abs(c.gap) < 2e-7);
+    assert.ok(x * ny - y * nx > 0.5, 'tooth is held against the train');
+    // The reaction follows a radius to staff c, up to the chord error
+    // of the discretised lock. The old back edge had a moment above 1.
+    assert.ok(Math.abs((x - reed396.leverPivot) * ny - y * nx) < 0.0003);
+    assert.equal(s.impulseActive, false);
+    moving++;
+  }
+  assert.ok(moving > 500);
+  assert.deepEqual(sequence, [1, 0, 2, 0, 3, 0, 1]);
+  assert.equal(dynamics.detentOnlyFQualified, true);
+  assert.equal(dynamics.passiveForcesSolved, false);
 });

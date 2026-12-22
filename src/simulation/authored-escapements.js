@@ -1199,8 +1199,7 @@ function circleRing(radius, count = 96) {
 }
 
 function sixPointAnchorEscapement(movement) {
-  // Brown draws a six-point star (the catalogue title's "seven" is not in
-  // the plate). Star D and the anchor carrying B and C are one plane of
+  // Brown draws a six-point star. Star D and the anchor carrying B and C are one plane of
   // plain extrusions; see six-point-anchor-238.js for the working edges and
   // the contact search behind the baked wheel motion.
   const root = new THREE.Group();
@@ -1349,7 +1348,7 @@ function sixPointAnchorEscapement(movement) {
       rasterWheelCenterD: new THREE.Vector2(214, 210),
       rasterPalletPivotA: new THREE.Vector2(264, 354),
       rasterCPoint: new THREE.Vector2(290, 185),
-      note: 'Brown draws six star points; the catalogue title says seven.',
+      note: 'Brown draws six star points on wheel D.',
     },
     primaryScan: {
       archiveIdentifier: 'fivehundredseven00browiala',

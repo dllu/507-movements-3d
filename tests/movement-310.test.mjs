@@ -66,7 +66,7 @@ test('movement 310 is one three-legged wheel with three shared lifting pins and 
   assert.match(mechanism, /one wheel carries three long locking legs/);
   assert.match(mechanism, /shared set of three central lifting pins/);
   assert.match(mechanism, /stop D or E/);
-  assert.match(mechanism, /120-degree counterclockwise step/);
+  assert.match(mechanism, /60-degree counterclockwise step/);
   assert.match(presentation, /left B\/D arm behind/);
   assert.match(presentation, /right A\/E arm in front/);
   assert.equal(transmission.lockingWheels, 1);
@@ -126,8 +126,8 @@ test('movement 310 records Brown’s measured plate and the historical single-wh
   assert.match(sourceAnimation.reason, /marks Animated unavailable/);
   assert.match(sourceAnimation.referenceScope, /one three-legged wheel/);
   assert.match(sourceAnimation.referenceScope, /three long locking teeth/);
-  assert.match(sourceAnimation.referenceScope, /120-degree release/);
-  assert.match(sourceAnimation.referenceScope, /halves it to 60 degrees/);
+  assert.match(sourceAnimation.referenceScope, /60 degrees per release/);
+  assert.match(sourceAnimation.referenceScope, /carry Brown’s leg past the waiting stop/);
   assert.equal(sourceAnimation.sourceUrl,
     'https://507movements.com/mm_310.html');
   assert.equal(sourceReference.officialDescription, movement.description);
@@ -212,7 +212,7 @@ test('movement 310 records Brown’s measured plate and the historical single-wh
   disposeModel(model.root);
 });
 
-test('movement 310 advances the one three-leg wheel counterclockwise by exactly 120 degrees per vibration', () => {
+test('movement 310 advances the one three-leg wheel counterclockwise by exactly 60 degrees per vibration', () => {
   const model = createMovementModel(catalog.movements[309]);
   const {
     geometry,
@@ -223,18 +223,18 @@ test('movement 310 advances the one three-leg wheel counterclockwise by exactly 
 
   near(geometry.lockingLegPitch, FULL_TURN / 3, 1e-15,
     'three equally spaced locking legs');
-  near(geometry.wheelAdvancePerBeat, FULL_TURN / 3, 1e-15,
-    'one-hundred-twenty-degree beat step');
-  near(geometry.wheelAdvancePerCycle, 2 * FULL_TURN / 3, 1e-15,
+  near(geometry.wheelAdvancePerBeat, FULL_TURN / 6, 1e-15,
+    'sixty-degree beat step');
+  near(geometry.wheelAdvancePerCycle, FULL_TURN / 3, 1e-15,
     'two beat steps per pendulum cycle');
   near(geometry.leftLockAngle - geometry.rightLockAngle,
-    geometry.lockingLegPitch, 1e-15,
-    'the two stop radii are one leg pitch apart');
-  assert.equal(transmission.wheelAdvancePerBeatDegrees, 120);
+    Math.PI, 1e-15,
+    'the two stop radii are opposite each other');
+  assert.equal(transmission.wheelAdvancePerBeatDegrees, 60);
   assert.equal(transmission.stepsPerPendulumCycle, 2);
-  assert.equal(transmission.wheelCyclesPerRevolution, 1.5);
+  assert.equal(transmission.wheelCyclesPerRevolution, 3);
   assert.equal(transmission.mechanismClosurePendulumCycles, 3);
-  assert.equal(transmission.wheelRevolutionsPerMechanismClosure, 2);
+  assert.equal(transmission.wheelRevolutionsPerMechanismClosure, 1);
   assert.match(transmission.direction, /counterclockwise/);
 
   for (let cycle = -2; cycle <= 4; cycle += 1) {
@@ -250,11 +250,11 @@ test('movement 310 advances the one three-leg wheel counterclockwise by exactly 
       geometry.wheelAdvancePerCycle, 1e-12,
       `two counterclockwise steps in cycle ${cycle}`);
     assert.equal(start.startingLeftLegIndex,
-      positiveModulo(cycle, 3));
+      positiveModulo(-cycle, 3));
     assert.equal(start.rightLandingLegIndex,
-      positiveModulo(cycle + 1, 3));
+      positiveModulo(1 - cycle, 3));
     assert.equal(start.landingLeftLegIndex,
-      positiveModulo(cycle + 1, 3));
+      positiveModulo(2 - cycle, 3));
     vectorNear(lockingLegTipAt(
       start.wheelAngle,
       start.startingLeftLegIndex,
@@ -262,14 +262,14 @@ test('movement 310 advances the one three-leg wheel counterclockwise by exactly 
     `left locking leg at cycle ${cycle}`);
   }
   const start = stateAtTime(0);
-  const oneWheelTurn = stateAtTime(1.5 * geometry.pendulumPeriod);
-  near(oneWheelTurn.wheelAngle - start.wheelAngle,
-    FULL_TURN, 1e-12,
-    'three vibrations advance the one wheel through one revolution');
+  const halfWheelTurn = stateAtTime(1.5 * geometry.pendulumPeriod);
+  near(halfWheelTurn.wheelAngle - start.wheelAngle,
+    FULL_TURN / 2, 1e-12,
+    'three vibrations advance the wheel through half a revolution');
   const closure = stateAtTime(3 * geometry.pendulumPeriod);
   near(closure.wheelAngle - start.wheelAngle,
-    2 * FULL_TURN, 1e-12,
-    'three pendulum cycles close pendulum and wheel after two turns');
+    FULL_TURN, 1e-12,
+    'three pendulum cycles close pendulum and wheel after one turn');
   disposeModel(model.root);
 });
 
@@ -325,11 +325,11 @@ test('movement 310 alternates its two lower beat pins continuously and lifts onl
   assert.deepEqual(timeline.schedule, [
     'right-weighted-arm-falls-with-pendulum',
     'pendulum-lifts-left-arm-and-releases-stop-D',
-    'wheel-turns-120-degrees-and-central-pin-cocks-right-A',
+    'wheel-turns-60-degrees-and-central-pin-cocks-right-A',
     'right-stop-E-locks-the-single-wheel',
     'left-weighted-arm-falls-with-pendulum',
     'pendulum-lifts-right-arm-and-releases-stop-E',
-    'wheel-turns-120-degrees-and-central-pin-cocks-left-B',
+    'wheel-turns-60-degrees-and-central-pin-cocks-left-B',
     'left-stop-D-locks-the-single-wheel',
   ]);
   disposeModel(model.root);
@@ -451,7 +451,7 @@ test('movement 310 uses a near-center pin to cock only the opposite A or B arm a
       `${step.side} arm finishes cocked`);
     near(end.wheelAdvance - start.wheelAdvance,
       geometry.wheelAdvancePerBeat, 2e-15,
-      `${step.side} pin lift consumes one 120-degree step`);
+      `${step.side} pin lift consumes one 60-degree step`);
   }
   assert.match(transmission.lifting, /three shared axial pins/);
   assert.match(transmission.lifting, /opposite A or B arm/);

@@ -87,7 +87,7 @@ test('303 active tooth tip stays just outside its lock or impulse face', () => {
     range[0] = Math.min(range[0], distance); range[1] = Math.max(range[1], distance);
   }
   for (const [mode, [min, max]] of Object.entries(gaps)) {
-    assert.ok(min > 0.005 && max < 0.035, `${mode} working gap ${min}..${max}`);
+    assert.ok(min > 0.001 && max < 0.002, `${mode} working gap ${min}..${max}`);
   }
   // Negative control: the concentric dead faces ignore anchor rotation, but
   // advancing a locked wheel two degrees clockwise must drive its tip into the
@@ -100,4 +100,33 @@ test('303 active tooth tip stays just outside its lock or impulse face', () => {
     assert.equal(tipIn(lock).inside, false);
     assert.equal(tipIn(advanced).inside, true, `${key}: advanced tip enters the lock face`);
   }
+});
+
+test('303 both impulse flats guide the tooth through centre and drive the returning pendulum', () => {
+  const { geometry, palletProfiles, stateAtTime } = create().root.userData;
+  const perimeter = GRAHAM_303_ANCHOR.outer.map(([x, y]) => new THREE.Vector2(x, y));
+  const closest = (target) => perimeter.reduce((a, b) => a.distanceTo(target) < b.distanceTo(target) ? a : b);
+  const flats = {};
+  for (const { side, impulsePoints } of Object.values(palletProfiles)) {
+    const start = closest(impulsePoints[0]), end = closest(impulsePoints.at(-1));
+    const tangent = end.clone().sub(start).normalize();
+    flats[side] = { start, normal: new THREE.Vector2(-tangent.y, tangent.x) };
+  }
+  const crossings = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const s = stateAtTime(geometry.pendulumPeriod * i / 2000);
+    if (s.contactMode !== 'impulse') continue;
+    const { start, normal } = flats[s.activeSide];
+    const arm = s.activeToothPoint.clone().sub(geometry.anchorPivot);
+    const local = arm.clone().rotateAround(new THREE.Vector2(), -s.anchorAngle);
+    const gap = Math.abs(local.sub(start).dot(normal));
+    assert.ok(Math.abs(gap - 0.0016) < 2e-7, 'tip follows the actual flat');
+    const force = normal.clone().rotateAround(new THREE.Vector2(), s.anchorAngle);
+    if (s.activeToothPoint.cross(force) < 0) force.negate();
+    // Reaction opposes the driven wheel. Its opposite must aid the pendulum.
+    assert.ok(s.activeToothPoint.cross(force) > 0.5);
+    assert.ok(-arm.cross(force) * s.anchorAngularSpeed > 0);
+    if (Math.abs(s.anchorAngle) < 1e-8) crossings.add(s.activeSide);
+  }
+  assert.equal(crossings.size, 2);
 });

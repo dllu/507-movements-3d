@@ -369,13 +369,11 @@ test('movement 303 advances clockwise without recoil through two finite drops an
   const { canonicalTimes, geometry, stateAtCyclePhase, stateAtTime } =
     model.root.userData;
 
-  near(geometry.impulseReleaseWheelSpeed, 0, 0,
-    'zero-speed impulse release');
-  near(geometry.impulseReleaseWheelAcceleration, 0, 0,
-    'zero-acceleration impulse release');
-  assert.ok(geometry.freeDropAngularAcceleration < 0);
-  assert.ok(geometry.freeDropLandingWheelSpeed < 0);
-  assert.ok(geometry.landingImpactVelocityChange > 0);
+  for (const drop of Object.values(geometry.drops)) {
+    assert.ok(drop.impulseReleaseWheelSpeed < 0);
+    assert.ok(drop.freeDropAngularAcceleration < 0);
+    assert.ok(drop.freeDropLandingWheelSpeed < drop.impulseReleaseWheelSpeed);
+  }
   let dropEntries = 0;
   let previousDrop = false;
   let previousAngle = stateAtTime(0).wheelAngle;
@@ -390,7 +388,7 @@ test('movement 303 advances clockwise without recoil through two finite drops an
       assert.ok(state.dropProgress <= 1);
       assert.ok(state.wheelAngle <= previousAngle + 1e-13);
       near(state.wheelAngularAcceleration,
-        geometry.freeDropAngularAcceleration, 0,
+        geometry.drops[-state.activeSide].freeDropAngularAcceleration, 0,
       `constant drop acceleration at ${sample}`);
     }
     previousDrop = dropping;
@@ -406,12 +404,18 @@ test('movement 303 advances clockwise without recoil through two finite drops an
     const landingTime = canonicalTimes[landingName];
     const beforeLanding = stateAtTime(landingTime - 1e-9);
     const landing = stateAtTime(landingTime);
-    near(release.wheelAngularSpeed, 0, 2e-12,
-      `${releaseName} zero-speed release`);
+    const drop = geometry.drops[release.activeSide];
+    near(release.wheelAngularSpeed, drop.impulseReleaseWheelSpeed, 2e-12,
+      `${releaseName} slides off the end of the flat`);
+    near(release.wheelAngularAcceleration, drop.impulseReleaseWheelAcceleration, 2e-12,
+      `${releaseName} acceleration on the last point of the flat`);
+    const after = stateAtTime(canonicalTimes[releaseName] + 1e-8);
+    near(after.wheelAngularSpeed, release.wheelAngularSpeed, 4e-8,
+      `${releaseName} velocity stays continuous into the drop`);
     near(beforeLanding.wheelAngle, landing.wheelAngle, 1e-9,
       `${landingName} positional continuity`);
     near(beforeLanding.wheelAngularSpeed,
-      geometry.freeDropLandingWheelSpeed, 4e-8,
+      drop.freeDropLandingWheelSpeed, 4e-8,
     `${landingName} pre-impact speed`);
     assert.equal(landing.wheelAngularSpeed, 0);
   }
@@ -435,7 +439,7 @@ test('movement 303 analytic rates and renderer bindings agree through every moti
   const model = createMovementModel(catalog.movements[302]);
   const { blocks, stateAtTime } = model.root.userData;
   const epsilon = 2e-5;
-  const sampleTimes = [0.2, 0.85, 1.08, 1.8, 2.85, 3.08, 3.7];
+  const sampleTimes = [0.2, 0.85, 1.08, 1.16, 1.8, 2.85, 3.08, 3.16, 3.7];
 
   for (const time of sampleTimes) {
     const before = stateAtTime(time - epsilon);

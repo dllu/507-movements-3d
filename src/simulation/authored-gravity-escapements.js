@@ -1609,6 +1609,46 @@ function mudgeGravityEscapement(movement) {
   };
 }
 
+// Each released step carries a pin across the vertical line of centres.
+// The lower one raises the right arm, then the upper raises the left.
+// Solve the arm angle from the pin, keeping the weight off the pendulum
+// until it comes back to collect the arm.
+function threeLeggedLift(initialAngle, wheelAdvancePerBeat, liftingPinAt,
+  palletLocalPoint, fallenMagnitude, cockedMagnitude) {
+  const liftPinAt = (side, progress) => liftingPinAt(
+    initialAngle + (side > 0 ? 0 : Math.PI) + wheelAdvancePerBeat * progress, 0,
+  );
+  // In the arm frame, the pin centre stays one radius from a plane
+  // pallet. Its positions at pickup and full lift determine that plane.
+  const liftPlane = (side) => {
+    const start = palletLocalPoint(side, liftPinAt(side, 0), fallenMagnitude);
+    const end = palletLocalPoint(side, liftPinAt(side, 1), cockedMagnitude);
+    const chord = end.clone().sub(start);
+    const normal = new THREE.Vector2(chord.y, -chord.x).normalize();
+    if (normal.x * side < 0) normal.negate();
+    return { start, normal };
+  };
+  const liftPlanes = { left: liftPlane(-1), right: liftPlane(1) };
+  const liftMagnitudeAt = (side, progress) => {
+    const { start, normal } = side > 0 ? liftPlanes.right : liftPlanes.left;
+    if (progress <= 0) return fallenMagnitude;
+    if (progress >= 1) return cockedMagnitude;
+    const pin = liftPinAt(side, progress);
+    let lower = fallenMagnitude, upper = cockedMagnitude;
+    for (let i = 0; i < 46; ++i) {
+      const middle = (lower + upper) / 2;
+      const centre = palletLocalPoint(side, pin, middle);
+      if (centre.sub(start).dot(normal) > 0) lower = middle;
+      else upper = middle;
+    }
+    return (lower + upper) / 2;
+  };
+  const liftFaceLocalPointAt = (side, progress) => palletLocalPoint(
+    side, liftPinAt(side, progress), liftMagnitudeAt(side, progress),
+  );
+  return { liftFaceLocalPointAt, liftMagnitudeAt };
+}
+
 function singleThreeLeggedGravityEscapement(movement) {
   const root = new THREE.Group();
 
@@ -1728,16 +1768,24 @@ function singleThreeLeggedGravityEscapement(movement) {
   const beatPinBearingLength = 0.12;
   const lockingWheelDepth = 0.26;
   const lockingLegPitch = FULL_TURN / 3;
-  const leftLockAngle = 5 * Math.PI / 6;
-  const rightLockAngle = Math.PI / 6;
-  const wheelAdvancePerBeat = lockingLegPitch;
-  const wheelAdvancePerCycle = lockingLegPitch * 2;
-  const liftingPinPhaseOffset = 2 * Math.PI / 3;
+  // Brown puts D and E at opposite ends of a slightly tilted diameter.
+  // With three equal legs the next tip is half a pitch away. A full
+  // 120-degree step would bring another leg to the same stop.
+  const rightLockAngle = Math.atan2(mappedRightStopE.y - mappedLeftStopD.y,
+    mappedRightStopE.x - mappedLeftStopD.x);
+  const leftLockAngle = Math.PI + rightLockAngle;
+  const wheelAdvancePerBeat = lockingLegPitch / 2;
+  const wheelAdvancePerCycle = lockingLegPitch;
+  // A slight lead relative to the vertical gives A and B a finite slide
+  // on the approaching pin during the lift.
+  const liftingPinPhaseOffset = THREE.MathUtils.degToRad(255) - leftLockAngle;
   const meanSourceLiftingPinRadius = mappedLiftingPins.reduce(
     (sum, point) => sum + point.distanceTo(wheelCenter),
     0,
   ) / mappedLiftingPins.length;
-  const liftingPinRadius = meanSourceLiftingPinRadius;
+  // Keep the three pins seated in the central hub while allowing the
+  // working stroke of the pin to match the horizontal travel of A or B.
+  const liftingPinRadius = 0.24;
 
   const pendulumMotionAtPhase = (cyclePhase) => {
     const argument = FULL_TURN * cyclePhase;
@@ -1833,22 +1881,10 @@ function singleThreeLeggedGravityEscapement(movement) {
       Math.sin(angle) * liftingPinRadius,
     ));
   };
-  const liftFaceLocalPointAt = (side, progress) => {
-    const clampedProgress = THREE.MathUtils.clamp(progress, 0, 1);
-    const pinStartAngle = side > 0 ? -Math.PI / 2 : Math.PI / 6;
-    const pinAngle = pinStartAngle
-      + wheelAdvancePerBeat * clampedProgress;
-    const pinPoint = wheelCenter.clone().add(new THREE.Vector2(
-      Math.cos(pinAngle) * liftingPinRadius,
-      Math.sin(pinAngle) * liftingPinRadius,
-    ));
-    const magnitude = THREE.MathUtils.lerp(
-      fallenMagnitude,
-      cockedMagnitude,
-      clampedProgress,
-    );
-    return palletLocalPoint(side, pinPoint, magnitude);
-  };
+  const { liftFaceLocalPointAt, liftMagnitudeAt } = threeLeggedLift(
+    leftLockAngle, wheelAdvancePerBeat, liftingPinAt, palletLocalPoint,
+    fallenMagnitude, cockedMagnitude,
+  );
   const lockFaceLocalPointAt = (side, magnitude) => palletLocalPoint(
     side,
     fixedLockPointForSide(side),
@@ -1880,9 +1916,9 @@ function singleThreeLeggedGravityEscapement(movement) {
     const cycleIndex = Math.floor(cycleCoordinate);
     const cyclePhase = cycleCoordinate - cycleIndex;
     const pendulum = pendulumMotionAtPhase(cyclePhase);
-    const startingLeftLegIndex = positiveModulo(cycleIndex, 3);
-    const rightLandingLegIndex = positiveModulo(cycleIndex + 1, 3);
-    const landingLeftLegIndex = positiveModulo(cycleIndex + 1, 3);
+    const startingLeftLegIndex = positiveModulo(-cycleIndex, 3);
+    const rightLandingLegIndex = positiveModulo(1 - cycleIndex, 3);
+    const landingLeftLegIndex = positiveModulo(2 - cycleIndex, 3);
     let activeLiftPinIndex = null;
     let activeLiftSide = null;
     let activeLockLegIndex = null;
@@ -1924,11 +1960,7 @@ function singleThreeLeggedGravityEscapement(movement) {
       ) / (firstWheelStepEndPhase - leftUnlockPhase);
       liftProgress = smootherStep(linearProgress);
       leftMagnitude = palletMagnitudeAt(-pendulum.angle);
-      rightMagnitude = THREE.MathUtils.lerp(
-        fallenMagnitude,
-        cockedMagnitude,
-        liftProgress,
-      );
+      rightMagnitude = liftMagnitudeAt(1, liftProgress);
       activeLiftSide = 'right';
       activeLiftPinIndex = startingLeftLegIndex;
       beatContactSide = 'left';
@@ -1973,14 +2005,10 @@ function singleThreeLeggedGravityEscapement(movement) {
         cyclePhase - rightUnlockPhase
       ) / (secondWheelStepEndPhase - rightUnlockPhase);
       liftProgress = smootherStep(linearProgress);
-      leftMagnitude = THREE.MathUtils.lerp(
-        fallenMagnitude,
-        cockedMagnitude,
-        liftProgress,
-      );
+      leftMagnitude = liftMagnitudeAt(-1, liftProgress);
       rightMagnitude = palletMagnitudeAt(pendulum.angle);
       activeLiftSide = 'left';
-      activeLiftPinIndex = startingLeftLegIndex;
+      activeLiftPinIndex = rightLandingLegIndex;
       beatContactSide = 'right';
       mode = 'central-pin-cocks-left-pallet-B';
       pendulumRaisedPalletSide = 'right';
@@ -2802,8 +2830,8 @@ function singleThreeLeggedGravityEscapement(movement) {
       advanceSign: 1,
       contacts: {
         lock: state.wheelLocked ? {
-          point: state.activeLockPoint,
-          radius: 0.080 - 0.025,
+          point: state.activeLockPoint.clone().lerp(wheelCenter, 0.025 / lockingLegRadius),
+          radius: 0.080 + 0.007,
           z: lockSide > 0
             ? [0, lockingWheelDepth / 2]
             : [-lockingWheelDepth / 2, 0],
@@ -2892,27 +2920,32 @@ function singleThreeLeggedGravityEscapement(movement) {
   root.userData.liftingPinAt = liftingPinAt;
   root.userData.lockFaceLocalPointAt = lockFaceLocalPointAt;
   root.userData.lockingLegTipAt = lockingLegTipAt;
-  root.userData.mechanism = 'Denison’s single three-legged gravity escapement: one wheel carries three long locking legs and one shared set of three central lifting pins. The pendulum alternately releases stop D or E on two independent weighted arms; each 120-degree counterclockwise step uses one inner pin to cock the opposite arm, whose fixed gravitational fall then impulses the pendulum.';
+  root.userData.mechanism = 'Denison’s single three-legged gravity escapement: one wheel carries three long locking legs and one shared set of three central lifting pins. The pendulum alternately releases stop D or E on two independent weighted arms; each 60-degree counterclockwise step uses one inner pin to cock the opposite arm, whose fixed gravitational fall then impulses the pendulum.';
   root.userData.palletMagnitudeAt = palletMagnitudeAt;
   root.userData.palletWorldPoint = palletWorldPoint;
-  root.userData.presentation = 'front-oblique reconstruction of Brown’s single-wheel elevation, with the left B/D arm behind the wheel, right A/E arm in front, axial lifting pins spanning both planes, long lower bows ending at the pendulum beat pins, and a visibly indexed fly on the escape arbor';
+  root.userData.presentation = 'front-oblique reconstruction of Brown’s single-wheel elevation, with the left B/D arm behind the wheel, right A/E arm in front, axial lifting pins spanning both planes, long lower bows ending at the pendulum beat pins, and a plain fly on the escape arbor';
   root.userData.sourceAnimation = {
     available: false,
     independentlyReconstructed: true,
     officialCanvasModelPresent: false,
     officialPageAnimatedTabDisabled: true,
     reason: 'The official Movement 310 page marks Animated unavailable, so the contact sequence is reconstructed from Brown’s plate and contemporary descriptions of Denison’s escapement.',
-    referenceScope: 'Brown fixes one three-legged wheel, three near-center lifting pins, separate A/B gravity arms and their D/E stops. The 1853 Cambridge report fixes the three long locking teeth, the fan-fly on the same arbor and the separation of lifting from locking; the 1979 AWCI account explicitly fixes the single wheel’s 120-degree release and explains that adding the second wheel in Movement 311 halves it to 60 degrees.',
+    referenceScope: 'Brown fixes one three-legged wheel, three near-center lifting pins, separate A/B gravity arms and their D/E stops. The 1853 Cambridge report fixes the three long locking teeth, the fan-fly on the same arbor and the separation of lifting from locking; the nearly opposite D/E stops require 60 degrees per release. The 1979 AWCI account gives 120 degrees for a single wheel, which would carry Brown’s leg past the waiting stop.',
     sourceUrl: movement.sourceUrl,
   };
   root.userData.sourcePointToModel = sourcePointToModel;
   root.userData.sourceReference = {
     awciOperatingReference: {
-      article: 'The Fly in the Grimthorpe Gravity Escapement',
-      operatingEvidence: 'The pendulum alternately releases a locking arm; the freed three-leg wheel turns while a central pin raises the opposite gravity arm, and the returning weighted arm supplies the pendulum impulse. The single design turns 120 degrees; adding a second three-legged member changes the release to 60 degrees. The fly limits the released wheel speed.',
+      article: 'A Gravity Escapement',
+      operatingEvidence: 'The pendulum alternately releases a locking arm; the freed three-leg wheel turns while a central pin raises the opposite gravity arm, and the returning weighted arm supplies the pendulum impulse. The article says the single design turns 120 degrees; adding a second three-legged member changes the release to 60 degrees. The fly limits the released wheel speed.',
       publication: 'Horological Times',
       publicationYear: 1979,
       url: 'https://www.awci.com/wp-content/uploads/ht/1979/1979-05-web.pdf',
+    },
+    beckettGravityReference: {
+      pages: [85, 87, 90],
+      operatingEvidence: 'Beckett omits the superseded single design’s details. He gives 60 degrees per beat for three legs and explains that a single three-legged wheel requires nearly upright pallets.',
+      url: 'https://www.gutenberg.org/files/17576/17576-pdf.pdf#page=103',
     },
     bensonFrontElevation: {
       figureTitle: 'Three-Legg’d Gravity Escapement',
@@ -2965,11 +2998,11 @@ function singleThreeLeggedGravityEscapement(movement) {
     schedule: [
       'right-weighted-arm-falls-with-pendulum',
       'pendulum-lifts-left-arm-and-releases-stop-D',
-      'wheel-turns-120-degrees-and-central-pin-cocks-right-A',
+      'wheel-turns-60-degrees-and-central-pin-cocks-right-A',
       'right-stop-E-locks-the-single-wheel',
       'left-weighted-arm-falls-with-pendulum',
       'pendulum-lifts-right-arm-and-releases-stop-E',
-      'wheel-turns-120-degrees-and-central-pin-cocks-left-B',
+      'wheel-turns-60-degrees-and-central-pin-cocks-left-B',
       'left-stop-D-locks-the-single-wheel',
     ],
   };
@@ -2987,11 +3020,11 @@ function singleThreeLeggedGravityEscapement(movement) {
     lockingWheels: 1,
     mechanismClosurePendulumCycles: 3,
     stepsPerPendulumCycle: 2,
-    wheelAdvancePerBeatDegrees: 120,
+    wheelAdvancePerBeatDegrees: 60,
     wheelAdvancePerBeatRadians: wheelAdvancePerBeat,
     wheelAdvancePerCycleRadians: wheelAdvancePerCycle,
-    wheelCyclesPerRevolution: 1.5,
-    wheelRevolutionsPerMechanismClosure: 2,
+    wheelCyclesPerRevolution: 3,
+    wheelRevolutionsPerMechanismClosure: 1,
   };
   root.userData.wheelAngleAtCycleStart = wheelAngleAtCycleStart;
 
@@ -3128,7 +3161,9 @@ function doubleThreeLeggedGravityEscapement(movement) {
 
   const pendulumPeriod = 4;
   const pendulumAmplitude = THREE.MathUtils.degToRad(3);
-  const pickupAngle = THREE.MathUtils.degToRad(1.2);
+  // The pin travels one orbital radius horizontally during a step.
+  // Match the arm travel to that stroke on both sides of the arbor.
+  const pickupAngle = THREE.MathUtils.degToRad(0.85);
   // Brown gives no unlocking arc. 1.8 degrees leaves a visible radial stop
   // engagement of about 0.03 after the swept running clearance.
   const unlockAngle = THREE.MathUtils.degToRad(1.8);
@@ -3158,7 +3193,9 @@ function doubleThreeLeggedGravityEscapement(movement) {
   const wheelAdvancePerCycle = FULL_TURN / 3;
   const leftLockAngle = 5 * Math.PI / 6;
   const rightLockAngle = Math.PI / 6;
-  const liftingPinPhaseOffset = 4 * Math.PI / 3;
+  // Beckett, p. 90. At lock two pins lie on a vertical line, the
+  // third on the horizontal through the common arbor.
+  const liftingPinPhaseOffset = THREE.MathUtils.degToRad(150);
   const measuredLiftingPinRadius = mappedLiftingPins.reduce(
     (sum, point) => sum + point.distanceTo(wheelCenter),
     0,
@@ -3269,22 +3306,10 @@ function doubleThreeLeggedGravityEscapement(movement) {
       Math.sin(angle) * liftingPinRadius,
     ));
   };
-  const liftFaceLocalPointAt = (side, progress) => {
-    const clampedProgress = THREE.MathUtils.clamp(progress, 0, 1);
-    const pinStartAngle = side > 0 ? -Math.PI / 6 : 5 * Math.PI / 6;
-    const pinAngle = pinStartAngle
-      + wheelAdvancePerBeat * clampedProgress;
-    const pinPoint = wheelCenter.clone().add(new THREE.Vector2(
-      Math.cos(pinAngle) * liftingPinRadius,
-      Math.sin(pinAngle) * liftingPinRadius,
-    ));
-    const magnitude = THREE.MathUtils.lerp(
-      fallenMagnitude,
-      cockedMagnitude,
-      clampedProgress,
-    );
-    return palletLocalPoint(side, pinPoint, magnitude);
-  };
+  const { liftFaceLocalPointAt, liftMagnitudeAt } = threeLeggedLift(
+    Math.PI / 2, wheelAdvancePerBeat, liftingPinAt, palletLocalPoint,
+    fallenMagnitude, cockedMagnitude,
+  );
   const lockFaceLocalPointAt = (side, magnitude) => palletLocalPoint(
     side,
     fixedLockPointForSide(side),
@@ -3363,11 +3388,7 @@ function doubleThreeLeggedGravityEscapement(movement) {
       ) / (firstWheelStepEndPhase - leftUnlockPhase);
       liftProgress = smootherStep(linearProgress);
       leftMagnitude = palletMagnitudeAt(-pendulum.angle);
-      rightMagnitude = THREE.MathUtils.lerp(
-        fallenMagnitude,
-        cockedMagnitude,
-        liftProgress,
-      );
+      rightMagnitude = liftMagnitudeAt(1, liftProgress);
       activeLiftSide = 'right';
       activeLiftPinIndex = firstLiftPinIndex;
       beatContactSide = 'left';
@@ -3415,11 +3436,7 @@ function doubleThreeLeggedGravityEscapement(movement) {
         cyclePhase - rightUnlockPhase
       ) / (secondWheelStepEndPhase - rightUnlockPhase);
       liftProgress = smootherStep(linearProgress);
-      leftMagnitude = THREE.MathUtils.lerp(
-        fallenMagnitude,
-        cockedMagnitude,
-        liftProgress,
-      );
+      leftMagnitude = liftMagnitudeAt(-1, liftProgress);
       rightMagnitude = palletMagnitudeAt(pendulum.angle);
       activeLiftSide = 'left';
       activeLiftPinIndex = secondLiftPinIndex;
@@ -4192,8 +4209,8 @@ function doubleThreeLeggedGravityEscapement(movement) {
       advanceSign: 1,
       contacts: {
         lock: state.wheelLocked ? {
-          point: state.activeLockPoint,
-          radius: 0.075 - 0.022,
+          point: state.activeLockPoint.clone().lerp(wheelCenter, 0.022 / lockingLegRadius),
+          radius: 0.075 + 0.006,
           z: [lockWheelZ - lockingWheelDepth / 2,
             lockWheelZ + lockingWheelDepth / 2],
         } : null,
@@ -4381,7 +4398,7 @@ function doubleThreeLeggedGravityEscapement(movement) {
   root.userData.transmission = {
     direction: 'counterclockwise in Brown’s front elevation',
     effectiveCombinedLockingPitchRadians: FULL_TURN / 6,
-    effectiveImpulseArc: 'each weighted arm supplies its net gravity impulse while the pendulum traverses from 1.2 degrees on one side to 1.2 degrees on the other',
+    effectiveImpulseArc: 'each weighted arm supplies its net gravity impulse while the pendulum traverses from 0.85 degrees on one side to 0.85 degrees on the other',
     equalImpulseEnergyPerSide: netGravityPotentialDrop,
     flyCoupling: 'the friction-spring fly shares the common escape arbor and follows both rigid locking wheels at the same angular rate',
     gravityIsolation: 'the train raises alternate arms through the three shared inner pins; each pendulum impulse comes from one fixed arm mass and fall',

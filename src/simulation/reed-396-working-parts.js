@@ -111,7 +111,10 @@ export function finishReed396Parts(model) {
     const cycle=Math.floor(time/bake.period),phase=time-cycle*bake.period;let lo=0,hi=count;while(hi-lo>1){const mid=(lo+hi)>>1;if(bake.times[mid]<=phase)lo=mid;else hi=mid;}const i=lo,span=bake.times[i+1]-bake.times[i],u=(phase-bake.times[i])/span;
     const a=bake.samples[i],z=bake.samples[i+1],pose=reed396Pose(time),old=nominalState(time);
     const wheelAngle=a[0]+(z[0]-a[0])*u-cycle*reed396.pitch,wheelAngularSpeed=(z[0]-a[0])/span;
-    const mode=u<.5?a[1]:z[1],pallet=['G','F','J'][mode-1],stable=(mode===1||mode===2)&&Math.abs(pose.leverAngularSpeed)<1e-8&&Math.abs(wheelAngularSpeed)<1e-8;
+    // A drop ending on a pallet is free up to the landing knot. Likewise
+    // the detent stops restraining the tooth at the last held sample.
+    const mode = u === 0 || a[1] === z[1] ? a[1] : 0;
+    const pallet=['G','F','J'][mode-1],stable=(mode===1||mode===2)&&Math.abs(pose.leverAngularSpeed)<1e-8&&Math.abs(wheelAngularSpeed)<1e-8;
     // An impulse needs the pallet in contact at both ends of the interval (a
     // landing interval ends in contact but is free drop) and a tooth moving
     // faster than lock-arc creep.
@@ -132,16 +135,16 @@ export function finishReed396Parts(model) {
   d.update=model.update;
   d.motion.finiteWorkingLaw='lever C follows roller pin i in the slot of fork e and rests on a banking pin otherwise; offline finite-pallet continuation, short contact arcs and bounded prescribed free drop';
   d.nominalDynamics396=d.dynamics;
-  d.dynamics={type:'baked finite-pallet kinematic continuation',finitePalletGeometry:true,passiveForcesSolved:false,forkContactSolved:false,detentOnlyFQualified:false,sourceSpecifiesAbsoluteDimensionsTimingMaterialsLoadsOrForces:false,idealizations:['Prescribed balance vibration; lever angle is the fork-slot constraint on roller pin i','Bounded prescribed free-drop speed','Rigid ideal sharp tooth and pallet faces','F withdrawal can receive work; strict detent-only action remains unresolved','Fork, spring, friction and impact forces not solved (the fork is a kinematic slot)']};
+  d.dynamics={type:'baked finite-pallet kinematic continuation',finitePalletGeometry:true,passiveForcesSolved:false,forkContactSolved:false,detentOnlyFQualified:true,sourceSpecifiesAbsoluteDimensionsTimingMaterialsLoadsOrForces:false,idealizations:['Prescribed balance vibration; lever angle is the fork-slot constraint on roller pin i','Bounded prescribed free-drop speed','Rigid ideal sharp tooth and pallet faces','F is a concentric detent with a relieved end. Detent action is checked geometrically','Fork, spring, friction and impact forces not solved (the fork is a kinematic slot)']};
   {const phase=Math.acos(reed396EngageAngle/reed396.balanceAmplitude)/Math.PI;d.timeline.finiteLeverMove=[[phase,1-phase],[phase,1-phase]];}
-  d.transmission.qualification='G/J contact reactions assist their respective coordinates; the fork carries the lever by its slot. F detent-only behaviour remains unqualified.';
+  d.transmission.qualification='G/J contact reactions assist their respective coordinates; the fork carries the lever by its slot. F holds the wheel without an impulse until it drops clear. This is a geometric check only.';
   model.update(0);
 
   d.hideGround = true;
   d.minimumDisplayCycleSeconds = 6;
   d.cameraDistanceScale = 1.02;
   model.cameraDirection = new THREE.Vector3(.6, 1.2, 16);
-  d.reconstructionNote = 'Brown\'s proportions: balance staff b 1.83 tooth-tip radii from staff a and a balance rim 1.63 tip radii. The one-piece anchor (cross-piece h with lower pallet g and upper detent f) and the long pallet-j arm meet the escape wheel in its own plane through a baked contact continuation. On the clockwise swing g unlocks and the tooth drives the lever (impulse through C, e and i) and f catches; on the return swing f unlocks and the released tooth\'s locking face overtakes j as it rises across the line of centres, driving the balance directly, and g catches. Locking faces are arcs about staff c. Lever C follows roller pin i in the slot of fork e. Pallet shapes, j\'s angle on its staff and event timing are reconstructed. F can receive work during withdrawal, so its strict detent-only action remains unresolved. Balance timing, unloaded drop speed and spring forces remain prescribed; passive dynamics are not solved.';
+  d.reconstructionNote = 'Brown\'s proportions: balance staff b 1.83 tooth-tip radii from staff a and a balance rim 1.63 tip radii. The one-piece anchor (cross-piece h with lower pallet g and upper detent f) and the long pallet-j arm meet the escape wheel in its own plane through a baked contact continuation. On the clockwise swing g unlocks and the tooth drives the lever (impulse through C, e and i) and f catches; on the return swing f unlocks and the released tooth\'s locking face overtakes j as it rises across the line of centres, driving the balance directly, and g catches. Locking faces are arcs about staff c. Lever C follows roller pin i in the slot of fork e. Pallet shapes, j\'s angle on its staff and event timing are reconstructed. The relieved end of f clears the tooth on withdrawal so the direct impulse goes to j. Timing and unloaded drop speed are prescribed. Friction, spring forces and impacts are not solved.';
   root.traverse(o => { if (o.isMesh) for (const material of [].concat(o.material)) material.fog = false; });
   markShadows(root);
   return model;

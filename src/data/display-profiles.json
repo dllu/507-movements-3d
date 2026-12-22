@@ -5488,20 +5488,20 @@
       }
     },
     "289": {
-      "peakAngularSpeed": 3.0013202794240503,
-      "peakVisibleAngularSpeed": 3.0013202794240503,
-      "sustainedVisibleAngularSpeed": 0.10481949605566887,
-      "floorY": -2.739696564689924,
+      "peakAngularSpeed": 0.8039046766155976,
+      "peakVisibleAngularSpeed": 0.8039046766155976,
+      "sustainedVisibleAngularSpeed": 0.19468757207599044,
+      "floorY": -2.7399966328644023,
       "fastestPart": "escape-wheel-A-rotor",
       "motionBounds": {
         "min": [
-          -3.7836389007440085,
-          -2.739696564689924,
+          -3.6874696021150877,
+          -2.7399966328644023,
           -0.30000001192092896
         ],
         "max": [
-          3.769959703469834,
-          6.4599998244458785,
+          3.6827374946704063,
+          6.45999996197516,
           0.2199999988079071
         ]
       }
@@ -5526,20 +5526,20 @@
       }
     },
     "291": {
-      "peakAngularSpeed": 13.705989753324388,
-      "peakVisibleAngularSpeed": 13.705989753324388,
-      "sustainedVisibleAngularSpeed": 12.745967576044245,
-      "floorY": -2.433767280037823,
+      "peakAngularSpeed": 13.706126390897754,
+      "peakVisibleAngularSpeed": 13.706126390897754,
+      "sustainedVisibleAngularSpeed": 12.742795715062565,
+      "floorY": -2.4305619268357233,
       "fastestPart": "balance-a",
       "motionBounds": {
         "min": [
-          -2.4337192183218956,
-          -2.433767280037823,
+          -2.432699349342427,
+          -2.4305619268357233,
           -0.30000001192092896
         ],
         "max": [
           6.769999980926514,
-          3.8600000083264177,
+          3.8599999948236894,
           0.2800000011920929
         ]
       }
@@ -5583,58 +5583,58 @@
       }
     },
     "294": {
-      "peakAngularSpeed": 5.4822085483874785,
-      "peakVisibleAngularSpeed": 5.4822085483874785,
-      "sustainedVisibleAngularSpeed": 5.1023914400815995,
-      "floorY": -5.428615245438602,
+      "peakAngularSpeed": 3.28928692521849,
+      "peakVisibleAngularSpeed": 3.28928692521849,
+      "sustainedVisibleAngularSpeed": 3.0621910768218643,
+      "floorY": -5.428615641551033,
       "fastestPart": "cylinder-A-B-rocker",
       "motionBounds": {
         "min": [
           -5.803080081939697,
-          -5.428615245438602,
-          -8.503172439046386
+          -5.428615641551033,
+          -8.503172835158818
         ],
         "max": [
           7.005519866943359,
-          -2.9714560108527497,
-          -6.046013204460534
+          -2.9714556147403175,
+          -6.046012808348102
         ]
       }
     },
     "295": {
-      "peakAngularSpeed": 6.9039786504274785,
-      "peakVisibleAngularSpeed": 6.9039786504274785,
-      "sustainedVisibleAngularSpeed": 5.102391440079381,
-      "floorY": -8.518893824713777,
-      "fastestPart": "cylinder-escape-wheel-rotor",
+      "peakAngularSpeed": 3.2892869252212646,
+      "peakVisibleAngularSpeed": 3.2892869252212646,
+      "sustainedVisibleAngularSpeed": 3.062191076822975,
+      "floorY": -8.71514748022307,
+      "fastestPart": "cylinder-A-B-rocker",
       "motionBounds": {
         "min": [
-          -8.510102507137008,
-          -8.518893824713777,
+          -8.714926750629107,
+          -8.71514748022307,
           -7.005519866943359
         ],
         "max": [
-          8.515833033310749,
-          9.261539886840731,
+          8.715140795017641,
+          9.261539959308239,
           1.0456000566482544
         ]
       }
     },
     "296": {
-      "peakAngularSpeed": 12.611159727055544,
-      "peakVisibleAngularSpeed": 12.611159727055544,
-      "sustainedVisibleAngularSpeed": 11.6519515822369,
-      "floorY": -3.8778708421533388,
+      "peakAngularSpeed": 12.60963627962617,
+      "peakVisibleAngularSpeed": 12.60963627962617,
+      "sustainedVisibleAngularSpeed": 11.723372057856565,
+      "floorY": -3.8715158773159803,
       "fastestPart": "balance-D",
       "motionBounds": {
         "min": [
-          -5.480000016302583,
-          -3.8778708421533388,
+          -5.479999999448298,
+          -3.8715158773159803,
           -0.4000000059604645
         ],
         "max": [
-          4.210501206352925,
-          5.4210482655941785,
+          4.2105980289032585,
+          5.421076819799284,
           0.20000000298023224
         ]
       }
@@ -5754,20 +5754,20 @@
       }
     },
     "303": {
-      "peakAngularSpeed": 0.718327877501486,
-      "peakVisibleAngularSpeed": 0.718327877501486,
+      "peakAngularSpeed": 0.4297171709819248,
+      "peakVisibleAngularSpeed": 0.4297171709819248,
       "sustainedVisibleAngularSpeed": 0.126631046090619,
       "floorY": -3.7706622461661428,
-      "fastestPart": "Graham-escape-wheel-spoke",
+      "fastestPart": "clockwise-deadbeat-wheel-rotor",
       "motionBounds": {
         "min": [
-          -2.453714067651484,
+          -2.4499922924012503,
           -3.7706622461661428,
           -0.6719999983906746
         ],
         "max": [
-          2.771969565823702,
-          4.1523379097662065,
+          2.7448736718866833,
+          4.149337750787238,
           0.4999999833106995
         ]
       }
@@ -5887,19 +5887,19 @@
       }
     },
     "310": {
-      "peakAngularSpeed": 14.510977450870271,
-      "peakVisibleAngularSpeed": 14.510977450870271,
-      "sustainedVisibleAngularSpeed": 0.08719516321711729,
+      "peakAngularSpeed": 7.255488725442435,
+      "peakVisibleAngularSpeed": 7.255488725442435,
+      "sustainedVisibleAngularSpeed": 0.08712941004337753,
       "floorY": -4.761818644265755,
-      "fastestPart": "long-plain-fly-on-escape-arbor",
+      "fastestPart": "one-wheel-three-leg-locking-rotor",
       "motionBounds": {
         "min": [
-          -2.2585284886756325,
+          -2.258540848444186,
           -4.761818644265755,
           -1.1500000059604645
         ],
         "max": [
-          2.2585284886756325,
+          2.258540848444186,
           6.241577625274658,
           0.36000001430511486
         ]

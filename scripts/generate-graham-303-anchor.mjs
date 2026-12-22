@@ -8,16 +8,15 @@ import { grahamToothOutline } from '../src/simulation/authored-deadbeat-escapeme
 import { createMovementModel } from '../src/simulation/registry.js';
 import { polygon, polygonGap } from './lib/snap-counter-planar-study.mjs';
 
-const SAMPLES = 4000;
-const WHEEL_BEVEL = 0.003;
-const ANCHOR_BEVEL = 0.003;
-const RUNNING_CLEARANCE = 0.003;
-// Three's ExtrudeGeometry caps the length of a bevel mitre at sqrt(2).
-const CLEARANCE = Math.SQRT2 * (WHEEL_BEVEL + ANCHOR_BEVEL) + RUNNING_CLEARANCE;
+const SAMPLES = 12000;
+const WHEEL_BEVEL = 0;
+const ANCHOR_BEVEL = 0;
+const RUNNING_CLEARANCE = 0.0002;
+const CLEARANCE = RUNNING_CLEARANCE;
 const HUB_RADIUS = 0.45;
 const HALF_ARM = 0.18;
 const ELBOW = 0.09;
-const FACE_OFFSET = 0.018;
+const FACE_OFFSET = 0.0016;
 const PALLET_THICKNESS = 0.465;
 
 const catalog = JSON.parse(await readFile(new URL('../src/data/movements.json', import.meta.url), 'utf8'));
@@ -39,17 +38,15 @@ function meet(point, tangent, radius) {
 }
 
 function side({ side: s, lockPoints, impulsePoints }, armDegrees, reliefDegrees) {
-  // D bears on the outer arc. E bears on the inner one, which needs a
-  // little extra clearance for the tooth flank at maximum lock.
-  const lock = lockPoints[0].length() - s * (s > 0 ? FACE_OFFSET : 0.030);
+  // The lock is concentric about C and the two end points of the
+  // stroke determine the impulse flat. Leave the same fine running
+  // allowance on both, without expanding the solids with a bevel.
+  const lock = lockPoints[0].length() - s * FACE_OFFSET;
   const back = lock - s * PALLET_THICKNESS;
-  // The middle 60% of the prescribed impulse gives the slope of a single
-  // flat. The eased ends turn away at release and must not curl the flat.
-  const at = (t) => impulsePoints[Math.round(t * (impulsePoints.length - 1))];
-  const tangent = at(0.8).clone().sub(at(0.2)).normalize();
-  const foot = at(0.5).clone().addScaledVector(new THREE.Vector2(-tangent.y, tangent.x), FACE_OFFSET);
+  const tangent = impulsePoints.at(-1).clone().sub(impulsePoints[0]).normalize();
+  const foot = impulsePoints[0].clone().addScaledVector(new THREE.Vector2(-tangent.y, tangent.x), FACE_OFFSET);
   const entry = meet(foot, tangent, lock);
-  const tip = foot.clone().addScaledVector(tangent, at(1).clone().sub(foot).dot(tangent));
+  const tip = foot.clone().addScaledVector(tangent, impulsePoints.at(-1).clone().sub(foot).dot(tangent));
   const heel = meet(tip, tangent.clone().rotateAround(origin, THREE.MathUtils.degToRad(reliefDegrees)), back);
 
   // Parallel arm edges meet the concentric pallet. The outside bend is
@@ -67,8 +64,8 @@ function side({ side: s, lockPoints, impulsePoints }, armDegrees, reliefDegrees)
 
 // Brown's arms are about 36 degrees below horizontal. The two relief angles
 // let the neighbouring tooth pass the heel at opposite ends of the swing.
-const left = side(data.palletProfiles.left, -146, 42);
-const right = side(data.palletProfiles.right, -37, 48);
+const left = side(data.palletProfiles.left, -146, 81);
+const right = side(data.palletProfiles.right, -37, 83);
 const outer = [
   ...left.points,
   ...arc(origin, HUB_RADIUS, left.end, right.end),

@@ -9459,16 +9459,19 @@
       "id": 234,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-93 lane, integrated by primary agent",
-        "reviewPass": 93,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p93-fc-review.md",
-        "note": "Pass 93: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "The spindle drives the crown through alternating flags, as in the caption."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane3-escapements-review.md",
-        "note": "513-phase verge audit and pass-51 relative-motion screen (0.01 spacing, 129 poses): tangent working contact only. Not a continuous proof."
+        "evidence": [
+          "docs/lane3-escapements-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "513-phase verge audit and pass-51 relative-motion screen (0.01 spacing, 129 poses): tangent working contact only. Not a continuous proof. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/verge-crown-family-review.md",
@@ -9484,14 +9487,15 @@
         "docs/p60-supports-review.md",
         "docs/p62-audit-review.md",
         "docs/p90-fc-review.md",
-        "docs/p93-fc-review.md"
+        "docs/p93-fc-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Flags lean ≈50° from vertical; flush toothed plate where Brown draws an open cup. Undrawn supports and extensions removed (pass 60); rods end straight and cleanly. p90: the ratchet is an open cup; the flags hang ±35° from vertical (about 50° drawn; a working verge needs some lean). p93: the band and its 13 teeth are one smooth wall with the saw cut into its top edge.",
       "assessment": "reasonable"
@@ -9628,16 +9632,19 @@
       "id": 238,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-106 lane, integrated by primary agent",
-        "reviewPass": 106,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p106-f2-review.md",
-        "note": "Pass 106: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "Six points on D. The title now matches the wheel and engraving. B and C continue to seat alternately."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane9-residuals-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): the 0.040 hub/journal and 0.010 body/journal overlaps are fixed; only zero-depth working contact at B."
+        "evidence": [
+          "docs/lane9-residuals-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): the 0.040 hub/journal and 0.010 body/journal overlaps are fixed; only zero-depth working contact at B. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/seven-tooth-238-loaded-branch-review.md",
@@ -9654,16 +9661,17 @@
         "docs/p62-auditfix-b-review.md",
         "docs/p63-c-review.md",
         "docs/p86-3-review.md",
-        "docs/p106-f2-review.md"
+        "docs/p106-f2-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Brown draws six star points; the catalogue title still says seven. The anchor is one flat plate in the star's plane; its 14° swing is prescribed; the wheel's lock, slide, drop and push-back come from a baked contact search (scripts/bake-six-point-anchor-238.mjs; no friction, anchor inertia or bounce). D's arbor has no drawn support. p106: the bosses take the darker hub tint; bores widened 0.004 so they do not coincide.",
+      "limits": "The anchor is one flat plate in the star's plane; its 14° swing is prescribed; the wheel's lock, slide, drop and push-back come from a baked contact search (scripts/bake-six-point-anchor-238.mjs; no friction, anchor inertia or bounce). D's arbor has no drawn support. p106: the bosses take the darker hub tint; bores widened 0.004 so they do not coincide.",
       "assessment": "reasonable"
     },
     {
@@ -11608,16 +11616,19 @@
       "id": 288,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-63 read-only audit lane",
-        "reviewPass": 63,
-        "reviewedOn": "2026-09-26",
-        "evidence": "docs/p63-audit-review.md",
-        "note": "Pass-63 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "Recoil is visible at both ends of the swing as intended."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w2f-274-333-review.md",
-        "note": "Pass-51 screen: 0.064 marker overlap → clear."
+        "evidence": [
+          "docs/w2f-274-333-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "Pass-51 screen: 0.064 marker overlap → clear. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/anchor-escapement-family-review.md",
@@ -11629,14 +11640,15 @@
         "docs/p59-fixes-review.md",
         "docs/p61-horology-a-review.md",
         "docs/p62-horology-review.md",
-        "docs/p63-audit-review.md"
+        "docs/p63-audit-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-26",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Pallets set 3.25 px outward (the drawn span jams); oscillation prescribed; wheel motion solved from contact with the outlines.",
       "assessment": "reasonable"
@@ -11645,16 +11657,19 @@
       "id": 289,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-fd-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "Both revised faces carry the tooth during impulse. Neither lock shows sampled recoil."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w2f-274-333-review.md",
-        "note": "Pass-51 screen: 0.144 → clear."
+        "evidence": [
+          "docs/w2f-274-333-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "Pass-51 screen: 0.144 → clear. The 3,201-pose wheel and anchor sweep found a maximum interpolation overlap area of 1.89e-9."
       },
       "references": [
         "docs/deadbeat-contact-review.md",
@@ -11665,32 +11680,36 @@
         "docs/m19-audit-c-review.md",
         "docs/p61-spokes-review.md",
         "docs/p62-audit-review.md",
-        "docs/p96-fd-review.md"
+        "docs/p96-fd-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "0.02-tooth recoil at pallet K; the wheel mostly drops. Spoked web built by the shared filleted spoked-wheel builder. p96: low audit findings fixed (see review).",
+      "limits": "The ±1.05° swing, 7° tooth rake and 1.26° of lift are inferred. Each beat spends about 0.4 pitch in impulse and 0.1 in drop. The two circular locks use the tightest chord limit. Impact forces are unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 290,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-81/82 lane, integrated by primary agent",
-        "reviewPass": 81,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p81-audit-review.md",
-        "note": "Pass 81 audit: no disconnected, floating or undrawn parts found in default, rotated and phase captures beside the plate; prior flaws unchanged."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "The rectangular lugs pass one tooth per cycle, mainly during free drop."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w3b-escapements-review.md",
-        "note": "Pass-51 screen and a 129-step fine scan: the 0.026 tooth/pallet-B overlap is fixed."
+        "evidence": [
+          "docs/w3b-escapements-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "Pass-51 screen and a 129-step fine scan: the 0.026 tooth/pallet-B overlap is fixed. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/annular-stud-family-review.md",
@@ -11705,14 +11724,15 @@
         "docs/p61-horology-a-review.md",
         "docs/p62-audit-review.md",
         "docs/p77-dc-review.md",
-        "docs/p81-audit-review.md"
+        "docs/p81-audit-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "The wheel mostly drops; the bob is inferred below the crop.",
       "assessment": "reasonable"
@@ -11721,16 +11741,19 @@
       "id": 291,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-fd-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "The earlier detent reset catches the wheel before the tooth lands on the roller. The return swing passes silently."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5b-248-314-review.md",
-        "note": "Pass-51 screen: stud a/hook k 0.104 and notch/tooth pairs fixed; only intended joints (spring in stud i 0.086, stop d seat 0.011)."
+        "evidence": [
+          "docs/w5b-248-314-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "Pass-51 screen: stud a/hook k 0.104 and notch/tooth pairs fixed; only intended joints (spring in stud i 0.086, stop d seat 0.011). The 3,201-pose wheel and roller sweep found maximum interpolation overlap area 5.43e-9. No stud/spring or tooth/stop overlap was sampled."
       },
       "references": [
         "docs/free-escapement-291-313-review.md",
@@ -11748,32 +11771,36 @@
         "docs/p63-b-review.md",
         "docs/p77-dc-review.md",
         "docs/p81-audit-review.md",
-        "docs/p96-fd-review.md"
+        "docs/p96-fd-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Parts are separated in depth rather than by drawn shapes; the roller and balance stand at the fitted roller centre, 4 px from Brown's arbor mark; stop d stands 7 px nearer the roller than drawn so the tooth locks on d rather than on the roller; arbors have no drawn frame. p96: stud a is a stout steel bar with a round end on a collet.",
+      "limits": "Parts are separated in depth rather than by drawn shapes; the roller and balance stand at the fitted roller centre, 4 px from Brown's arbor mark; stop d stands 7 px nearer the roller than drawn so the tooth locks on d rather than on the roller; arbors have no drawn frame. p96: stud a is a stout steel bar with a round end on a collet. The revised timing retains about 0.0042 pitch of draw at unlock.",
       "assessment": "reasonable"
     },
     {
       "id": 292,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p91-w-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "Front and rear stud rows take turns, one stud pair per oscillation."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane4-escapements-misc-review.md",
-        "note": "2049-pose stud sweep +0.00021 clearance (was −0.0016); pass-51 relative-motion screen (0.01 spacing, 129 poses) clear."
+        "evidence": [
+          "docs/lane4-escapements-misc-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "2049-pose stud sweep +0.00021 clearance (was −0.0016); pass-51 relative-motion screen (0.01 spacing, 129 poses) clear. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/annular-stud-family-review.md",
@@ -11786,32 +11813,36 @@
         "docs/p61-horology-a-review.md",
         "docs/p62-plate-esc-review.md",
         "docs/p63-audit-review.md",
-        "docs/p91-w-review.md"
+        "docs/p91-w-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Back studs stand on the back face, as the text says, so from the front only the outward studs show where Brown draws both. Pallet blocks idealized; dead-beat from contact. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change.",
+      "limits": "Back studs stand on the back face, as the text says, so from the front only the outward studs show where Brown draws both. Pallet blocks idealized; dead-beat from contact. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. Faceting gives about 0.00017 pitch of cumulative reverse variation.",
       "assessment": "reasonable"
     },
     {
       "id": 293,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-73 read-only audit lane",
-        "reviewPass": 73,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p73-audit-review.md",
-        "note": "Pass-73 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "The crown pins deliver one main impulse per cycle. The notch gives the smaller action."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/duplex-293-contact-review.md",
-        "note": "Shifted cycles, every bake segment, later tooth cycle, finite crown pins/head/arm/neck and selected journals checked. Minimum separation 0.0001664; not a continuous all-pairs proof."
+        "evidence": [
+          "docs/duplex-293-contact-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Shifted cycles, every bake segment, later tooth cycle, finite crown pins/head/arm/neck and selected journals checked. Minimum separation 0.0001664; not a continuous all-pairs proof. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/duplex-lever-interface-review.md",
@@ -11824,14 +11855,15 @@
         "docs/p63-audit-review.md",
         "docs/pass53-user-review.md",
         "docs/p67-horology-review.md",
-        "docs/p73-audit-review.md"
+        "docs/p73-audit-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Offline finite geometric contact path; no MuJoCo solve or live collision generation."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Impulse pallet B reach reduced to 187.5 px. The balance follows a display law that lingers through the impulse arc; not harmonic dynamics. Pallet B is see-through so the notch it covers reads.",
       "assessment": "reasonable"
@@ -11840,16 +11872,19 @@
       "id": 294,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-62 read-only audit lane",
-        "reviewPass": 62,
-        "reviewedOn": "2026-09-26",
-        "evidence": "docs/p62-audit-review.md",
-        "note": "Pass-62 audit: clean in default, ±60°, back, top and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "The cutaway cylinder shows both lips as it turns through the revised swing shared with 295."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane8-escapements-engines-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane8-escapements-engines-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Cylinder and tooth profiles are checked with the shared motion in 295. This view isolates the cylinder."
       },
       "references": [
         "docs/cylinder-escapement-finite-contact-review.md",
@@ -11859,32 +11894,36 @@
         "docs/lane8-escapements-engines-review.md",
         "docs/w5b-248-314-review.md",
         "docs/p61-horology-a-review.md",
-        "docs/p62-audit-review.md"
+        "docs/p62-audit-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Offline geometric contact-path bake; not MuJoCo or loaded dynamics."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-26",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Shares one model with 295.",
+      "limits": "One cylinder is shared with 295. Its 196° wall and ±60° prescribed swing are inferred from the working construction.",
       "assessment": "reasonable"
     },
     {
       "id": 295,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f2-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "The smaller point circle and curved lift surface restore the two impulses of one tooth on successive cylinder lips."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane8-escapements-engines-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): the 0.1194 coaxial pair is fixed; no solid pairs."
+        "evidence": [
+          "docs/lane8-escapements-engines-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): the 0.1194 coaxial pair is fixed; no solid pairs. Selected working outlines sampled at 97 poses. The tooth runs on both cylinder lips. Continuous clearance is unverified."
       },
       "references": [
         "docs/cylinder-escapement-finite-contact-review.md",
@@ -11901,32 +11940,36 @@
         "docs/p79-disconnected-triage.md",
         "docs/p80-2-review.md",
         "docs/p81-audit-review.md",
-        "docs/p109-f2-review.md"
+        "docs/p109-f2-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Offline geometric contact-path bake; not MuJoCo or loaded dynamics."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Shares one model with 294. The wheel mostly drops. Brown's two cylinder positions are one cylinder at two phases (per his caption); the model shows one at t = 0. The web inside the rim is a plain recessed plate. p109: the cylinder section casts no shadow but still receives one.",
+      "limits": "One tooth follows the two lips of the same cylinder through about 0.47 and 0.41 pitch. Brown superposes two positions. The 196° wall, ±60° swing and clearance are inferred. The web is a recessed plate and the section casts no shadow.",
       "assessment": "reasonable"
     },
     {
       "id": 296,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-90 lane, integrated by primary agent",
-        "reviewPass": 90,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p90-fd-review.md",
-        "note": "Pass 90: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "The lever now takes alternating impulses while the pin follows the slot and runs around the corner on exit."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane8-escapements-engines-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane8-escapements-engines-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Working outlines checked at 97 poses and lever against wheel at 49. At 2,049 poses the roller pin cleared the slot by at least 0.00049."
       },
       "references": [
         "docs/duplex-lever-interface-review.md",
@@ -11943,32 +11986,36 @@
         "docs/p63-audit-review.md",
         "docs/p67-horology-review.md",
         "docs/p73-audit-review.md",
-        "docs/p90-fd-review.md"
+        "docs/p90-fd-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-plate-escapements.js",
-        "note": "Closed-form finite fork motion and offline generated pallet geometry; no production MuJoCo."
+        "note": "Plate contact search with imposed oscillator motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Pallets turned 2–3° from the drawing so the lever visibly gives impulse; the lock margin is thin. p90: the balance arbor passes through roller D, which has its own colour.",
+      "limits": "The two pallet ends turn 3° in opposite senses from the plate. Recoil is about 0.045 pitch. Around 0.54 pitch is free drop. The banks and balance motion are prescribed. The roller has its own colour.",
       "assessment": "reasonable"
     },
     {
       "id": 297,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f2-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "The two bars alternate against the eight lantern pins. The single disc and shifted B remain."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane4-escapements-misc-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane4-escapements-misc-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/lantern-escapement-review.md",
@@ -11986,7 +12033,8 @@
         "docs/p67-horology-review.md",
         "docs/p73-audit-review.md",
         "docs/p91-w-review.md",
-        "docs/p109-f2-review.md"
+        "docs/p109-f2-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "baked",
@@ -11994,9 +12042,9 @@
           "src/simulation/baked/lantern-escapement-motion.js",
           "docs/lantern-297-finite-contact-review.md"
         ],
-        "note": "Offline MuJoCo trajectory with imposed arm motion, followed by finite geometric overlap projection; cubic browser playback, no live solve."
+        "note": "The lantern uses an offline MuJoCo-derived path projected to the working constraints. Arm motion is imposed."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "One plain disc rather than a two-disc lantern, since arm A must cross the pin circle to reach C; the see-through arm lies in front of the pin ends; B extends past the rim; motion from the offline bake. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p109: pallets B and C cast no shadow but still receive one.",
       "assessment": "reasonable"
@@ -12005,16 +12053,19 @@
       "id": 298,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-fd-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "The geared balance and crown were compared with the engraving from the opening and later views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane3-escapements-review.md",
-        "note": "Pass-51 relative-motion screen at 129 and 513 samples: no solid pairs."
+        "evidence": [
+          "docs/lane3-escapements-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "Pass-51 relative-motion screen at 129 and 513 samples: no solid pairs. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/geared-balance-verge-298-review.md",
@@ -12030,14 +12081,15 @@
         "docs/p66-audit-review.md",
         "docs/p93-fd-review.md",
         "docs/p95-review.md",
-        "docs/p96-fd-review.md"
+        "docs/p96-fd-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-geared-balance-verge.js",
-        "note": "Analytic helical-pallet contact law and gear ratio; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Helical working arcs, tooth counts and drop schedule inferred; each loop is about 0.4 long along the arbor against Brown's 0.35 (set by the helix pitch); the rounded release bend leaves the contact point by up to 0.03; crown teeth carry 0.03 backlash. Balance, impulse and drops prescribed. p93: round-topped crown teeth 0.24 deep. p95: imperceptible at 1280×800 (see docs/p95-review.md): The round-topped crown teeth reach about 0.34 of the pitch where Brown draws 0.5 (anything wider jams the involute pinion). p96: low audit findings fixed (see review).",
       "assessment": "reasonable"
@@ -12046,16 +12098,19 @@
       "id": 299,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-106 lane, integrated by primary agent",
-        "reviewPass": 106,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p106-f2-review.md",
-        "note": "Pass 106: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — early escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-early.md",
+        "note": "The opposed pallets alternate and the crown recoils before the foliot turns back."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/u8-299-review.md",
-        "note": "Only tangent working contact between tooth tips and the pallet faces (0.0000) at 0.01 spacing, 129 samples."
+        "evidence": [
+          "docs/u8-299-review.md",
+          "docs/p115-early.md"
+        ],
+        "note": "Only tangent working contact between tooth tips and the pallet faces (0.0000) at 0.01 spacing, 129 samples. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/verge-crown-family-review.md",
@@ -12078,14 +12133,15 @@
         "docs/p65-b-review.md",
         "docs/p84-e-review.md",
         "docs/p95-review.md",
-        "docs/p106-f2-review.md"
+        "docs/p106-f2-review.md",
+        "docs/p115-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Wider pallet angle (108° against about 106°) and 0.34-wide pallets trade against staff height; tooth backs power 1.8 against 1.6; foliot and recoil prescribed; contact tangent only. p84 re-sweep: at 106° with the journal at 0.15 pitch, the idle pallet's inner edge cuts the approaching tooth's leading face near mid-swing unless the pallets shrink to 0.53 pitch (Brown 0.60–0.65) or the backs deepen to exponent 2.4 (mid-back 0.19 against 0.36); pallet thickness, width, rake, tooth height, catch angle and swing do not help. The far teeth are solid 3D teeth; Brown draws them as lines. p95: imperceptible at 1280×800 (see docs/p95-review.md): The journal stands slightly higher above the tips than drawn (0.19 pitch against about 0.15); the far teeth by the verge read more solid than Brown's lines. p106: the default view shows the whole band (about 0.55× the old zoom); the floor disc is removed and the crown is carried by its rim and two slim crossed bars; the staff ends just past the far pallet.",
       "assessment": "reasonable"
@@ -12094,16 +12150,19 @@
       "id": 300,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p91-w-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "Front view of the two half-pitch-offset wheels alternating at D."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane3-escapements-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane3-escapements-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/debaufre-300-301-review.md",
@@ -12118,14 +12177,15 @@
         "docs/p61-horology-b-review.md",
         "docs/p62-audit-review.md",
         "docs/p88-y-review.md",
-        "docs/p91-w-review.md"
+        "docs/p91-w-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "300 and 301 share one model. p88: the impulse flanges' end walls stand 0.002 inside the band's, and the band is sunk 0.005 under them (coplanar and near-coplanar faces flickered). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change.",
       "assessment": "reasonable"
@@ -12134,16 +12194,19 @@
       "id": 301,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p91-w-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "The second view shows the same alternate action on D as 300."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane3-escapements-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane3-escapements-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/debaufre-300-301-review.md",
@@ -12158,14 +12221,15 @@
         "docs/p61-horology-b-review.md",
         "docs/p62-audit-review.md",
         "docs/p88-y-review.md",
-        "docs/p91-w-review.md"
+        "docs/p91-w-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "300 and 301 share one model. p88: the impulse flanges' end walls stand 0.002 inside the band's, and the band is sunk 0.005 under them (coplanar and near-coplanar faces flickered). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change.",
       "assessment": "reasonable"
@@ -12174,16 +12238,19 @@
       "id": 302,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-107 lane, integrated by primary agent",
-        "reviewPass": 107,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p107-a-review.md",
-        "note": "Pass 107: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "The opposed balance pallets alternate with recoil. The narrower angle follows Brown."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane2-intermittent-review.md",
-        "note": "513-phase verge audit: tangent working contact only."
+        "evidence": [
+          "docs/lane2-intermittent-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "513-phase verge audit: tangent working contact only. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/verge-crown-family-review.md",
@@ -12199,14 +12266,15 @@
         "docs/p61-followup-review.md",
         "docs/p62-audit-review.md",
         "docs/p96-fd-review.md",
-        "docs/p107-a-review.md"
+        "docs/p107-a-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Brown's 57° pallet V is used although Denison describes a right angle. p96: low audit findings fixed (see review). p107: lower pinion rebuilt to Brown's proportions (12 leaves, 0.80 × 0.645) with a pointed pivot below.",
       "assessment": "reasonable"
@@ -12215,16 +12283,19 @@
       "id": 303,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-anchor.md",
-        "note": "One bored anchor with tangent elbows, concentric locks and flat impulse faces. The strap and anchor share one pin."
+        "evidence": "docs/p115-escapements.md",
+        "note": "The tip follows the actual flat through centre and carries its speed into drop. The wheel rests on concentric arcs at both extremes."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-anchor.md",
-        "note": "A 257-pose body screen found no penetration. The 97-pose solid test and 2,001 active tip samples cover the wheel and anchor. The proximity screen detects a running gap at two of six poses."
+        "evidence": [
+          "docs/p112-anchor.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "The whole-wheel sweep used 12,000 intervals. The rendered solids cleared at 97 poses. The active tip gap stayed between 0.001 and 0.002 in a 2,001-pose test."
       },
       "references": [
         "docs/graham-303-anchor-review.md",
@@ -12238,32 +12309,36 @@
         "docs/p93-fd-review.md",
         "docs/p94-a-review.md",
         "docs/p112-anchor.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-deadbeat-escapements.js",
-        "note": "Analytical or prescribed motion. No production MuJoCo."
+        "note": "Analytical flat and circle contact under prescribed swing. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
-      "visibleFlaws": "The round eye simplifies Brown’s broad crown. The 0.0134–0.0274 active tip gap shows at high zoom.",
-      "limits": "Arm angles and thickness are inferred. The arbor ends 0.01 inside the strap. No frame is drawn. Swing, impulse and drop remain prescribed.",
+      "visibleFlaws": "The circular eye at C simplifies Brown’s broader crown.",
+      "limits": "The working angles, swing and drop acceleration are inferred. The tip gap is under 0.002 in the sampled active poses. The arbor ends 0.01 inside the strap. No frame is drawn. Impact and friction are unverified.",
       "assessment": "minor"
     },
     {
       "id": 304,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g4-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-escapements.md",
+        "note": "The same pin acts on both pallets before the next pin takes over. The 30-pin wheel advances without recoil."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane4-escapements-misc-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): the 0.1193 pin/pallet intrusion is fixed; pallet bits carved by every pin pose."
+        "evidence": [
+          "docs/lane4-escapements-misc-review.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): the 0.1193 pin/pallet intrusion is fixed; pallet bits carved by every pin pose. The finite pin and pallet tests cover the cycle. The two small lifts account for about 2.1° of wheel advance together."
       },
       "references": [
         "docs/verge-crown-family-review.md",
@@ -12280,14 +12355,15 @@
         "docs/p62-auditfix-b-review.md",
         "docs/p63-audit-review.md",
         "docs/p96-fd-review.md",
-        "docs/p104-g4-review.md"
+        "docs/p104-g4-review.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-stud-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Forced by Goodrich's 30-pin construction (12° pitch needs a half-pitch pallet gap; the next valid gap, 18°, needs 42 pins); Goodrich's pin size makes the 4°/2° impulse/drop split impossible; motion prescribed. B is the working-arc slice of the A outline. p96: low audit findings fixed (see review). p104: the floating rear discs are deleted; arbors end just behind hub and plate.",
       "assessment": "reasonable"
@@ -12296,16 +12372,19 @@
       "id": 305,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g4-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-escapements.md",
+        "note": "The pin travels 180° per beat and acts on the upright sides of the Z opening."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w3b-escapements-review.md",
-        "note": "Pass-51 screen: clear apart from the documented release-corner contact (≈0.0006)."
+        "evidence": [
+          "docs/w3b-escapements-review.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "Pass-51 screen: clear apart from the documented release-corner contact (≈0.0006). The single-pin tests cover upright impulse, rest faces, corner passage and selected adjacent parts."
       },
       "references": [
         "docs/pin-escapement-family-review.md",
@@ -12319,14 +12398,15 @@
         "docs/p57-c-review.md",
         "docs/p64-fix-b1-review.md",
         "docs/p66-audit-review.md",
-        "docs/p104-g4-review.md"
+        "docs/p104-g4-review.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-single-pin-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "The drop onto the dead face and the pendulum swing are scripted; forces are not solved; the disc-arbor bush has no support behind it (visible only from the back). p104: the loop starts with the pin on the impulse face; brass bushes.",
       "assessment": "reasonable"
@@ -12335,16 +12415,19 @@
       "id": 306,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p91-w-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-escapements.md",
+        "note": "Upper and lower steps take turns at 60° per beat. The slight recoil belongs to the half-dead rests."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane3-escapements-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses) and a 257-phase test with a negative control: working contact only (0.149 intrusion fixed by a face-driven wheel law)."
+        "evidence": [
+          "docs/lane3-escapements-review.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses) and a 257-phase test with a negative control: working contact only (0.149 intrusion fixed by a face-driven wheel law). Tests rechecked the finite steps, recoil, impulse and wheel supports. Only selected pairs are covered."
       },
       "references": [
         "docs/pin-escapement-family-review.md",
@@ -12354,14 +12437,15 @@
         "docs/lane3-escapements-review.md",
         "docs/p61-horology-b-review.md",
         "docs/p62-audit-review.md",
-        "docs/p91-w-review.md"
+        "docs/p91-w-review.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-three-legged-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Pendulum prescribed with ideal drops; forces not solved; escape angle 0.68° rather than Beckett's 1°; opening proportions reconstructed. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change.",
       "assessment": "reasonable"
@@ -12370,16 +12454,19 @@
       "id": 307,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f2-review.md",
-        "note": "Pass 109: The legs taper to points (a round end would reach past the tooth radius the D/E contact depends on)."
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-escapements.md",
+        "note": "The long teeth rest on D and E. The shorter pins give alternating impulses at A and B."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/w5b-248-314-review.md",
-        "note": "Pass-51 screen: only zero-depth working contact."
+        "evidence": [
+          "docs/w5b-248-314-review.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "Pass-51 screen: only zero-depth working contact. Working contacts at the pins and rests were rechecked, including the early-advance negative control. The historical classification is retained."
       },
       "references": [
         "docs/pin-escapement-family-review.md",
@@ -12396,14 +12483,15 @@
         "docs/p93-fd-review.md",
         "docs/p96-fd-review.md",
         "docs/p98-c-review.md",
-        "docs/p109-f2-review.md"
+        "docs/p109-f2-review.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-three-legged-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "The legs taper to points (a round end would reach past the tooth radius the D/E contact depends on).",
       "limits": "Legs at exactly 120°; impulse pins hidden. p89: the plate is pocketed 0.003 inside hardened pallets A and B, which alone carry the step faces. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p93: the impulse pins are half-moons inside each leg's outline, Brown's crescents seen end-on. p96: each leg is a straight taper with a round tip (a bend under 0.005 on the last of the leading edge clears stop D). p98: the suspension cock has a half-round end concentric with the pin. p109: stops D and E are mid grey (no near-white).",
       "assessment": "minor"
@@ -12412,16 +12500,19 @@
       "id": 308,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — primary visual review",
-        "reviewPass": 112,
+        "reviewer": "GPT-6.3 Astra — gravity escapements, pass 115",
+        "reviewPass": 115,
         "reviewedOn": "2026-12-21",
-        "evidence": "docs/p112-geometry-review.md",
-        "note": "A single rectangular bored pallet reaches the wheel plane. The working edge needs no projecting nib. Smooth cheeks run to the cock bearing."
+        "evidence": "docs/p115-gravity.md",
+        "note": "C lifts the detent for one working stroke and yields on return. The plate offset remains."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/p112-geometry-review.md",
-        "note": "1,601 poses against the full pallet perimeter gave a minimum gap of 0.001682. The 129-pose body screen at 0.01 spacing found zero penetration."
+        "evidence": [
+          "docs/p112-geometry-review.md",
+          "docs/p115-gravity.md"
+        ],
+        "note": "1,601 poses against the full pallet perimeter gave a minimum gap of 0.001682. The 129-pose body screen at 0.01 spacing found zero penetration. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/detached-chronometer-review.md",
@@ -12436,12 +12527,13 @@
         "docs/p94-p-review.md",
         "docs/p95-review.md",
         "docs/p96-fd-review.md",
-        "docs/p112-geometry-review.md"
+        "docs/p112-geometry-review.md",
+        "docs/p115-gravity.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-detached-escapements.js",
-        "note": "Analytical or prescribed motion. No production MuJoCo."
+        "note": "Prescribed pendulum and geometric arm motion. No production MuJoCo."
       },
       "updatedOn": "2026-12-21",
       "visibleFlaws": "The 78 × 20 pixel pallet sits 29.6 pixels right and 8.5 up from the engraving to accept the tooth at release.",
@@ -12452,16 +12544,19 @@
       "id": 309,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-108 lane, integrated by primary agent",
-        "reviewPass": 108,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p108-a-review.md",
-        "note": "Pass 108: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — gravity escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-gravity.md",
+        "note": "Checked alternating release, lift and return of the two weighted arms against the plate."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane8-escapements-engines-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs; plates rebaked after display re-measure."
+        "evidence": [
+          "docs/lane8-escapements-engines-review.md",
+          "docs/p115-gravity.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs; plates rebaked after display re-measure. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/gravity-escapement-309-312-review.md",
@@ -12487,14 +12582,15 @@
         "docs/p96-fd-review.md",
         "docs/p99-d-review.md",
         "docs/p101-u3-review.md",
-        "docs/p108-a-review.md"
+        "docs/p108-a-review.md",
+        "docs/p115-gravity.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gravity-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Prescribed pendulum and geometric arm motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Mirror-symmetric lock stations at 129°/51°; Brown's hook a sits near 39°. Flat pallet plates cut to the tooth paths; ratchet teeth with Brown's slant; wheel steps half a pitch per beat; pendulum not shown. The fixed suspension stud is drawn end-on with no frame, 0.029 clear of the arbor eyes; it stands 0.15 above the arbor line where Brown's stands about 0.21. B's toe nib stays short of the cocking tooth's path under the lifting face (right of Brown's x ≈ 129) and is trimmed to running clearance above the next tooth's tip; Brown's position would need a smaller pallet fall, which changes the impulse. Pass 92: pins no longer sit on part edges; each carrying part has a round eye or end centred on its pin. p96: low audit findings fixed (see review). p99: forced: carried through 2001 phases, Brown's nib point sits inside a wheel tooth 28% of the time; clearing it needs a 4.9° pallet lift before the wheel moves, and the pendulum's full swing gives only 3.6°. p101: B bears at one clean contact. Its nib, leg wall and stop end wall stand at least about 0.035 off the swept tooth envelope, so only the lifting face or the stop touches at any phase. p108: B is one pawl: the toe nib and Brown's lower bottom edge (inside the swept tooth path) are removed; the lifting face runs straight to a rounded outer corner and b is its only hook, as on A. B's end stops about 12 px above Brown's; it bears at one clean contact.",
       "assessment": "reasonable"
@@ -12503,16 +12599,19 @@
       "id": 310,
       "visual": {
         "status": "yes",
-        "reviewer": "User review (repository owner), recorded by Claude Opus 5.5",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/movement-status.md",
-        "note": "Pass 101: user accepted the residual pin lengths."
+        "reviewer": "GPT-6.3 Astra — gravity escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-gravity.md",
+        "note": "The single wheel now advances 60° per beat. Successive legs reach opposite stops and the lifting pins follow both faces."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane8-escapements-engines-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane8-escapements-engines-review.md",
+          "docs/p115-gravity.md"
+        ],
+        "note": "A 257-pose body screen at 0.01 spacing found no penetrating pairs. Pin clearances were 0.0054–0.0065 in the lift sample. Locks open up to 0.036 during withdrawal."
       },
       "references": [
         "docs/gravity-escapement-309-312-review.md",
@@ -12534,32 +12633,36 @@
         "docs/p93-g-review.md",
         "docs/p96-fd-review.md",
         "docs/p99-d-review.md",
-        "docs/movement-status.md"
+        "docs/movement-status.md",
+        "docs/p115-gravity.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gravity-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Prescribed pendulum and geometric arm motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The pendulum rod is drawn solid where Brown dashes it; the beat pins touch the collar alternately, so one loop end always stands slightly off it. Locked tips stand about 0.03–0.04 off the swept stop faces in plan (hidden in projection); the wheel arbor has no drawn bracket. p92: each bow runs on to a round eye concentric with its beat pin. p93: Brown's pivot block with two screws, his suspension block, horns on the legs and a short stud replace the crossbar, blue bars and long pin; the fly is one edge-on blade. p93: outline zigzags trimmed (material only). p96: the pendulum rod hangs behind everything, as Brown dashes it (the escape arbor blocks the arms' plane). p99: Brown's beat collar is a deep clamp block reaching from the rod to just behind arm B; B's pin shows about 0.03 (was 0.78) and A's 0.57 (was 1.32); the collar cannot pass an arm plane because the arm's eye would cut into it. p101: accepted by the user: the mechanism works without self-intersections or glitches.",
+      "limits": "The pendulum rod is drawn solid where Brown dashes it; the beat pins touch the collar alternately, so one loop end always stands slightly off it. Settled tip gaps are about 0.003–0.006, rising to 0.036 on withdrawal. The wheel arbor has no drawn bracket. p92: each bow runs on to a round eye concentric with its beat pin. p93: Brown's pivot block with two screws, his suspension block, horns on the legs and a short stud replace the crossbar, blue bars and long pin; the fly is one edge-on blade. p93: outline zigzags trimmed (material only). p96: the pendulum rod hangs behind everything, as Brown dashes it (the escape arbor blocks the arms' plane). p99: Brown's beat collar is a deep clamp block reaching from the rod to just behind arm B; B's pin shows about 0.03 (was 0.78) and A's 0.57 (was 1.32); the collar cannot pass an arm plane because the arm's eye would cut into it. p101: accepted by the user: the mechanism works without self-intersections or glitches.",
       "assessment": "reasonable"
     },
     {
       "id": 311,
       "visual": {
         "status": "yes",
-        "reviewer": "User review (repository owner), recorded by Claude Opus 5.5",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/movement-status.md",
-        "note": "Pass 101: user accepted the residual pin lengths."
+        "reviewer": "GPT-6.3 Astra — gravity escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-gravity.md",
+        "note": "The two locking wheels remain staggered 60°. The lifting pins now stay near their working faces to the end of lift."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane8-escapements-engines-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): only the 0.0001 pin graze."
+        "evidence": [
+          "docs/lane8-escapements-engines-review.md",
+          "docs/p115-gravity.md"
+        ],
+        "note": "The new 257-pose screen at 0.01 spacing found no penetrating pairs, superseding the former pin graze. Both lifts stay within 0.0054–0.0065 in the sample."
       },
       "references": [
         "docs/gravity-escapement-309-312-review.md",
@@ -12576,32 +12679,36 @@
         "docs/p93-fd-review.md",
         "docs/p96-fd-review.md",
         "docs/p99-d-review.md",
-        "docs/movement-status.md"
+        "docs/movement-status.md",
+        "docs/p115-gravity.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gravity-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Prescribed pendulum and geometric arm motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Pin leaves the lift face after about 70% of each lift (gap up to 0.059), motion law finishes it; legs are straight bars; 0.0001 pin graze. Motion prescribed. p88: the fly crossarm ends on the vanes' inner edges (its faces lay in the vanes'). p90: the fly is one long plain blade at Brown's span, on his line at t=0. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p93: a suspension block and short stud replace the crossbar and long pin; the rod ends in a bored boss. p96: pins shortened. p99: the rod stands in front, as Brown breaks it off below the wheels, and is see-through. The wheels sit just clear of the pallets (±0.33). The fly behind and the arbor between the wheels rule out any other rod plane. p101: accepted by the user: the mechanism works without self-intersections or glitches.",
+      "limits": "Straight legs and a prescribed pendulum. Pickup at 0.85° is inferred. Fly slip and loaded lifting remain unverified. p88: the fly crossarm ends on the vanes' inner edges (its faces lay in the vanes'). p90: the fly is one long plain blade at Brown's span, on his line at t=0. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p93: a suspension block and short stud replace the crossbar and long pin; the rod ends in a bored boss. p96: pins shortened. p99: the rod stands in front, as Brown breaks it off below the wheels, and is see-through. The wheels sit just clear of the pallets (±0.33). The fly behind and the arbor between the wheels rule out any other rod plane. p101: accepted by the user: the mechanism works without self-intersections or glitches.",
       "assessment": "reasonable"
     },
     {
       "id": 312,
       "visual": {
         "status": "yes",
-        "reviewer": "User review (repository owner), recorded by Claude Opus 5.5",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/movement-status.md",
-        "note": "Pass 101: user accepted the see-through rod in front."
+        "reviewer": "GPT-6.3 Astra — gravity escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-gravity.md",
+        "note": "Compared the sequence of alternate lifting and locking with the engraving and Bloxam description."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane8-escapements-engines-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane8-escapements-engines-review.md",
+          "docs/p115-gravity.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/gravity-escapement-309-312-review.md",
@@ -12619,14 +12726,15 @@
         "docs/p93-g-review.md",
         "docs/p96-fd-review.md",
         "docs/p99-d-review.md",
-        "docs/movement-status.md"
+        "docs/movement-status.md",
+        "docs/p115-gravity.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gravity-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Prescribed pendulum and geometric arm motion. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Straight spokes with T-heads approximate Brown's stops. Motion is prescribed. p86: each pallet-face stem is sunk into a round pad on its arm; plates rebaked. p93: the wheel turns clockwise with Brown's arrow; one fixed stud at C carries both arm eyes and the pendulum; the pendulum rod and eye are one bored plate (plates rebaked). p93: outline zigzags trimmed (material only). p96: E and F are flat oblong tabs in the arm colour (plates rebaked). p99: back to front, the order is large wheel, small wheel, arm A, arm B, rod. The rod hangs 0.03 in front of arm B, see-through; E and F are short tabs (0.28–0.39). The rod cannot hang behind the large wheel because E and F lie inside its spokes. Brown's dashed line crosses open space above the wheel, so it is a centre line. p101: accepted by the user: the mechanism works without self-intersections or glitches.",
       "assessment": "reasonable"
@@ -12635,16 +12743,19 @@
       "id": 313,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-90 lane, integrated by primary agent",
-        "reviewPass": 90,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p90-fd-review.md",
-        "note": "Pass 90: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "One direct impulse at P. The gold spring yields on return. The earlier jewel approach remains."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5b-248-314-review.md",
-        "note": "Pass-51 screen: tooth/pallet P 0.019 and jewel/spring 0.011 fixed."
+        "evidence": [
+          "docs/w5b-248-314-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Pass-51 screen: tooth/pallet P 0.019 and jewel/spring 0.011 fixed. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/chronometer-313-return-review.md",
@@ -12661,7 +12772,8 @@
         "docs/p61-spokes-review.md",
         "docs/p62-auditfix-b-review.md",
         "docs/p63-audit-review.md",
-        "docs/p90-fd-review.md"
+        "docs/p90-fd-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "validation-only",
@@ -12669,9 +12781,9 @@
           "src/simulation/authored-free-escapements.js",
           "src/simulation/mujoco-chronometer-passing/physics.js"
         ],
-        "note": "Offline passing-spring study remains unqualified; production motion is prescribed."
+        "note": "The passing-spring experiment is validation only. Production uses prescribed motion."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "V meets the spring ≈11° before dead point. Spoked web built by the shared filleted spoked-wheel builder. Displayed at 2 s per beat. p90: the impulse roller is one see-through disc carrying pallet P with Brown's notch; playback starts at the plate's pose.",
       "assessment": "reasonable"
@@ -12680,16 +12792,19 @@
       "id": 314,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-95 lane, integrated by primary agent",
-        "reviewPass": 95,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p95-review.md",
-        "note": "Pass 95: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — watch escapements, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-watches.md",
+        "note": "The fork banks and locks on A and B with direct impulse at shortened C."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5b-248-314-review.md",
-        "note": "Pass-51 screen: tooth/C 0.08 and tooth/nib 0.004 fixed."
+        "evidence": [
+          "docs/w5b-248-314-review.md",
+          "docs/p115-watches.md"
+        ],
+        "note": "Pass-51 screen: tooth/C 0.08 and tooth/nib 0.004 fixed. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
       },
       "references": [
         "docs/detached-chronometer-review.md",
@@ -12712,14 +12827,15 @@
         "docs/p64-fix-esc2-review.md",
         "docs/p84-e-review.md",
         "docs/p93-f-review.md",
-        "docs/p95-review.md"
+        "docs/p95-review.md",
+        "docs/p115-watches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-lever-chronometers.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Thirteen teeth as Brown draws; the dashed guard pin and screw dots are not modelled. The C blade continues inward to a collet on the staff (forced). No frame: the arbors and banking pins end as plain stubs. Spoked web built by the shared filleted spoked-wheel builder. Wheel phase 1.9° upstream of the regular phase through his A; the free wheel accelerates uniformly and strikes C, B and A; motion is prescribed kinematics. p84 re-study: C passes back cleanly only below a reach of about 1.67 (its end's lens equals the 27.7° pitch at 1.695). Reaching 1.65 needs the wheel 1.5° further upstream, moving A's tip from 6 to 10 px off Brown's A and cutting the short transfer to 0.04 pitch, to gain 2.8 px. At the plate pose C's end already meets the waiting tooth's tip, as drawn; the shortfall comes from that tip's fitted 176 px radius against Brown's about 171. p93: the tooth-corner sawtooth on the stone faces is trimmed (material only, ≤0.0045). p95: imperceptible at 1280×800 (see docs/p95-review.md): C reaches 1.60 against Brown's 1.70–1.74, because it must pass back between the locked teeth.",
       "assessment": "reasonable"
@@ -12918,16 +13034,19 @@
       "id": 320,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-fd-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-escapements.md",
+        "note": "One chain raises the main weight while maintaining motion at the going wheel. The click takes up the settling motion."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w3b-escapements-review.md",
-        "note": "Pass-51 screen: the 0.051 chain/handle overlap is fixed."
+        "evidence": [
+          "docs/w3b-escapements-review.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "Pass-51 screen: the 0.051 chain/handle overlap is fixed. Rechecked the finite click, groove and chain interfaces during going and winding."
       },
       "references": [
         "docs/maintaining-clock-family-review.md",
@@ -12945,14 +13064,15 @@
         "docs/p90-fd-review.md",
         "docs/p91-a-review.md",
         "docs/p95-review.md",
-        "docs/p96-fd-review.md"
+        "docs/p96-fd-review.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-maintaining-power.js",
-        "note": "Baked geometric ratchet-click paths with prescribed clock motion; not MuJoCo."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Prescribed output/load. The click is one flat bored plate whose toe fits the valley and rests on the ratchet by exact outline contact (baked); each winding overshoots the seat by 0.05 rad and p settles back onto the click. Brown's click spring is not modelled. p88: the ratchet is bored to its hub, which runs through it 0.01 proud (a shared bore wall flickered). p90: arbors through P and p; a curved click with its eye inside p's rim and its toe in the root; deeper teeth; hangers enter the weights' tops. Brown's curved stroke from the eye is read as the unmodelled click spring. p91: the pawl is one curved bar from its pivot eye, arched over the tooth behind, its tip cut to the valley's angle and seated in the root. p95: the click's 0.05 rad settle runs through the chain (main weight drops about 0.025, small weight takes up about 0.026; chain length preserved). p96: low audit findings fixed (see review).",
       "assessment": "reasonable"
@@ -12961,16 +13081,19 @@
       "id": 321,
       "visual": {
         "status": "yes",
-        "reviewer": "User review (repository owner), recorded by Claude Opus 5.5",
-        "reviewPass": 110,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/movement-status.md",
-        "note": "Pass 110: the user accepted the drum and weight."
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-escapements.md",
+        "note": "The barrel reverses during winding while the holding click and spring maintain the great wheel motion."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/u7-flawed-review.md",
-        "note": "Pass-52 screen: only seated spring ends (0.091) and the rope wrap."
+        "evidence": [
+          "docs/u7-flawed-review.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "Pass-52 screen: only seated spring ends (0.091) and the rope wrap. Rechecked click paths and rope restraint during reversal. The seated ends and rope wrap remain intentional."
       },
       "references": [
         "docs/maintaining-clock-family-review.md",
@@ -12994,14 +13117,15 @@
         "docs/p94-a-review.md",
         "docs/p96-fd-review.md",
         "docs/p109-f2-review.md",
-        "docs/movement-status.md"
+        "docs/movement-status.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-going-barrels.js",
-        "note": "Baked geometric ratchet-click paths with prescribed clock motion; not MuJoCo."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
       "limits": "Clicks are seated finite plates on saw ratchets (B's 18 teeth as drawn); backlash (T 0.08, R 0.12 pitch) is prescribed; T's nose droops more steeply than Brown's; impact, spring bias and loaded holding not force-validated. p90: clicks T and R are broader flat plates (0.22); the cord leaves a drum behind the wheels on its tangent. p93: the spring lies in the ratchet plane on short supports and casts a shadow; the arbor end is flush. p94: the spring is a smooth curve through Brown's centre line (tightest bend 0.185). p96: a stud on G at S′ would strike click T, so the post and arm stay; the weight stops at least 0.20 below G's teeth. p109: the rope drum is barrel B's radius (0.80) coaxial behind G; the rope leaves its tangent and ends in a spliced loop through a ring eye on the weight. p110: accepted by the user (the larger drum and lower weight are fine).",
       "assessment": "reasonable"
@@ -16103,16 +16227,19 @@
       "id": 396,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-94 lane, integrated by primary agent",
-        "reviewPass": 94,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p94-b-review.md",
-        "note": "Pass 94: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-escapements.md",
+        "note": "Reed’s g drives through the lever. The relieved detent f holds and releases the tooth for direct impulse at j on return."
       },
       "intersections": {
-        "status": "known",
-        "evidence": "docs/w5c-333-400-review.md",
-        "note": "Pass-51 screen: pin/prong 0.071 on both beats (not one, as previously noted)."
+        "status": "sampled-clear",
+        "evidence": [
+          "docs/w5c-333-400-review.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "The current fork clears the roller pin by 0.008 at minimum in the scoped check, superseding the early prong finding. The shifted solid sample reached −1.88e-7 and the interpolated tooth and pallet checks reached −1.63e-8. These are within test tolerances."
       },
       "references": [
         "docs/reed-396-finite-contact-review.md",
@@ -16132,16 +16259,17 @@
         "docs/p90-fe-review.md",
         "docs/p91-w-review.md",
         "docs/p93-fe-review.md",
-        "docs/p94-b-review.md"
+        "docs/p94-b-review.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-reed-escapements.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Baked geometric contact with a prescribed balance. No production MuJoCo."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "The escapement bracket and impulse pallet are single extruded plates in the wheel plane (no hidden pins); detent pallet f can still receive work while withdrawing; the direct impulse is a short contact; the balance motion is prescribed. p90: lever C is one flat plate with fork, crook and hand-shaped tail; raked teeth. The plate's balance spacing is blocked by pallet j's contact and needs a redesigned half-beat assignment (about 400 bake trials failed). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p93: the wheel rim and crossings are slender; the balance is at the plate's size and spacing; each half-beat is reassigned so the returning tooth drives pallet j directly (the wheel snaps about 10° in 0.03 s). p94: the balance is a plain beaded rim and hub joined by a thin see-through web.",
+      "limits": "The single-piece anchor and direct pallet lie in the wheel plane. The inferred 11° relief and 7.77° lock allow f to withdraw without an impulse. The direct contact is short. The slot constraint, swing and drop speed are prescribed. The balance rim has a transparent web. Spring and impact forces remain unverified.",
       "assessment": "reasonable"
     },
     {
@@ -16372,16 +16500,19 @@
       "id": 402,
       "visual": {
         "status": "yes",
-        "reviewer": "User review (repository owner), recorded by Claude Opus 5.5",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/movement-status.md",
-        "note": "Pass 101: user accepted the tooth runs as they stand."
+        "reviewer": "GPT-6.3 Astra — primary review, pass 115",
+        "reviewPass": 115,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p115-escapements.md",
+        "note": "The internal and external sector teeth drive the two balances in opposite directions. The escape wheel recoils and indexes one tooth."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/guernsey-402-contact-review.md",
-        "note": "Selected rendered surfaces and shifted poses pass the scoped review tolerances; no general continuous all-pairs guarantee. Pass-49 relative-motion screen reports 0.0729 solid overlap (upper-external-mesh-balance-rim x left-internal-mesh-white-balance-angular-index); unclassified, may be intended contact."
+        "evidence": [
+          "docs/guernsey-402-contact-review.md",
+          "docs/p115-escapements.md"
+        ],
+        "note": "Rechecked the two gear meshes, working pallets and separate balance planes. The white index in the early overlap report is absent from this geometry."
       },
       "references": [
         "docs/guernsey-402-contact-review.md",
@@ -16400,16 +16531,17 @@
         "docs/p90-u1-review.md",
         "docs/p94-b-review.md",
         "docs/p99-d-review.md",
-        "docs/movement-status.md"
+        "docs/movement-status.md",
+        "docs/p115-escapements.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-guernsey-escapements.js",
-        "note": "Baked pallet geometry and prescribed motion; rejected geometric continuation was not MuJoCo."
+        "note": "Authored kinematics. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "p90: rebuilt from flat extrusions. The 12-tooth saw wheel turns clockwise as Brown's steep faces require. Lever B, anchor A and one curved arm concentric with B are one plate. Internal teeth on the arm turn the upper pinion; external teeth turn the left one. Each pallet blade lies along a tooth's front face with its nose in the root at the end of its swing. Wheel motion is baked from outline contact (recoil anchor, one tooth per period); the lever swing is a prescribed 8° sinusoid, with no springs, torque or inertia. The see-through bridge carries the lever and wheel arbors; the balance arbors run from small rear bearings. p94: 20-tooth pinions and a ±10° swing give 13 meshing teeth on each run; the arm is two true arcs about B; plain-rim balances. p99: pallet A is Brown's narrow wedge hanging point-down (flanks 7° and 13° off vertical; the tooth's front face bears on its left flank). The lever swings 13° about a centre 3° clockwise of the plate pose (−16° to +10°), the most the anchor allows: the pallets move 0.92–0.99 radially per radian against 0.24-deep teeth, and a scan of 1,890 configurations found no working swing wider than 26°. Sixteen teeth on each run all mesh; the upper run reaches Brown's top end. p101: accepted by the user as it stands.",
+      "limits": "One concentric arm carries sixteen teeth per run. The balances lie in separate planes. The 13° swing about a centre 3° clockwise of the engraving is prescribed. The lower run is short of the drawing. Train torque, springs and shock response are unverified. The owner accepted the appearance in pass 101.",
       "assessment": "reasonable"
     },
     {

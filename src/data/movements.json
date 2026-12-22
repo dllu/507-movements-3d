@@ -2412,10 +2412,10 @@
     {
       "id": 238,
       "number": "238",
-      "title": "Seven-Tooth Anchor Escapement",
+      "title": "Six-Tooth Anchor Escapement",
       "description": "238. An escapement. D is the escape-wheel, and C and B the pallets. A is the axis of the pallets.",
       "category": "Escapements & horology",
-      "archetype": "seven-tooth-star-wheel-two-pallet-anchor-escapement",
+      "archetype": "six-tooth-star-wheel-two-pallet-anchor-escapement",
       "fidelity": "authored",
       "sourceUrl": "https://507movements.com/mm_238.html"
     },

@@ -24,6 +24,8 @@ const lineDistance = (p, a, u) => Math.abs((p[0] - a[0]) * u[1] - (p[1] - a[1]) 
 
 test('238 has Brown\'s six-point star and one flat anchor in the wheel\'s plane', () => {
   assert.equal(g.toothCount, 6);
+  assert.match(catalog.movements[237].title, /six-tooth/i);
+  assert.match(catalog.movements[237].archetype, /^six-tooth-/);
   assert.equal(d.blocks.escapeWheel.userData.teeth, 6);
   assert.equal(d.archetype, catalog.movements[237].archetype);
   assert.equal(d.transmission.palletsShareRigidCarrier, true);

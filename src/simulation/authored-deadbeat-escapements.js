@@ -21,7 +21,7 @@ function cylinderAlongZ(radius, length, material, segments = 34) {
 
 function centeredExtrusion(shape, depth, bevelSize = 0.008, curveSegments = 10) {
   const geometry = new THREE.ExtrudeGeometry(shape, {
-    bevelEnabled: true,
+    bevelEnabled: bevelSize > 0,
     bevelSegments: 1,
     bevelSize,
     bevelThickness: bevelSize,
@@ -51,7 +51,7 @@ function positiveModulo(value, modulus) {
 }
 
 // One Graham tooth for Movement 303, drawn before rotation by its index:
-// a slightly forward-leaning radial front face ending at the working tip, a
+// a forward-leaning face ending at the working tip, a
 // back-sloping top and a radial rear side, leaving the wide gaps of Brown's
 // plate. The wheel turns clockwise, so "forward" is decreasing angle.
 export function grahamToothOutline({
@@ -66,10 +66,10 @@ export function grahamToothOutline({
   );
   const tipAngle = -toothLeanAngle;
   return [
-    polar(tipAngle + toothPitch * 0.03, wheelRootRadius),
+    polar(tipAngle + toothPitch * 0.21, wheelRootRadius),
     polar(tipAngle, toothTipRadius),
-    polar(tipAngle + toothPitch * 0.3, toothTipRadius - 0.13),
-    polar(tipAngle + toothPitch * 0.3, wheelRootRadius),
+    polar(tipAngle + toothPitch * 0.39, toothTipRadius - 0.13),
+    polar(tipAngle + toothPitch * 0.39, wheelRootRadius),
   ];
 }
 
@@ -206,7 +206,9 @@ function grahamDeadbeatPendulumEscapement(movement) {
   const halfBeatDuration = pendulumPeriod / 2;
   const anchorAmplitude = THREE.MathUtils.degToRad(5);
   const lockingAmplitudeFraction = 0.34;
-  const releaseAmplitudeFraction = 0.06;
+  // Keep the tooth on the impulse flat through the centre of the swing.
+  // The remaining angular travel gives a short free drop to the next lock.
+  const releaseAmplitudeFraction = -0.18;
   const landingHalfPhase = Math.asin(lockingAmplitudeFraction) / Math.PI;
   const impulseStartHalfPhase = 1 - landingHalfPhase;
   const releaseHalfPhase = 1
@@ -259,27 +261,33 @@ function grahamDeadbeatPendulumEscapement(movement) {
         - side * anchorAngle
     ) / impulseAnchorSpan
   );
-  const impulseMotion = (progress) => progress ** 3 * (
-    10 + progress * (-15 + 6 * progress)
-  );
-  const impulseMotionDerivative = (progress) => (
-    30 * progress ** 2 * (1 - progress) ** 2
-  );
-  const impulseMotionSecondDerivative = (progress) => (
-    60 * progress * (1 - progress) * (1 - 2 * progress)
-  );
-  const impulseWheelDeltaAtAnchorAngle = (side, anchorAngle) => (
-    direction * impulseAdvance
-      * impulseMotion(impulseProgressAtAnchorAngle(side, anchorAngle))
-  );
-  const impulseWheelSlopeAtAnchorAngle = (side, anchorAngle) => {
-    const progress = impulseProgressAtAnchorAngle(side, anchorAngle);
-    return -direction * side * impulseAdvance
-      * impulseMotionDerivative(progress) / impulseAnchorSpan;
-  };
+  // In the anchor frame the line between the end of lock and the
+  // release point is the actual flat. Intersect that moving line with the
+  // tooth-tip circle. Differentiating n·(tip - C) = d gives both rates.
+  function impulseFace(side) {
+    const entryAngle = side * lockingAmplitudeFraction * anchorAmplitude;
+    const entry = lockLocalContactPoint(side, entryAngle);
+    const exit = rotate2(rotate2(lockContactPointForSide(side), direction * impulseAdvance)
+      .sub(anchorPivot), -side * releaseAmplitudeFraction * anchorAmplitude);
+    const normal = crossZ(exit.sub(entry)).normalize();
+    const offset = normal.dot(entry);
+    const start = lockReferenceAngleForSide(side);
+    const branch = Math.sign(Math.sin(start - entryAngle - normal.angle()));
+    return (angle) => {
+      const n = rotate2(normal, angle);
+      const projection = n.dot(anchorPivot);
+      const cos = (offset + projection) / toothTipRadius;
+      const sin = branch * Math.sqrt(1 - cos * cos);
+      const delta = Math.atan2(n.y * cos + n.x * sin, n.x * cos - n.y * sin) - start;
+      const slope = 1 - crossZ(n).dot(anchorPivot) / (toothTipRadius * sin);
+      const curvature = (projection / toothTipRadius - cos * (slope - 1) ** 2) / sin;
+      return { delta: Math.min(0, Math.max(-impulseAdvance, delta)), slope, curvature };
+    };
+  }
+  const faces = { 1: impulseFace(1), '-1': impulseFace(-1) };
   const impulseContactPoint = (side, anchorAngle) => {
     const toothAngle = lockReferenceAngleForSide(side)
-      + impulseWheelDeltaAtAnchorAngle(side, anchorAngle);
+      + faces[side](anchorAngle).delta;
     return wheelCenter.clone().add(new THREE.Vector2(
       Math.cos(toothAngle) * toothTipRadius,
       Math.sin(toothAngle) * toothTipRadius,
@@ -425,8 +433,8 @@ function grahamDeadbeatPendulumEscapement(movement) {
   const rightLockPoints = lockFacePoints(-1);
   const leftImpulsePoints = impulseFacePoints(1);
   const rightImpulsePoints = impulseFacePoints(-1);
-  // D, C and E share one plate and one bored eye. The bore allows for the
-  // bevel's inward growth and leaves a close fit around the pallet arbor.
+  // D, C and E share one plate and one bored eye. The plate has square
+  // edges at the working surfaces. The strap retains its small bevel.
   const arborRadius = 0.12;
   const plateDepth = anchorDepth + 0.06;
   const { outer, anchorBevel } = GRAHAM_303_ANCHOR;
@@ -528,27 +536,27 @@ function grahamDeadbeatPendulumEscapement(movement) {
     * Math.cos(Math.PI * releaseHalfPhase) / halfBeatDuration;
   const impulseReleaseAnchorAcceleration = -anchorAmplitude * Math.PI ** 2
     * Math.sin(Math.PI * releaseHalfPhase) / halfBeatDuration ** 2;
-  const releaseProgressRate = -impulseReleaseAnchorSpeed
-    / impulseAnchorSpan;
-  const releaseProgressAcceleration = -impulseReleaseAnchorAcceleration
-    / impulseAnchorSpan;
-  const impulseReleaseWheelSpeed = direction * impulseAdvance
-    * impulseMotionDerivative(1) * releaseProgressRate;
-  const impulseReleaseWheelAcceleration = direction * impulseAdvance * (
-    impulseMotionSecondDerivative(1) * releaseProgressRate ** 2
-      + impulseMotionDerivative(1) * releaseProgressAcceleration
-  );
-  const freeDropAngularAcceleration = 2 * (
-    direction * freeDropAdvance
-      - impulseReleaseWheelSpeed * dropDuration
-  ) / dropDuration ** 2;
-  const freeDropLandingWheelSpeed = impulseReleaseWheelSpeed
-    + freeDropAngularAcceleration * dropDuration;
-  const landingImpactVelocityChange = -freeDropLandingWheelSpeed;
+  // The pivot is slightly off centre in Brown. Each flat therefore
+  // releases at its own speed. Carry it through to the landing impact.
+  function dropFor(side) {
+    const { slope, curvature } = faces[side](side * releaseAmplitudeFraction * anchorAmplitude);
+    const speed = slope * side * impulseReleaseAnchorSpeed;
+    const acceleration = 2 * (direction * freeDropAdvance - speed * dropDuration) / dropDuration ** 2;
+    return {
+      impulseReleaseWheelSpeed: speed,
+      impulseReleaseWheelAcceleration: curvature * impulseReleaseAnchorSpeed ** 2
+        + slope * side * impulseReleaseAnchorAcceleration,
+      freeDropAngularAcceleration: acceleration,
+      freeDropLandingWheelSpeed: speed + acceleration * dropDuration,
+    };
+  }
+  const drops = { 1: dropFor(1), '-1': dropFor(-1) };
 
   const baseStateAtTime = (time) => {
     const halfBeatCoordinate = time / halfBeatDuration;
-    const halfBeatIndex = Math.floor(halfBeatCoordinate);
+    // Measure beats from landing to landing. Impulse spans the zero crossing.
+    const eventTolerance = 1e-12;
+    const halfBeatIndex = Math.floor(halfBeatCoordinate - landingHalfPhase + eventTolerance);
     const halfPhase = halfBeatCoordinate - halfBeatIndex;
     const side = sideForHalfBeat(halfBeatIndex);
     const anchorAngle = side * anchorAmplitude
@@ -558,9 +566,7 @@ function grahamDeadbeatPendulumEscapement(movement) {
     const anchorAngularAcceleration = -side * anchorAmplitude
       * Math.PI ** 2 * Math.sin(Math.PI * halfPhase)
       / halfBeatDuration ** 2;
-    const eventTolerance = 1e-12;
-    const lockActive = halfPhase >= landingHalfPhase - eventTolerance
-      && halfPhase < impulseStartHalfPhase - eventTolerance;
+    const lockActive = halfPhase < impulseStartHalfPhase - eventTolerance;
     const impulseActive = halfPhase >= (
       impulseStartHalfPhase - eventTolerance
     ) && halfPhase <= releaseHalfPhase + eventTolerance;
@@ -589,37 +595,20 @@ function grahamDeadbeatPendulumEscapement(movement) {
         0,
         1,
       );
-      const progressRate = -side * anchorAngularSpeed
-        / impulseAnchorSpan;
-      const progressAcceleration = -side * anchorAngularAcceleration
-        / impulseAnchorSpan;
+      const { delta, slope, curvature } = faces[side](anchorAngle);
       wheelAngle = wheelAngleAtHalfLanding(halfBeatIndex)
-        + direction * impulseAdvance * impulseMotion(impulseProgress);
-      wheelAngularSpeed = direction * impulseAdvance
-        * impulseMotionDerivative(impulseProgress) * progressRate;
-      wheelAngularAcceleration = direction * impulseAdvance * (
-        impulseMotionSecondDerivative(impulseProgress) * progressRate ** 2
-          + impulseMotionDerivative(impulseProgress)
-            * progressAcceleration
-      );
+        + (impulseProgress < eventTolerance ? 0 : delta);
+      wheelAngularSpeed = slope * anchorAngularSpeed;
+      wheelAngularAcceleration = curvature * anchorAngularSpeed ** 2 + slope * anchorAngularAcceleration;
       stage = side > 0
         ? 'left-A-impulse-and-release'
         : 'right-B-impulse-and-release';
     } else {
-      const earlyDrop = halfPhase < landingHalfPhase;
-      const dropStartHalfBeat = earlyDrop
-        ? halfBeatIndex - 1
-        : halfBeatIndex;
-      const dropEndHalfBeat = dropStartHalfBeat + 1;
-      const dropStartCoordinate = dropStartHalfBeat + releaseHalfPhase;
-      const currentCoordinate = halfBeatIndex + halfPhase;
-      const elapsedDropTime = (
-        currentCoordinate - dropStartCoordinate
-      ) * halfBeatDuration;
+      const { impulseReleaseWheelSpeed, freeDropAngularAcceleration } = drops[side];
+      const dropEndHalfBeat = halfBeatIndex + 1;
+      const elapsedDropTime = (halfPhase - releaseHalfPhase) * halfBeatDuration;
       dropProgress = elapsedDropTime / dropDuration;
-      const dropStartWheelAngle = wheelAngleAtHalfLanding(
-        dropStartHalfBeat,
-      ) + direction * impulseAdvance;
+      const dropStartWheelAngle = wheelAngleAtHalfLanding(halfBeatIndex) + direction * impulseAdvance;
       wheelAngle = dropStartWheelAngle
         + impulseReleaseWheelSpeed * elapsedDropTime
         + 0.5 * freeDropAngularAcceleration * elapsedDropTime ** 2;
@@ -660,7 +649,7 @@ function grahamDeadbeatPendulumEscapement(movement) {
         .multiplyScalar(anchorAngularSpeed);
       const toothAngleDerivativeByAnchor = lockActive
         ? 0
-        : impulseWheelSlopeAtAnchorAngle(side, anchorAngle);
+        : faces[side](anchorAngle).slope;
       const faceTangentWorld = crossZ(wheelRadiusVector)
         .multiplyScalar(toothAngleDerivativeByAnchor)
         .sub(crossZ(anchorRadiusVector));
@@ -802,6 +791,7 @@ function grahamDeadbeatPendulumEscapement(movement) {
     'one thirty-tooth clockwise escape wheel alternately rests on the outer concentric dead face of left pallet D and inner concentric dead face of right pallet E; the wheel is exactly stationary while the pendulum completes each excursion, then advances over impulse face A or B and drops two degrees to the opposite lock';
   root.userData.presentation = 'front elevation';
   root.userData.presentationView = 'front';
+  root.userData.reconstructionNote = 'The tooth rests on a circular face centred on C, so the wheel stays still as the pendulum turns back. It then slides along a flat face through four degrees of wheel travel and drops two degrees to the opposite lock. The drawing leaves the working angles and timing open. The pendulum swing and drop acceleration are prescribed. The model allows a small running gap and does not solve impact or friction.';
   root.userData.transmission = {
     deadbeat: 'wheel angular speed and acceleration are exactly zero throughout both concentric locking intervals',
     direction: 'clockwise, matching Brown’s rightward arrow above the wheel',
@@ -847,17 +837,13 @@ function grahamDeadbeatPendulumEscapement(movement) {
     dropDuration,
     eventPeriod: pendulumPeriod,
     freeDropAdvance,
-    freeDropAngularAcceleration,
-    freeDropLandingWheelSpeed,
+    drops,
     halfBeatDuration,
     halfToothPitch,
     impulseAdvance,
     impulseAnchorSpan,
-    impulseReleaseWheelAcceleration,
-    impulseReleaseWheelSpeed,
     impulseStartHalfPhase,
     landingHalfPhase,
-    landingImpactVelocityChange,
     leftLockReferenceAngle,
     lockingAmplitudeFraction,
     palletSpanAngle,

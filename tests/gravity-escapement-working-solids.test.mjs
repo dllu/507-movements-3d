@@ -80,24 +80,39 @@ const sampleContacts = async (id, count) => {
   });
 };
 
-test('311 exclusive stops D and E and both diamond pallets carry the wheels', async () => {
-  for (const sample of await sampleContacts(311, 80)) {
-    const { engagement, gaps, phase, state } = sample;
-    if (state.wheelLocked) {
-      const stops = Object.entries(engagement.lock ?? {});
-      assert.ok(stops.length > 0, `311 lock at ${phase} has a stop ahead`);
-      const letter = state.activeLockWheel === 'front-ABC' ? 'D' : 'E';
-      assert.ok(stops.every(([key]) => key.endsWith(`stop-${letter}`)),
-        `311 lock at ${phase} is taken only by stop ${letter}`);
-      assert.ok(Math.min(...stops.map(([, a]) => a)) < THREE.MathUtils.degToRad(2));
-      assert.ok(gaps.lock.gap > 0, `311 locked leg clears its stop at ${phase}`);
+for (const id of [310, 311]) {
+  test(`${id} alternating stops catch the leg and the correct pallet follows its pin all the way`, async () => {
+    const model = await modelFor(id);
+    const { blocks, geometry, stateAtTime, engagementContacts } = model.root.userData;
+    for (const { engagement, gaps, phase, state } of await sampleContacts(id, 80)) {
+      if (!state.wheelLocked) continue;
+      const side = state.activeLockSide;
+      const stopD = id === 310 ? side === 'left' : state.activeLockWheel === 'front-ABC';
+      const key = side + (stopD ? '-stop-D' : '-stop-E');
+      assert.deepEqual(Object.keys(engagement.lock ?? {}), [key], `stop ahead at ${phase}`);
+      assert.ok(engagement.lock[key] < THREE.MathUtils.degToRad(2));
+      assert.ok(gaps.lock.gap > 0, `locked leg clears its stop at ${phase}`);
+      if (!state.pendulumRaisedPalletSide) assert.ok(gaps.lock.gap < 2 * RUNNING_CLEARANCE);
     }
-    if (state.wheelStepActive) {
-      assert.ok(gaps.lift.gap > 0, `311 lifting pin clears the pallet at ${phase}`);
-      assert.ok(gaps.lift.gap < 0.07, `311 lifting pin stays near the pallet at ${phase}`);
+    const { leftUnlockPhase, firstWheelStepEndPhase, rightUnlockPhase, secondWheelStepEndPhase } = geometry;
+    for (const [side, start, end] of [
+      ['right', leftUnlockPhase, firstWheelStepEndPhase],
+      ['left', rightUnlockPhase, secondWheelStepEndPhase],
+    ]) {
+      const key = side + (id === 310 ? '-arm' : '-diamond-pallet');
+      for (let i = 0; i <= 100; i++) {
+        const time = geometry.pendulumPeriod * THREE.MathUtils.lerp(start, end, i / 100);
+        const state = stateAtTime(time);
+        const { lift } = contactGapsAt(model, time, engagementContacts(state));
+        const pin = blocks.liftingPinMeshes[state.activeLiftPinIndex];
+        const centre = pin.getWorldPosition(new THREE.Vector3());
+        assert.ok(new THREE.Vector2(centre.x, centre.y).distanceTo(state.activeLiftPoint) < 1e-12);
+        assert.equal(lift.key, key);
+        assert.ok(lift.gap > 0 && lift.gap < 2 * RUNNING_CLEARANCE, `${key} at ${i}%, gap ${lift.gap}`);
+      }
     }
-  }
-});
+  });
+}
 
 test('312 outer detents lock the T-heads and plane pallets ride the small-wheel teeth', async () => {
   let lifts = 0;
