@@ -69,43 +69,24 @@ export function figureGeometry(name, transform) {
 // so the joint stays one continuous surface at any bend (the fillet must be
 // wider than the limb's inner half-width at the knee). `setBend(angle)`
 // rewrites the positions in place from the rest copy and recomputes normals.
-export function bendingLimbGeometry(name, { kneeDepth, filletRadius, transform } = {}) {
+// The optional second joint is evaluated first in the lower limb's frame.
+// Its fillet must end below the knee fillet throughout the motion.
+export function bendingLimbGeometry(name, {
+  kneeDepth, filletRadius, pasternDepth, pasternRadius, transform,
+} = {}) {
   const geometry = figureGeometry(name, transform);
   const rest = geometry.attributes.position.array.slice();
+  const lower = pasternDepth ? new Float32Array(rest.length) : null;
   geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
-  let current = null;
+  let current = null, currentPastern = null;
   geometry.userData.restPositions = rest;
   geometry.userData.kneeDepth = kneeDepth;
-  geometry.userData.setBend = (angle) => {
-    if (angle === current) return;
+  geometry.userData.setBend = (angle, pastern = 0) => {
+    if (angle === current && pastern === currentPastern) return;
     current = angle;
-    const out = geometry.attributes.position.array;
-    const sign = angle < 0 ? -1 : 1, theta = Math.abs(angle);
-    const tangent = filletRadius * Math.tan(theta / 2);
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    // Fillet centre on the inside of the bend, level with the thigh-side tangent point.
-    const centreX = sign * filletRadius, centreY = -kneeDepth + tangent;
-    for (let i = 0; i < rest.length; i += 3) {
-      const x = rest[i], y = rest[i + 1];
-      const u = -y - kneeDepth;
-      if (u <= -tangent || theta < 1e-9) {
-        out[i] = x; out[i + 1] = y;
-      } else if (u >= tangent) {
-        // Rigid turn about the knee pivot.
-        const dy = y + kneeDepth;
-        out[i] = x * cos - dy * sin;
-        out[i + 1] = -kneeDepth + x * sin + dy * cos;
-      } else {
-        const phi = angle * (u + tangent) / (2 * tangent);
-        const c = Math.cos(phi), s = Math.sin(phi);
-        // Centreline point: the tangent point turned about the fillet centre.
-        const ax = -centreX, ay = 0;
-        const px = centreX + ax * c - ay * s, py = centreY + ax * s + ay * c;
-        out[i] = px + x * c;
-        out[i + 1] = py + x * s;
-      }
-      out[i + 2] = rest[i + 2];
-    }
+    currentPastern = pastern;
+    if (lower) bend(rest, lower, pastern, pasternDepth, pasternRadius);
+    bend(lower ?? rest, geometry.attributes.position.array, angle, kneeDepth, filletRadius);
     geometry.attributes.position.needsUpdate = true;
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();
@@ -113,4 +94,33 @@ export function bendingLimbGeometry(name, { kneeDepth, filletRadius, transform }
   };
   geometry.userData.setBend(0);
   return geometry;
+}
+
+function bend(source, out, angle, depth, filletRadius) {
+  const sign = angle < 0 ? -1 : 1, theta = Math.abs(angle);
+  const tangent = filletRadius * Math.tan(theta / 2);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  // Fillet centre on the inside of the bend, level with the upper tangent point.
+  const centreX = sign * filletRadius, centreY = -depth + tangent;
+  for (let i = 0; i < source.length; i += 3) {
+    const x = source[i], y = source[i + 1];
+    const u = -y - depth;
+    if (u <= -tangent || theta < 1e-9) {
+      out[i] = x; out[i + 1] = y;
+    } else if (u >= tangent) {
+      // Rigid turn about this pivot.
+      const dy = y + depth;
+      out[i] = x * cos - dy * sin;
+      out[i + 1] = -depth + x * sin + dy * cos;
+    } else {
+      const phi = angle * (u + tangent) / (2 * tangent);
+      const c = Math.cos(phi), s = Math.sin(phi);
+      // Centreline point: the tangent point turned about the fillet centre.
+      const ax = -centreX, ay = 0;
+      const px = centreX + ax * c - ay * s, py = centreY + ax * s + ay * c;
+      out[i] = px + x * c;
+      out[i + 1] = py + x * s;
+    }
+    out[i + 2] = source[i + 2];
+  }
 }

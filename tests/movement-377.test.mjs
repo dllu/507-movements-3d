@@ -477,7 +477,7 @@ test('movement 377 plank lies in the wheel-face plane, the rail passes through i
 });
 
 // Pass 101 (user review): an upright climb, not a seated one. The torso is
-// upright (no lean), the planted thighs average under 50 degrees from
+// upright over a moving pelvis, the planted thighs average under 50 degrees from
 // vertical, the hips stand over the stance foot as it leaves the board with
 // the knee nearly straight, the soles stay on near-level treads, and both
 // hands hold the rail in front at shoulder height.
@@ -494,7 +494,7 @@ test('movement 377 man climbs upright with his hips over the leaving foot and ho
       const sole = THREE.MathUtils.euclideanModulo(leg.soleAngle + Math.PI, FULL_TURN) - Math.PI;
       tilt = Math.max(tilt, Math.abs(sole));
       if (leg.progress > gait.stanceFraction - 0.01) {
-        liftOver = Math.max(liftOver, Math.abs(leg.ankleX - gait.hipX));
+        liftOver = Math.max(liftOver, Math.abs(leg.ankleX - leg.hipX));
         liftKnee = Math.max(liftKnee, leg.lowerAngle);
       }
     }
@@ -512,5 +512,89 @@ test('movement 377 man climbs upright with his hips over the leaving foot and ho
     const elbow = arm.geometry.userData.reposed.elbow;
     assert.ok(elbow.y < shoulder.y && elbow.y < hand.y, 'elbows down');
   }
+  disposeModel(model.root);
+});
+
+test('movement 377 transfers weight to each planted side, with flat soles in fixed lanes and a low swing', () => {
+  const model = createMovementModel(catalog.movements[376]);
+  const { blocks, geometry } = model.root.userData;
+  const stride = geometry.wheelPeriod / geometry.gaitCyclesPerWheelTurn;
+  const gait = geometry.gaitGeometry;
+  const offset = (gait.touchdownAngle - geometry.wheelStartAngle - geometry.treadPitch)
+    / (2 * geometry.treadPitch);
+  const landing = model.root.userData.stateAtTime(-offset * stride).legStates[0].ankleY;
+  let low = Infinity, high = -Infinity, peakSwing = 0;
+  for (let i = 0; i <= 200; ++i) {
+    model.update((i / 200 - offset) * stride);
+    model.root.updateMatrixWorld(true);
+    const hips = blocks.legRoots.map((root) => root.getWorldPosition(new THREE.Vector3()));
+    const centre = hips[0].clone().lerp(hips[1], 0.5);
+    low = Math.min(low, centre.y);
+    high = Math.max(high, centre.y);
+    for (const leg of model.root.userData.currentState.legStates) {
+      const foot = blocks.feet[leg.index];
+      const ankle = foot.localToWorld(new THREE.Vector3(0.035, 0.05, 0)).sub(geometry.wheelCenter);
+      const side = leg.index ? -1 : 1;
+      vectorNear(ankle, new THREE.Vector3(leg.ankleX, leg.ankleY, side * gait.hipHalfSpacing),
+        1e-12, 'shoe follows actual ankle without drifting sideways');
+      const across = Z_AXIS.clone().transformDirection(foot.matrixWorld);
+      vectorNear(across, Z_AXIS, 1e-12, 'shoe remains square to the board during lateral sway');
+      if (leg.progress > 0.15 && leg.progress < 0.35) {
+        assert.ok(side * centre.z > 0.04, 'pelvis over the supporting side at mid-stance');
+      }
+      if (!leg.planted) peakSwing = Math.max(peakSwing, ankle.y - landing);
+      assert.ok(leg.lowerAngle < THREE.MathUtils.degToRad(121), 'no folded-up knee at the crest');
+      assert.ok(leg.lowerAngle > THREE.MathUtils.degToRad(10), 'knee never locks');
+    }
+  }
+  assert.ok(high - low > 0.08 && high - low < 0.15, 'small rise and fall over the planted foot');
+  assert.ok(peakSwing > 0.05 && peakSwing < 0.24, 'swing clears the landing without a high kick');
+  disposeModel(model.root);
+});
+
+test('movement 377 moving sleeves and head follow the climb while both hands stay on the rail', () => {
+  const model = createMovementModel(catalog.movements[376]);
+  const { blocks, geometry } = model.root.userData;
+  const stride = geometry.wheelPeriod / geometry.gaitCyclesPerWheelTurn;
+  model.update(0);
+  model.root.updateMatrixWorld(true);
+  const arms = blocks.arms.map((arm) => {
+    const { shoulder, elbow, wrist } = arm.geometry.userData.reposed;
+    const fist = arm.children.find((part) => part.userData.role === 'person-hand-gripping-rail');
+    return { arm, fist, grip: fist.matrixWorld.clone(), wristStart: wrist.clone(),
+      upper: shoulder.distanceTo(elbow), lower: elbow.distanceTo(wrist), elbowStart: elbow.clone() };
+  });
+  const headPoint = () => blocks.head.localToWorld(new THREE.Vector3(0, 0.95, 0));
+  const headStart = headPoint();
+  const hole = blocks.diagonalGuard.userData.plane.holeCenter;
+  const point = new THREE.Vector3();
+  let headTravel = 0, elbowTravel = 0, railGap = Infinity;
+  for (let i = 0; i <= 100; ++i) {
+    model.update(stride * i / 100);
+    model.root.updateMatrixWorld(true);
+    headTravel = Math.max(headTravel, headStart.distanceTo(headPoint()));
+    for (const { arm, fist, grip, wristStart, upper, lower, elbowStart } of arms) {
+      const { shoulder, elbow, wrist } = arm.geometry.userData.reposed;
+      near(shoulder.distanceTo(elbow), upper, 1e-12, 'upper arm length');
+      near(elbow.distanceTo(wrist), lower, 1e-12, 'forearm length');
+      vectorNear(wrist, wristStart, 1e-12, 'wrist stationary');
+      assert.ok(fist.matrixWorld.equals(grip), 'hand position and orientation locked to rail');
+      assert.ok(elbow.y < shoulder.y && elbow.y < wrist.y, 'elbow stays down');
+      elbowTravel = Math.max(elbowTravel, elbow.distanceTo(elbowStart));
+      if (i === 100) vectorNear(elbow, elbowStart, 1e-12, 'elbow closes after a stride');
+    }
+    // The rail is a cylinder centred on the plank bore. Check actual sleeve,
+    // fingertip and coat vertices against its full circumscribed envelope.
+    for (const mesh of [blocks.torso, ...blocks.arms, ...arms.map(({ fist }) => fist)]) {
+      const positions = mesh.geometry.attributes.position;
+      for (let j = 0; j < positions.count; ++j) {
+        point.fromBufferAttribute(positions, j).applyMatrix4(mesh.matrixWorld);
+        railGap = Math.min(railGap, Math.hypot(point.x - hole.x, point.y - hole.y) - 0.055);
+      }
+    }
+  }
+  assert.ok(headTravel > 0.07 && elbowTravel > 0.05, 'upper body participates in the climb');
+  vectorNear(headPoint(), headStart, 1e-12, 'head closes after a stride');
+  assert.ok(railGap > 0 && railGap < 0.005, 'close grip without rail penetration');
   disposeModel(model.root);
 });

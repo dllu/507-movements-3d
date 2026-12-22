@@ -12,8 +12,7 @@ import {
   markShadows,
   matte,
 } from './primitives.js';
-import { bendingLimbGeometry, figureGeometry } from './figure-meshes.js';
-import { makeGripFist } from './hauling-hand.js';
+import { makeTreadmillWalker } from './treadmill-walker.js';
 
 const FULL_TURN = Math.PI * 2;
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
@@ -27,30 +26,13 @@ function cylinderAlongZ(radius, length, material, segments = 32) {
   return cylinder;
 }
 
-function tubeBetween(start, end, radius, material) {
-  return new THREE.Mesh(
-    new THREE.TubeGeometry(
-      new THREE.LineCurve3(start, end),
-      1,
-      radius,
-      10,
-      false,
-    ),
-    material,
-  );
-}
-
 // Brown's walker is a tall, broad man climbing the drum's steps with an
 // upright back, one leg straight and the other knee raised onto the next
-// step, his hands on the rail in front of him. FIGURE_SCALE sizes his jacket,
-// head and arms; the legs have their own lengths and full trouser radii.
+// step, his hands on the rail in front of him.
 const FIGURE_SCALE = 1.2;
 const UPPER_LEG_LENGTH = 0.74;
 const LOWER_LEG_LENGTH = 0.70;
-const THIGH_RADIUS = 0.09;
-// The knee fillet is wider than the trouser leg's inner half-width (0.08) at
-// the knee, so the bent leg never folds through itself.
-const KNEE_FILLET_RADIUS = 0.11;
+const HIP_HALF_SPACING = 0.157;
 // Pass 101: an upright stair climb. Near axle height the drum's side is a
 // vertical ladder of shelves 0.67 apart (about half his leg), so any raised
 // knee meets the shelf above and the hips had to hang 0.95 out from the
@@ -68,69 +50,12 @@ const BOARD_TILT = THREE.MathUtils.degToRad(-35);
 const TOUCHDOWN_DEGREES = 48.37;
 const STANCE_FRACTION = 0.52;
 const FOOT_RADIAL = 0.07;
-const SWING_OUT = 0.8;
-const SWING_UP = 2.0;
-const SWING_EASE = 8;
-const LEAN_ANGLE = THREE.MathUtils.degToRad(0);
-const ANKLE_EASE_START = THREE.MathUtils.degToRad(60);
-const ANKLE_EASE_SPAN = THREE.MathUtils.degToRad(3);
 // Pass 101: the rail in the person frame (origin 0.27 * FIGURE_SCALE above
 // the hips): at shoulder height, 0.45 in front of the chest's centre.
 const RAIL_HEIGHT_IN_PERSON = 0.55;
 const RAIL_REACH_IN_PERSON = -0.45;
-const FIST_TURN = THREE.MathUtils.degToRad(45);
 // The plank's distance in front of the bearing standard.
 const PLANK_STANDOFF = 0.25;
-// The Blender sleeve (scripts/blender/figures.py) is modelled reaching
-// overhead: shoulder S0, elbow E and wrist W. It is re-posed here as two
-// rigid bones blended across the elbow, to a new elbow and wrist that keep
-// both bone lengths: the wrist sits where the turned fist's wrist is, and the
-// elbow is the outboard, lowest point that reaches both.
-const ARM_REST = { shoulder: [0.0, 0.57, 0.26], elbow: [0.02, 0.73, 0.6], wrist: [-0.19, 1.02, 0.51] };
-function reposedArmGeometry(name, side, hand) {
-  const v = (a) => new THREE.Vector3(a[0], a[1], side * a[2]);
-  const s0 = v(ARM_REST.shoulder), e0 = v(ARM_REST.elbow), w0 = v(ARM_REST.wrist);
-  const upper = e0.distanceTo(s0), fore = w0.distanceTo(e0);
-  // Wrist of the fist (hand-fist wrist, scale 0.75), turned with it.
-  const fistWrist = new THREE.Vector3(0.0186 * 0.75, -0.124 * 0.75, side * 0.1674 * 0.75)
-    .applyAxisAngle(Z_AXIS, FIST_TURN);
-  const w1 = hand.clone().add(fistWrist);
-  // Elbow: on the circle of points at `upper` from the shoulder and `fore`
-  // from the wrist, the one farthest outboard and down.
-  const axis = w1.clone().sub(s0), d = axis.length();
-  axis.normalize();
-  const along = (upper * upper - fore * fore + d * d) / (2 * d);
-  const radius = Math.sqrt(Math.max(0, upper * upper - along * along));
-  const centre = s0.clone().addScaledVector(axis, along);
-  const prefer = new THREE.Vector3(0.2, -1, side * 1.4);
-  const out = prefer.clone().addScaledVector(axis, -prefer.dot(axis)).normalize();
-  const e1 = centre.clone().addScaledVector(out, radius);
-  const turnUpper = new THREE.Quaternion().setFromUnitVectors(
-    e0.clone().sub(s0).normalize(), e1.clone().sub(s0).normalize());
-  const turnFore = new THREE.Quaternion().setFromUnitVectors(
-    w0.clone().sub(e0).normalize(), w1.clone().sub(e1).normalize());
-  const upperDirection = e0.clone().sub(s0).normalize();
-  const foreDirection = w0.clone().sub(e0).normalize();
-  const bisector = upperDirection.clone().add(foreDirection).normalize();
-  const geometry = figureGeometry(name, (position) => {
-    const p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
-    for (let i = 0; i < position.length; i += 3) {
-      p.set(position[i], position[i + 1], position[i + 2]);
-      // Signed distance past the elbow along the bisector of the two bones
-      // sets the blend, over 0.08 either side of the joint.
-      const past = p.clone().sub(e0).dot(bisector);
-      const t = THREE.MathUtils.smoothstep(past, -0.08, 0.08);
-      a.copy(p).sub(s0).applyQuaternion(turnUpper).add(s0);
-      b.copy(p).sub(e0).applyQuaternion(turnFore).add(e1);
-      p.lerpVectors(a, b, t);
-      position[i] = p.x; position[i + 1] = p.y; position[i + 2] = p.z;
-    }
-  });
-  geometry.userData.reposed = { shoulder: s0, elbow: e1, wrist: w1 };
-  return geometry;
-}
-// Hips stand just outboard of the jacket's lower half-width.
-const HIP_HALF_SPACING = 0.182 * FIGURE_SCALE + THIGH_RADIUS + 0.01;
 
 function externalPersonTreadmill(movement) {
   const root = new THREE.Group();
@@ -146,7 +71,8 @@ function externalPersonTreadmill(movement) {
   // The boards' phase at the plate pose is chosen so that, as Brown draws
   // him, one leg is straight at the end of its stance while the other knee
   // is raised with its foot just set on a higher board.
-  const wheelStartAngle = THREE.MathUtils.degToRad(-3.47);
+  // Start one board later so the high knee is on the visible side.
+  const wheelStartAngle = THREE.MathUtils.degToRad(-3.47) - treadPitch;
   const gaitCyclesPerWheelTurn = treadCount / 2;
   const gaitAngularSpeed = Math.abs(wheelAngularSpeed)
     * gaitCyclesPerWheelTurn;
@@ -180,8 +106,7 @@ function externalPersonTreadmill(movement) {
     upperLength: upperLegLength, lowerLength: lowerLegLength,
     touchdownAngle: THREE.MathUtils.degToRad(TOUCHDOWN_DEGREES),
     stanceFraction: STANCE_FRACTION, footRadial: FOOT_RADIAL,
-    swingOut: SWING_OUT, swingUp: SWING_UP, boardTilt: BOARD_TILT,
-    swingEase: SWING_EASE };
+    hipHalfSpacing: HIP_HALF_SPACING, boardTilt: BOARD_TILT };
 
   const stateAtTime = (time) => {
     const wheelTravel = wheelAngularSpeed * time;
@@ -247,10 +172,6 @@ function externalPersonTreadmill(movement) {
   const treadMaterial = matte(PALETTE.brass, {
     metalness: 0.10,
     roughness: 0.67,
-  });
-  const personMaterial = matte(PALETTE.driver, {
-    metalness: 0.02,
-    roughness: 0.76,
   });
   const whiteMaterial = matte(PALETTE.white, { roughness: 0.43 });
 
@@ -388,206 +309,13 @@ function externalPersonTreadmill(movement) {
   person.userData.role =
     'world-stationary-person-stepping-up-descending-peripheral-boards';
   root.add(person);
-  // Brown's walker, seen from behind: a loose jacket with broad, rounded
-  // shoulders narrowing to the waist and flaring slightly at a hem just
-  // above the hips (so the raised thigh passes under it), a short neck, a
-  // round head in a close cap, bent arms reaching up to the rail, trousers
-  // and shoes. The jacket is a lathe of that back-view outline, flattened
-  // front to back (x).
-  // Below the shoulders the jacket stays inside the thighs' inner faces
-  // (|z| < 0.148), because the stepping thigh swings up beside it.
-  const jacketProfile = [
-    [0, -0.20], [0.16, -0.20], [0.178, -0.15], [0.172, -0.04],
-    [0.165, 0.10], [0.178, 0.26], [0.182, 0.40], [0.255, 0.46],
-    [0.265, 0.50], [0.235, 0.545], [0.16, 0.575], [0.08, 0.60], [0, 0.605],
-  ].map(([radius, y]) => new THREE.Vector2(radius * FIGURE_SCALE, y * FIGURE_SCALE));
-  const torso = new THREE.Mesh(
-    new THREE.LatheGeometry(jacketProfile, 36),
-    personMaterial,
-  );
-  torso.scale.x = 0.78;
-  torso.userData.role = 'person-jacket-torso-seen-from-behind';
-  person.add(torso);
-  const skinMaterial = matte(0xe8b48f, { metalness: 0.0, roughness: 0.8 });
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.15 * FIGURE_SCALE, 28, 18),
-    skinMaterial,
-  );
-  head.scale.set(0.92, 1.12, 0.88);
-  head.position.y = 0.80 * FIGURE_SCALE;
-  head.userData.role = 'person-head';
-  person.add(head);
-  const neck = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.065 * FIGURE_SCALE, 0.075 * FIGURE_SCALE, 0.14 * FIGURE_SCALE, 18),
-    skinMaterial,
-  );
-  neck.position.y = -0.14 * FIGURE_SCALE;
-  neck.userData.role = 'person-neck';
-  head.add(neck);
-  // Brown's close round cap with a band, set on the back of the head.
-  const cap = new THREE.Mesh(
-    new THREE.LatheGeometry(
-      [new THREE.Vector2(0, 0), ...Array.from({ length: 12 }, (_, index) => {
-        const angle = Math.PI / 2 * index / 11;
-        return new THREE.Vector2(
-          0.158 * FIGURE_SCALE * Math.cos(angle),
-          0.158 * FIGURE_SCALE * Math.sin(angle),
-        );
-      })],
-      28,
-    ),
-    darkMaterial,
-  );
-  cap.scale.set(0.95, 1.05, 0.92);
-  cap.position.y = 0.82 * FIGURE_SCALE;
-  cap.userData.role = 'source-visible-person-cap';
-  const capBand = new THREE.Mesh(
-    new THREE.TorusGeometry(0.15 * FIGURE_SCALE, 0.018 * FIGURE_SCALE, 8, 36),
-    darkMaterial,
-  );
-  capBand.rotation.x = Math.PI / 2;
-  capBand.position.y = 0.017 * FIGURE_SCALE;
-  capBand.userData.role = 'person-cap-band';
-  cap.add(capBand);
-  person.add(cap);
-  // Brown's walker stands upright (LEAN_ANGLE is zero). The jacket, head,
-  // cap and arms could be turned together about the hip line; the legs
-  // hang from the unmoved hip pivots.
-  const leanPivot = new THREE.Vector2(0, -0.27 * FIGURE_SCALE);
-  const leanPoint = (x, y, angle = LEAN_ANGLE) => {
-    const dx = x - leanPivot.x;
-    const dy = y - leanPivot.y;
-    return new THREE.Vector2(
-      leanPivot.x + dx * Math.cos(angle) - dy * Math.sin(angle),
-      leanPivot.y + dx * Math.sin(angle) + dy * Math.cos(angle),
-    );
-  };
-  const applyLean = (object) => {
-    const point = leanPoint(object.position.x, object.position.y);
-    object.position.x = point.x;
-    object.position.y = point.y;
-    object.rotation.z += LEAN_ANGLE;
-  };
-  for (const part of [torso, head, cap]) applyLean(part);
-  // The jacket, head and cap are Blender models (scripts/blender/figures.py)
-  // in the person frame; they replace the lathe jacket, sphere head and
-  // cap, whose neck and band are part of the new meshes.
-  for (const [part, name] of [[torso, 'man-jacket'], [head, 'man-head'], [cap, 'man-cap']]) {
-    part.geometry.dispose();
-    part.geometry = figureGeometry(name);
-    part.position.set(0, 0, 0);
-    part.scale.set(1, 1, 1);
-    part.rotation.set(0, 0, LEAN_ANGLE);
-  }
-  neck.visible = false;
-  capBand.visible = false;
-  const arms = [];
-  // Pass 101: he holds the rail in front of him at shoulder height, elbows
-  // out and down, as Brown draws his arms, not overhead.
+  const railRadius = 0.055;
   const handRailY = personCenterOfMass.y + RAIL_HEIGHT_IN_PERSON;
   const handRailX = personCenterOfMass.x + RAIL_REACH_IN_PERSON;
-  // The fist is turned about the rail so its wrist faces the elbow.
-  const fistTurn = new THREE.Quaternion().setFromAxisAngle(Z_AXIS, FIST_TURN);
-  for (const side of [-1, 1]) {
-    const hand = new THREE.Vector3(
-      handRailX - personCenterOfMass.x,
-      handRailY - personCenterOfMass.y,
-      side * 0.33 * FIGURE_SCALE,
-    );
-    const arm = new THREE.Mesh(
-      reposedArmGeometry(side > 0 ? 'man-arm-left' : 'man-arm-right', side, hand),
-      personMaterial,
-    );
-    // A closed fist round the rail, thumb inboard and the back of the hand
-    // outboard (the far hand is its mirror image).
-    const fist = makeGripFist(0.059, 0.75, skinMaterial);
-    fist.position.copy(hand);
-    fist.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0)))
-      .premultiply(fistTurn);
-    if (side > 0) fist.scale.x *= -1;
-    fist.userData.role = 'person-hand-gripping-rail';
-    arm.add(fist);
-    applyLean(arm);
-    arm.userData.side = side;
-    arm.userData.hand = hand.clone();
-    arm.userData.role = 'person-arm-holding-fixed-safety-rail';
-    arms.push(arm);
-    person.add(arm);
-  }
-  // Brown's striped trousers read darker than the jacket.
-  const trouserMaterial = matte(0x4d5d6c, { metalness: 0.02, roughness: 0.8 });
-  // A trouser seat joins the two hips under the jacket's hem. It lies on
-  // the hip axis and its rounded ends run into the tops of the trouser legs
-  // (pass 82), which turn about that axis, so the legs stay joined to it.
-  const seatHalfWidth = HIP_HALF_SPACING - 0.02;
-  const seatRadius = 0.105;
-  const seat = new THREE.Mesh(
-    new THREE.CapsuleGeometry(seatRadius, 2 * (seatHalfWidth - seatRadius), 8, 18)
-      .rotateX(Math.PI / 2),
-    trouserMaterial,
-  );
-  seat.scale.x = 0.95;
-  seat.position.set(0, -0.27 * FIGURE_SCALE, 0);
-  seat.userData.role = 'person-trouser-seat-joining-hips';
-  person.add(seat);
-  const legRoots = [];
-  const kneePivots = [];
-  const legs = [];
-  const feet = [];
-  for (let index = 0; index < 2; index += 1) {
-    const legRoot = new THREE.Group();
-    // Stylized joints are layered side by side so the folding swing leg
-    // never passes through itself or the torso: the thighs hang beside the
-    // torso's 0.149 half-depth, and each shin and foot ride just outboard
-    // of their thigh like the plates of a jointed lay figure.
-    const legSide = index === 0 ? 1 : -1;
-    legRoot.position.set(
-      0,
-      -0.27 * FIGURE_SCALE,
-      legSide * HIP_HALF_SPACING,
-    );
-    legRoot.userData.index = index;
-    legRoot.userData.role = 'person-hip-pivot';
-    person.add(legRoot);
-    legRoots.push(legRoot);
-    // Pass 82: one continuous trouser leg (Blender, scripts/blender/figures.py)
-    // from the hip through a modelled knee to the ankle, hung from the hip
-    // pivot and bent at the knee pivot round a fillet each frame, so thigh,
-    // knee and shin never part. Its cuff runs down into the shoe's top.
-    const leg = new THREE.Mesh(
-      bendingLimbGeometry('man-leg', { kneeDepth: upperLegLength, filletRadius: KNEE_FILLET_RADIUS }),
-      trouserMaterial,
-    );
-    leg.userData.role = 'person-trouser-leg-hip-knee-and-shin';
-    legRoot.add(leg);
-    legs.push(leg);
-    const knee = new THREE.Group();
-    knee.position.y = -upperLegLength;
-    knee.userData.index = index;
-    knee.userData.role = 'person-knee-pivot';
-    legRoot.add(knee);
-    kneePivots.push(knee);
-    const foot = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.07, 0.11).translate(0, -0.015, 0),
-      darkMaterial,
-    );
-    foot.position.set(-0.035, -lowerLegLength - 0.05, 0);
-    foot.userData.role = 'person-foot-above-peripheral-step';
-    knee.add(foot);
-    foot.geometry.dispose();
-    // The shoe keeps the old sole: flat at y = -0.05 with the 0.28 x 0.11
-    // footprint that rests on the boards; its upper (pass 83) rises round
-    // the ankle under the trouser cuff.
-    foot.geometry = figureGeometry('man-shoe', (position) => {
-      for (let i = 0; i < position.length; i += 3) {
-        position[i] = THREE.MathUtils.clamp(position[i], -0.14, 0.14);
-        position[i + 1] = THREE.MathUtils.clamp(position[i + 1], -0.05, 0.1);
-        position[i + 2] = THREE.MathUtils.clamp(position[i + 2], -0.055, 0.055);
-      }
-    });
-    feet.push(foot);
-  }
+  const walker = makeTreadmillWalker(person, gaitGeometry, {
+    x: RAIL_REACH_IN_PERSON, y: RAIL_HEIGHT_IN_PERSON,
+    halfSpan: 0.33 * FIGURE_SCALE, radius: railRadius,
+  }, 0.27 * FIGURE_SCALE);
 
   const fixedFrame = new THREE.Group();
   fixedFrame.userData.fixed = true;
@@ -645,28 +373,6 @@ function externalPersonTreadmill(movement) {
   pedestalPlank.position.set(wheelCenter.x, -2.02, pedestalZ);
   pedestalPlank.userData.role = 'source-visible-plank-under-bearing-standard';
   fixedFrame.add(pedestalPlank);
-  // Pass 101: the rail ends 0.3 beyond the man's far hand; it is carried by
-  // the plank alone, as the presentation shows no posts.
-  const handRailStart = new THREE.Vector3(
-    handRailX,
-    handRailY,
-    -0.33 * FIGURE_SCALE - 0.30,
-  );
-  // The rail runs away from the viewer beyond the man's near hand, as
-  // Brown draws it running off the plate to the right.
-  const handRailEnd = new THREE.Vector3(
-    handRailX,
-    handRailY,
-    drumWidth / 2,
-  );
-  const handRail = tubeBetween(
-    handRailStart,
-    handRailEnd,
-    0.055,
-    darkMaterial,
-  );
-  handRail.userData.role = 'fixed-hand-rail-above-person-station';
-  fixedFrame.add(handRail);
   // Pass 90: Brown's diagonal plank stands in the plane of the wheel's face,
   // in front of the spur wheel and its bearing standard. It leans at about
   // 24 degrees from the upright, rising up and to the left from its foot on
@@ -679,7 +385,6 @@ function externalPersonTreadmill(movement) {
   const plankWidth = 0.26;
   const plankLean = THREE.MathUtils.degToRad(36);
   const plankFootY = -2.08;
-  const railRadius = 0.055;
   const plankDown = new THREE.Vector2(Math.sin(plankLean), -Math.cos(plankLean));
   const plankAcross = new THREE.Vector2(Math.cos(plankLean), Math.sin(plankLean));
   const holeCenter = new THREE.Vector2(handRailX, handRailY);
@@ -723,54 +428,24 @@ function externalPersonTreadmill(movement) {
     foot: plankFoot.clone(),
   };
   fixedFrame.add(diagonalGuard);
+  // The plank carries the rail on its own. The far end extends 0.30
+  // beyond the hand and the near end stands 0.03 proud of the plank.
   const railPosts = [];
-  for (const z of []) {
-    const post = new THREE.Mesh(
-      new THREE.BoxGeometry(0.14, 2.12, 0.14),
-      frameMaterial,
-    );
-    post.position.set(
-      handRailX,
-      handRailY - 1.03,
-      z,
-    );
-    post.userData.role = 'fixed-hand-rail-support';
-    railPosts.push(post);
-    fixedFrame.add(post);
-  }
-  // The rail runs from beyond the drum's far end ring, over the man's hands
-  // and through the plank's hole, standing 0.03 proud of its front face.
   const railNearZ = plankZ + plankThickness / 2 + 0.03;
-  const railFarZ = handRailStart.z;
-  handRail.geometry.dispose();
-  handRail.geometry = new THREE.CylinderGeometry(railRadius, railRadius, railNearZ - railFarZ, 32)
-    .rotateX(Math.PI / 2)
-    .translate(handRailX, handRailY, (railNearZ + railFarZ) / 2);
+  const railFarZ = -0.33 * FIGURE_SCALE - 0.30;
+  const handRail = new THREE.Mesh(
+    new THREE.CylinderGeometry(railRadius, railRadius, railNearZ - railFarZ, 32)
+      .rotateX(Math.PI / 2)
+      .translate(handRailX, handRailY, (railNearZ + railFarZ) / 2),
+    darkMaterial,
+  );
+  handRail.userData.role = 'fixed-hand-rail-above-person-station';
+  fixedFrame.add(handRail);
 
   const update = (time) => {
     const state = stateAtTime(time);
     wheelRotor.rotation.z = state.wheelAngle;
-    for (let index = 0; index < legRoots.length; index += 1) {
-      const leg = state.legStates[index];
-      legRoots[index].rotation.z = leg.upperAngle;
-      kneePivots[index].rotation.z = leg.lowerAngle;
-      legs[index].geometry.userData.setBend(leg.lowerAngle);
-      // A planted sole lies on its board (the ankle turns at most 59 degrees
-      // then). In the air the sole's prescribed angle would turn the ankle
-      // to 79 degrees; it is eased smoothly toward 63, as a real ankle
-      // stops, so the shoe stays clear of the trouser cuff.
-      const rawAnkle = Math.atan2(
-        Math.sin(leg.soleAngle - leg.upperAngle - leg.lowerAngle),
-        Math.cos(leg.soleAngle - leg.upperAngle - leg.lowerAngle),
-      );
-      const ankleRotation = rawAnkle <= ANKLE_EASE_START
-        ? rawAnkle
-        : ANKLE_EASE_START + ANKLE_EASE_SPAN
-          * Math.tanh((rawAnkle - ANKLE_EASE_START) / ANKLE_EASE_SPAN);
-      feet[index].rotation.z = ankleRotation;
-      feet[index].position.set(-0.035, -0.05, 0).applyAxisAngle(Z_AXIS, ankleRotation);
-      feet[index].position.y -= lowerLegLength;
-    }
+    walker.pose(state.legStates);
     root.userData.currentState = state;
     root.userData.weightDrive = {
       outputPower: state.outputPower,
@@ -781,29 +456,22 @@ function externalPersonTreadmill(movement) {
   root.userData = {
     archetype: movement.archetype,
     blocks: {
-      arms,
+      ...walker.parts,
       axle,
       base,
       bearing,
-      cap,
       diagonalGuard,
       endGear,
       endRings,
       endSpokes,
-      feet,
       fixedFrame,
       handRail,
-      head,
-      kneePivots,
-      legRoots,
       outerLugs,
       pedestalPlank,
       person,
       railPosts,
       rearPedestal,
-      torso,
       treadBoards,
-      legs,
       wheelIndex,
       wheelRotor,
     },
@@ -818,7 +486,7 @@ function externalPersonTreadmill(movement) {
     dynamics: {
       idealizations: [
         'rigid broad drum, output axle, end rings, and fourteen peripheral boards',
-        'person torso held at one mean world station; feet alternate planted board tracking with a prescribed outside swing, using two-link inverse kinematics',
+        'mean person station fixed, hips shifting over each planted board, with prescribed swing and two-link inverse kinematics for legs and rail-holding arms',
         'mean relative climb exactly cancels descending tread velocity',
         'constant person mass and gravitational field',
         'steady resisting load balances person-weight torque so wheel speed is uniform',

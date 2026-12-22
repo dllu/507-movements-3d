@@ -5,7 +5,8 @@ import {
   markShadows,
   matte,
 } from './primitives.js';
-import { bendingLimbGeometry, figureGeometry } from './figure-meshes.js';
+import { makeHorse } from './horse-figure.js';
+import { horseOffsets, horseTreadCount, horseWalk } from './horse-walk.js';
 
 const FULL_TURN = Math.PI * 2;
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
@@ -19,19 +20,6 @@ function cylinderAlongZ(radius, length, material, segments = 32) {
   return cylinder;
 }
 
-function tubeBetween(start, end, radius, material) {
-  return new THREE.Mesh(
-    new THREE.TubeGeometry(
-      new THREE.LineCurve3(start, end),
-      1,
-      radius,
-      10,
-      false,
-    ),
-    material,
-  );
-}
-
 function animalInteriorTreadwheel(movement) {
   const root = new THREE.Group();
 
@@ -40,10 +28,10 @@ function animalInteriorTreadwheel(movement) {
   const wheelWidth = 1.16;
   const wheelPeriod = 4;
   const wheelAngularSpeed = FULL_TURN / wheelPeriod;
-  // The plate's lattice stands about 17 degrees clockwise of square.
-  const wheelStartAngle = THREE.MathUtils.degToRad(-17);
+  // The plate's lattice stands about 24.5 degrees counterclockwise of square.
+  const wheelStartAngle = THREE.MathUtils.degToRad(24.5);
   const latticeOffset = 0.40;
-  const treadCount = 16;
+  const treadCount = horseTreadCount;
   const treadPitch = FULL_TURN / treadCount;
   const gaitCyclesPerWheelTurn = treadCount / 2;
   const gaitAngularSpeed = gaitCyclesPerWheelTurn * wheelAngularSpeed;
@@ -61,15 +49,8 @@ function animalInteriorTreadwheel(movement) {
   const animalWeightTorque = animalCenterOfMass.clone()
     .cross(animalWeight).z;
   const outputPower = animalWeightTorque * wheelAngularSpeed;
-  const legPhaseOffsets = [0, Math.PI, Math.PI, 0];
-  // Brown's horse climbs the rising side: its body is tilted nose-up, the
-  // forelegs reach forward onto the rising treads and the hind legs push
-  // down onto the lowest ones. Base angles are in the tilted body frame.
-  const upperLegBaseAngles = [-1.15, -0.06, -0.98, 0.04];
-  const upperLegAmplitude = 0.29;
-  const lowerLegBaseAngle = 0.20;
-  const lowerLegAmplitude = 0.34;
-  const tailAmplitude = 0.20;
+  const boardThickness = 0.085;
+  const faceRadius = innerTreadRadius - boardThickness / 2;
 
   const stateAtTime = (time) => {
     const wheelTravel = wheelAngularSpeed * time;
@@ -95,21 +76,6 @@ function animalInteriorTreadwheel(movement) {
     );
     const relativeClimbVelocity = surfaceVelocityAtAnimal.clone().negate();
     const gaitPhase = gaitAngularSpeed * time;
-    const legStates = legPhaseOffsets.map((offset, index) => {
-      const phase = gaitPhase + offset;
-      return {
-        index,
-        lowerAngle: lowerLegBaseAngle
-          + lowerLegAmplitude * Math.sin(phase + Math.PI / 2),
-        lowerAngularSpeed: lowerLegAmplitude * gaitAngularSpeed
-          * Math.cos(phase + Math.PI / 2),
-        phase,
-        upperAngle: upperLegBaseAngles[index]
-          + upperLegAmplitude * Math.sin(phase),
-        upperAngularSpeed: upperLegAmplitude * gaitAngularSpeed
-          * Math.cos(phase),
-      };
-    });
     return {
       animalCenterOfMass: animalCenterOfMass.clone(),
       animalRelativeClimbSpeed,
@@ -117,13 +83,12 @@ function animalInteriorTreadwheel(movement) {
       animalWeightTorque,
       gaitAngularSpeed,
       gaitPhase,
-      legStates,
+      ...horseWalk(gaitPhase, gaitAngularSpeed, wheelStartAngle, treadPitch, faceRadius),
       netAnimalWorldVelocity: surfaceVelocityAtAnimal.clone()
         .add(relativeClimbVelocity),
       outputPower,
       relativeClimbVelocity,
       surfaceVelocityAtAnimal,
-      tailAngle: tailAmplitude * Math.sin(gaitPhase / 2),
       treadPassingFrequency: treadCount / wheelPeriod,
       treads: treadStates,
       wheelAngle,
@@ -147,14 +112,6 @@ function animalInteriorTreadwheel(movement) {
   const treadMaterial = matte(PALETTE.brass, {
     metalness: 0.10,
     roughness: 0.67,
-  });
-  const animalMaterial = matte(PALETTE.driver, {
-    metalness: 0.02,
-    roughness: 0.78,
-  });
-  const animalDarkMaterial = matte(0x5b3826, {
-    metalness: 0.01,
-    roughness: 0.84,
   });
   const whiteMaterial = matte(PALETTE.white, { roughness: 0.44 });
 
@@ -207,7 +164,7 @@ function animalInteriorTreadwheel(movement) {
   for (let index = 0; index < treadCount; index += 1) {
     const angle = index * treadPitch;
     const tread = new THREE.Mesh(
-      new THREE.BoxGeometry(0.35, 0.085, wheelWidth * 0.92),
+      new THREE.BoxGeometry(0.35, boardThickness, wheelWidth * 0.92),
       treadMaterial,
     );
     tread.position.set(
@@ -248,129 +205,8 @@ function animalInteriorTreadwheel(movement) {
     'white-index-showing-treadwheel-and-output-shaft-rotation';
   wheelRotor.add(wheelIndex);
 
-  const animal = new THREE.Group();
-  animal.position.set(-0.32, -0.60, 0.03);
-  animal.userData.fixedInWorld = true;
-  animal.userData.role =
-    'animal-held-at-one-side-while-walking-up-moving-interior';
-  root.add(animal);
-  const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.36, 0.70, 8, 20),
-    animalMaterial,
-  );
-  torso.rotation.z = Math.PI / 2;
-  torso.scale.z = 0.74;
-  torso.userData.role = 'stylized-horse-torso';
-  animal.add(torso);
-  const neck = tubeBetween(
-    new THREE.Vector3(-0.43, 0.18, 0),
-    new THREE.Vector3(-0.80, 0.37, 0),
-    0.18,
-    animalMaterial,
-  );
-  neck.userData.role = 'stylized-horse-neck';
-  animal.add(neck);
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.25, 28, 18),
-    animalMaterial,
-  );
-  head.scale.set(1.34, 0.72, 0.74);
-  head.position.set(-0.94, 0.40, 0);
-  head.rotation.z = -0.16;
-  head.userData.role = 'stylized-horse-head-facing-up-tread';
-  animal.add(head);
-  const muzzle = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 24, 14),
-    animalMaterial,
-  );
-  muzzle.scale.set(1.15, 0.72, 0.70);
-  muzzle.position.set(-1.14, 0.34, 0);
-  muzzle.userData.role = 'horse-muzzle';
-  animal.add(muzzle);
-  const ears = [];
-  for (const z of [-0.10, 0.10]) {
-    const ear = new THREE.Mesh(
-      new THREE.ConeGeometry(0.05, 0.17, 14),
-      animalDarkMaterial,
-    );
-    ear.position.set(-0.84, 0.62, z);
-    ear.rotation.z = -0.18;
-    ear.userData.role = 'horse-ear';
-    ears.push(ear);
-    animal.add(ear);
-  }
-  const eye = new THREE.Mesh(
-    new THREE.SphereGeometry(0.035, 14, 10),
-    darkMaterial,
-  );
-  eye.position.set(-1.06, 0.47, wheelWidth * 0.27);
-  eye.userData.role = 'horse-eye';
-  animal.add(eye);
-
-  const legRoots = [];
-  const kneePivots = [];
-  const upperLegs = [];
-  const lowerLegs = [];
-  const hooves = [];
-  const upperLegLength = 0.43;
-  const lowerLegLength = 0.38;
-  const legDefinitions = [
-    [-0.42, -0.28, 0.23],
-    [0.31, -0.28, 0.23],
-    [-0.43, -0.25, -0.23],
-    [0.32, -0.25, -0.23],
-  ];
-  for (let index = 0; index < legDefinitions.length; index += 1) {
-    const [x, y, z] = legDefinitions[index];
-    const legRoot = new THREE.Group();
-    legRoot.position.set(x, y, z);
-    legRoot.userData.index = index;
-    legRoot.userData.role = 'horse-leg-hip-pivot';
-    animal.add(legRoot);
-    legRoots.push(legRoot);
-    const upperLeg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.105, upperLegLength, 0.105),
-      index < 2 ? animalDarkMaterial : animalMaterial,
-    );
-    upperLeg.position.y = -upperLegLength / 2;
-    upperLeg.userData.role = 'horse-upper-leg';
-    legRoot.add(upperLeg);
-    upperLegs.push(upperLeg);
-    const knee = new THREE.Group();
-    knee.position.y = -upperLegLength;
-    knee.userData.index = index;
-    knee.userData.role = 'horse-knee-pivot';
-    legRoot.add(knee);
-    kneePivots.push(knee);
-    const lowerLeg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.085, lowerLegLength, 0.085),
-      index < 2 ? animalDarkMaterial : animalMaterial,
-    );
-    lowerLeg.position.y = -lowerLegLength / 2;
-    lowerLeg.userData.role = 'horse-lower-leg';
-    knee.add(lowerLeg);
-    lowerLegs.push(lowerLeg);
-    const hoof = new THREE.Mesh(
-      new THREE.BoxGeometry(0.21, 0.10, 0.14),
-      darkMaterial,
-    );
-    hoof.position.set(-0.045, -lowerLegLength, 0);
-    hoof.userData.role = 'horse-hoof';
-    knee.add(hoof);
-    hooves.push(hoof);
-  }
-  const tailPivot = new THREE.Group();
-  tailPivot.position.set(0.66, 0.18, 0);
-  tailPivot.userData.role = 'smoothly-swinging-horse-tail-pivot';
-  animal.add(tailPivot);
-  const tail = tubeBetween(
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0.35, -0.53, 0),
-    0.055,
-    animalDarkMaterial,
-  );
-  tail.userData.role = 'horse-tail';
-  tailPivot.add(tail);
+  const { pose, ...horse } = makeHorse();
+  root.add(horse.animal);
 
   const axle = cylinderAlongZ(0.12, 2.18, darkMaterial, 30);
   axle.userData.role = 'horizontal-output-axle-rigid-with-treadwheel';
@@ -425,11 +261,7 @@ function animalInteriorTreadwheel(movement) {
   const update = (time) => {
     const state = stateAtTime(time);
     wheelRotor.rotation.z = state.wheelAngle;
-    for (let index = 0; index < legRoots.length; index += 1) {
-      legRoots[index].rotation.z = state.legStates[index].upperAngle;
-      kneePivots[index].rotation.z = state.legStates[index].lowerAngle;
-    }
-    tailPivot.rotation.z = state.tailAngle;
+    pose(state);
     root.userData.currentState = state;
     root.userData.weightDrive = {
       outputPower: state.outputPower,
@@ -440,29 +272,16 @@ function animalInteriorTreadwheel(movement) {
   root.userData = {
     archetype: movement.archetype,
     blocks: {
-      animal,
+      ...horse,
       axle,
       axialRails,
       baseRails,
       bearingArms,
-      ears,
-      eye,
       fixedBearings,
-      head,
-      hooves,
-      kneePivots,
-      legRoots,
-      lowerLegs,
-      muzzle,
-      neck,
       radialSpokes,
       sideRings,
       supportPosts,
-      tail,
-      tailPivot,
-      torso,
       treadBoards,
-      upperLegs,
       wheelIndex,
       wheelRotor,
     },
@@ -471,7 +290,7 @@ function animalInteriorTreadwheel(movement) {
       input:
         'animal walking upward relative to the interior tread at the same speed that the wheel surface moves downward',
       note:
-        'the wheel and output axle are one rigid rotor; the four leg gestures are smooth gait visualization driven by wheel phase rather than additional mechanical coordinates',
+        'the wheel and output axle are one rigid rotor; wheel phase drives the four-beat gait visualization and its stance and swing intervals',
       storedEnergyStates: 0,
     },
     dynamics: {
@@ -494,13 +313,9 @@ function animalInteriorTreadwheel(movement) {
       gaitAngularSpeed,
       gaitCyclesPerWheelTurn,
       innerTreadRadius,
-      legPhaseOffsets,
-      lowerLegAmplitude,
-      lowerLegBaseAngle,
+      legPhaseOffsets: horseOffsets,
       treadCount,
       treadPitch,
-      upperLegAmplitude,
-      upperLegBaseAngles,
       wheelPeriod,
       wheelRadius,
       wheelStartAngle,
@@ -540,7 +355,7 @@ function animalInteriorTreadwheel(movement) {
         engravingEvidence:
           'the plate shows one horse entirely inside a large circular cage wheel, two concentric side rims, repeated internal tread and brace members, and the animal facing upward on the left-hand interior side',
         reconstructionDisclosure:
-          'wheel depth, sixteen tread boards, four diameter braces per side, eight axial ring connectors, supports, colors, speed, animal mass, and stylized smooth leg gait are engineered because Brown gives no values and the official page has no canvas animation; the gait is explanatory and not a biomechanical force simulation',
+          'wheel depth, sixteen tread boards, four diameter braces per side, eight axial ring connectors, supports, colors, speed, animal mass, and four-beat walk are engineered because Brown gives no values and the official page has no canvas animation; the gait is explanatory and not a biomechanical force simulation',
       },
       officialPage: 'https://507movements.com/mm_376.html',
       primaryScan: {
@@ -584,145 +399,12 @@ function animalInteriorTreadwheel(movement) {
   };
 }
 
-// Plate 376 engraves a realistic horse: a deep barrel with a rounded croup,
-// a crested neck carried forward and a long head with the nose dropped, and
-// slim jointed legs, in the horse's own frame (head toward -x, back up); the
-// whole horse is tilted nose-up on the rising side as he draws it.
-function modelBrownHorse(blocks) {
-  const replaceGeometry = (mesh, geometry) => {
-    mesh.geometry.dispose();
-    mesh.geometry = geometry;
-    mesh.position.set(0, 0, 0);
-    mesh.rotation.set(0, 0, 0);
-    mesh.scale.set(1, 1, 1);
-  };
-  // One Blender-modelled body (scripts/blender/figures.py): barrel, chest,
-  // hindquarters, crested neck with its mane, the long head with the nose
-  // dropped, and the ears; the separate neck, head, muzzle and ear parts are
-  // folded into it.
-  replaceGeometry(blocks.torso, figureGeometry('horse-body'));
-  blocks.torso.userData.role = 'engraved-horse-body-neck-and-head';
-  // Pass 83: the mane's locks are the body's second material group, in the
-  // tail's hair colour.
-  const bodyMaterial = blocks.torso.material;
-  for (const part of [blocks.neck, blocks.head, blocks.muzzle, ...blocks.ears]) part.visible = false;
-  blocks.eye.position.set(-1.125, 0.625, 0.066);
-  blocks.eye.scale.setScalar(0.62);
-  // Pass 82: each leg is one continuous Blender limb from the shoulder or
-  // stifle through the knee or hock, cannon, fetlock and sloping pastern
-  // into the hoof (its own dark material), bent at the knee pivot round a
-  // fillet each frame. The separate cannon and hoof parts are gone; each
-  // hoof keeps an empty marker in the knee frame carrying its sole box for
-  // the tread contact.
-  blocks.legRoots.forEach((legRoot, index) => {
-    const front = index % 2 === 0;
-    const leg = blocks.upperLegs[index];
-    const lower = blocks.lowerLegs[index];
-    const hoof = blocks.hooves[index];
-    replaceGeometry(leg, bendingLimbGeometry(front ? 'horse-foreleg' : 'horse-hindleg',
-      { kneeDepth: 0.43, filletRadius: 0.2 }));
-    leg.material = [bodyMaterial, hoof.material];
-    leg.userData.role = front ? 'horse-foreleg-forearm-knee-cannon-pastern-and-hoof'
-      : 'horse-hind-leg-gaskin-hock-cannon-pastern-and-hoof';
-    lower.parent.remove(lower);
-    lower.geometry.dispose();
-    const marker = new THREE.Object3D();
-    marker.position.copy(hoof.position);
-    marker.userData.role = 'horse-hoof-sole-marker';
-    marker.userData.soleBox = new THREE.Box3(new THREE.Vector3(-0.094, -0.05, -0.052), new THREE.Vector3(0.038, 0.035, 0.052));
-    hoof.parent.add(marker);
-    hoof.parent.remove(hoof);
-    hoof.geometry.dispose();
-    blocks.hooves[index] = marker;
-  });
-  blocks.legs = blocks.upperLegs;
-  blocks.lowerLegs = [];
-  blocks.tailPivot.position.set(0.765, 0.19, 0);
-  replaceGeometry(blocks.tail, figureGeometry('horse-tail'));
-  blocks.tail.userData.role = 'engraved-horse-flowing-tail';
-  blocks.torso.material = [bodyMaterial, blocks.tail.material];
-}
-
-// Plate 376 draws the horse's back rising about 24 degrees toward its head.
-const animalClimbTilt = THREE.MathUtils.degToRad(24);
-
 export function createAuthoredAnimalTreadwheelMovement(movement) {
   if (movement.id !== 376) return null;
   const model = animalInteriorTreadwheel(movement);
   const { blocks } = model.root.userData;
-  // Brown's horse climbs the rising side left of and below the axle: the
-  // body is tilted nose-up, the forelegs reach forward to the rising treads
-  // and the hind legs stand on the lowest ones. The leg scales keep every
-  // hoof inside the tread-board faces (radius 1.657) through the whole gait
-  // (the forehooves reach 1.648) while the torso clears the axle.
-  blocks.animal.position.set(-0.20, -0.55, 0.03);
-  blocks.animal.rotation.z = -animalClimbTilt;
-  const legScales = [0.84, 0.86, 0.84, 0.86];
-  blocks.legRoots.forEach((legRoot, index) => legRoot.scale.setScalar(legScales[index]));
-  model.root.userData.animalPlacement = {
-    legScales,
-    climbTilt: animalClimbTilt,
-    maximumHoofRadius: 'kept below the 1.657 tread-board face radius',
-  };
-  // Joints: the hips hang just below the torso shell, the upper-leg bars
-  // stop short of the knee so the bent lower bar's corners clear them, and
-  // the tail is rooted on the rump surface rather than inside it.
-  const hipHeights = [-0.31, -0.31, -0.29, -0.29];
-  blocks.legRoots.forEach((legRoot, index) => {
-    legRoot.position.y = hipHeights[index];
-  });
-  const kneeGap = 0.025;
-  for (const upperLeg of blocks.upperLegs) {
-    const { height, width, depth } = upperLeg.geometry.parameters;
-    upperLeg.geometry.dispose();
-    upperLeg.geometry = new THREE.BoxGeometry(width, height - kneeGap, depth);
-    upperLeg.position.y = -(height - kneeGap) / 2;
-  }
-  blocks.tailPivot.position.set(0.722, 0.216, 0);
-  modelBrownHorse(blocks);
-  // Hooves on the treads: the tread face is a circle about the fixed axle,
-  // so the lowest hoof's height above it depends only on the gait pose.
-  // After posing the legs the body is let down along the local radius
-  // until that hoof rests on the face, so one stance hoof always carries
-  // the horse instead of the whole animal hovering by up to 0.08.
-  const treadFaceRadius = model.root.userData.geometry.innerTreadRadius
-    - 0.085 / 2;
-  const hoofClearance = 0.003;
-  const baseAnimalPosition = blocks.animal.position.clone();
-  const corner = new THREE.Vector3();
-  const lowestHoofGap = () => {
-    blocks.animal.updateMatrixWorld(true);
-    let gap = Infinity;
-    // The hind hooves stand on the lowest treads and carry the body; the
-    // forehooves reach onto the rising side, where the tread face is nearly
-    // vertical, so they are posed to stay just inside it instead.
-    for (const hoof of [blocks.hooves[1], blocks.hooves[3]]) {
-      const { min, max } = hoof.userData.soleBox;
-      for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) {
-        corner.set(x, y, 0).applyMatrix4(hoof.matrixWorld);
-        gap = Math.min(gap, treadFaceRadius - Math.hypot(corner.x, corner.y));
-      }
-    }
-    return gap;
-  };
-  const baseUpdate = model.update;
-  model.update = (time, ...rest) => {
-    baseUpdate(time, ...rest);
-    const { legStates } = model.root.userData.currentState;
-    blocks.legs.forEach((leg, index) => leg.geometry.userData.setBend(legStates[index].lowerAngle));
-    blocks.animal.position.copy(baseAnimalPosition);
-    for (let iteration = 0; iteration < 3; iteration += 1) {
-      const gap = lowestHoofGap() - hoofClearance;
-      if (Math.abs(gap) < 1e-6) break;
-      blocks.animal.position.y -= gap;
-    }
-    model.root.userData.animalDrop = baseAnimalPosition.y
-      - blocks.animal.position.y;
-  };
-  model.root.userData.animalPlacement.hoofContact =
-    'body lowered each frame until the lower hind hoof rests on the tread face; the forehooves reach the rising side without penetrating it';
-  model.root.userData.workingPartsReview.qualification = 'The leg animation and balanced mean weight torque remain prescribed. The body bobs so the lowest hoof rests on the tread-face circle; hoof loads and slip remain unqualified.';
-  model.update(0);
+  model.root.userData.workingPartsReview.qualification =
+    'Four-beat hoof placement follows the individual boards. Mean weight torque is prescribed. Contact forces and passive balance remain unqualified.';
   finishRunnerTread(model, 376);
   // Brown draws no separate treads, only a narrow inner ring just inside the
   // riveted band: the boards and their brackets take the rim's colour so

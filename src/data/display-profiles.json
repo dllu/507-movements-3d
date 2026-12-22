@@ -7141,28 +7141,28 @@
       }
     },
     "376": {
-      "peakAngularSpeed": 5.522913702601875,
-      "peakVisibleAngularSpeed": 3.6442407643017063,
-      "sustainedVisibleAngularSpeed": 3.157154937104216,
-      "floorY": -2.0999963968860484,
-      "fastestPart": "horse-knee-pivot",
+      "peakAngularSpeed": 12.527823603651257,
+      "peakVisibleAngularSpeed": 12.527823603651257,
+      "sustainedVisibleAngularSpeed": 11.366914238804561,
+      "floorY": -2.099993518266094,
+      "fastestPart": "horse-stifle-pivot",
       "motionBounds": {
         "min": [
-          -2.0999963968860484,
-          -2.0999963968860484,
+          -2.099993518266094,
+          -2.099993518266094,
           -0.7499999997764826
         ],
         "max": [
-          2.0999963968860484,
-          2.0999963968860484,
+          2.099993518266094,
+          2.099993518266094,
           1.0899999880790712
         ]
       }
     },
     "377": {
-      "peakAngularSpeed": 20.517449862401193,
-      "peakVisibleAngularSpeed": 20.517449862401193,
-      "sustainedVisibleAngularSpeed": 11.588905578886473,
+      "peakAngularSpeed": 10.924942747027512,
+      "peakVisibleAngularSpeed": 10.924942747027512,
+      "sustainedVisibleAngularSpeed": 9.000849828465032,
       "floorY": -2.0799999986588955,
       "fastestPart": "person-hip-pivot",
       "motionBounds": {
@@ -7173,7 +7173,7 @@
         ],
         "max": [
           4.059162616729736,
-          3.372709988594055,
+          3.4616244072114495,
           1.9299999475479126
         ]
       }

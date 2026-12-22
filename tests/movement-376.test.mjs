@@ -46,7 +46,7 @@ function disposeModel(root) {
   materials.forEach((material) => material.dispose());
 }
 
-test('movement 376 is one internal animal treadwheel with a rigid cage, sixteen treads, one axle, and a world-stationary walking animal', () => {
+test('movement 376 is one internal animal treadwheel with a rigid cage, sixteen treads, one axle, and a walking animal centred on one station', () => {
   const movement = catalog.movements[375];
   const model = createMovementModel(movement);
   const data = model.root.userData;
@@ -93,11 +93,8 @@ test('movement 376 is one internal animal treadwheel with a rigid cage, sixteen 
     ...blocks.treadBoards,
   ]) assert.equal(component.parent, blocks.wheelRotor);
   for (const component of [
-    ...blocks.ears,
-    blocks.eye,
-    blocks.head,
+    blocks.face,
     ...blocks.legRoots,
-    blocks.muzzle,
     blocks.tailPivot,
     blocks.torso,
   ]) assert.equal(component.parent, blocks.animal);
@@ -107,8 +104,10 @@ test('movement 376 is one internal animal treadwheel with a rigid cage, sixteen 
   assert.equal(blocks.radialSpokes.length, 8);
   assert.equal(blocks.axialRails.length, 8);
   assert.equal(blocks.legRoots.length, 4);
-  assert.equal(blocks.kneePivots.length, 4);
-  assert.equal(blocks.animal.userData.fixedInWorld, true);
+  assert.equal(blocks.legs.length, 4);
+  assert.equal(blocks.eyes.length, 2);
+  blocks.legs.forEach((leg, i) => assert.equal(leg.parent, blocks.legRoots[i]));
+  blocks.animal.traverse((part) => assert.ok(part.visible));
 
   const roles = [];
   const belts = [];
@@ -286,7 +285,7 @@ test('movement 376 off-center animal weight gives the correct positive wheel tor
   disposeModel(model.root);
 });
 
-test('movement 376 four-leg gait is smooth, diagonally phased, derivative-consistent, and closes an integer number of cycles', () => {
+test('movement 376 four-leg gait is four-beat, continuously supported, and derivative-consistent', () => {
   const model = createMovementModel(catalog.movements[375]);
   const data = model.root.userData;
   const { geometry, stateAtTime } = data;
@@ -294,15 +293,21 @@ test('movement 376 four-leg gait is smooth, diagonally phased, derivative-consis
 
   assert.equal(geometry.gaitCyclesPerWheelTurn, 8);
   assert.deepEqual(geometry.legPhaseOffsets,
-    [0, Math.PI, Math.PI, 0]);
+    [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]);
+  const strikes = [];
   for (let sample = 0; sample <= 320; sample += 1) {
     const time = geometry.wheelPeriod * sample / 320 + 0.002;
     const state = stateAtTime(time);
     const before = stateAtTime(time - step);
     const after = stateAtTime(time + step);
     assert.equal(state.legStates.length, 4);
+    const support = state.legStates.filter(leg => leg.planted).length;
+    assert.ok(support === 2 || support === 3);
+    const previous = stateAtTime(time - geometry.wheelPeriod / 320);
     for (let index = 0; index < 4; index += 1) {
       const leg = state.legStates[index];
+      if (leg.planted && !previous.legStates[index].planted) strikes.push(index);
+      assert.ok(leg.lowerAngle * (index % 2 ? -1 : 1) > 0);
       const numericalUpperRate = (
         after.legStates[index].upperAngle
           - before.legStates[index].upperAngle
@@ -311,35 +316,106 @@ test('movement 376 four-leg gait is smooth, diagonally phased, derivative-consis
         after.legStates[index].lowerAngle
           - before.legStates[index].lowerAngle
       ) / (2 * step);
-      near(numericalUpperRate, leg.upperAngularSpeed, 3e-9,
+      near(numericalUpperRate, leg.upperAngularSpeed, 3e-7,
         `leg ${index} upper analytic derivative`);
-      near(numericalLowerRate, leg.lowerAngularSpeed, 3e-9,
+      near(numericalLowerRate, leg.lowerAngularSpeed, 3e-7,
         `leg ${index} lower analytic derivative`);
     }
-    near(state.legStates[0].upperAngle
-      - geometry.upperLegBaseAngles[0],
-    state.legStates[3].upperAngle
-      - geometry.upperLegBaseAngles[3],
-    2e-15, 'first diagonal pair in phase');
-    near(state.legStates[1].upperAngle
-      - geometry.upperLegBaseAngles[1],
-    state.legStates[2].upperAngle
-      - geometry.upperLegBaseAngles[2],
-    2e-15, 'second diagonal pair in phase');
-    near(state.legStates[0].upperAngle
-      - geometry.upperLegBaseAngles[0],
-    -(state.legStates[1].upperAngle
-      - geometry.upperLegBaseAngles[1]),
-    2e-15, 'diagonal pairs alternate');
+  }
+  assert.deepEqual(strikes, Array.from({ length: 8 }, () => [3, 2, 1, 0]).flat());
+  disposeModel(model.root);
+});
+
+test('376 all four hoof surfaces plant on finite boards without slipping and the tail clears the wheel', () => {
+  const model = createMovementModel(catalog.movements[375]);
+  const { blocks, geometry, treadChannel } = model.root.userData;
+  const board = blocks.treadBoards[0].geometry;
+  board.computeBoundingBox();
+  const bounds = board.boundingBox;
+  const radius = geometry.innerTreadRadius - bounds.max.y;
+  const point = new THREE.Vector3();
+  const seen = blocks.legs.map(() => new Set());
+  const local = new THREE.Matrix4();
+  let minGap = Infinity, maxDrift = 0, maxTailRadius = 0;
+  for (let step = 0; step <= 800; ++step) {
+    model.update(step / 800 * geometry.wheelPeriod);
+    model.root.updateMatrixWorld(true);
+    const state = model.root.userData.currentState;
+    for (const part of [blocks.tail, blocks.torso, ...blocks.legs]) {
+      const p = part.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        point.fromBufferAttribute(p, i).applyMatrix4(part.matrixWorld);
+        assert.ok(Math.abs(point.z) < treadChannel.cheekInnerZ, 'inside the flanges');
+        const r2 = point.x ** 2 + point.y ** 2;
+        if (part === blocks.tail) maxTailRadius = Math.max(maxTailRadius, Math.sqrt(r2));
+        if (r2 < (radius - 0.002) ** 2) continue;
+        // The nearest board in angle has the largest outward projection.
+        // Check even its infinite face plane. All other boards lie farther
+        // away, so the entire triangle between the vertices is safe too.
+        const a = Math.atan2(point.y, point.x) - state.wheelAngle;
+        const delta = a - Math.round(a / geometry.treadPitch) * geometry.treadPitch;
+        minGap = Math.min(minGap, radius - Math.sqrt(r2) * Math.cos(delta));
+      }
+    }
+    for (const { planted, index, treadIndex } of state.legStates) {
+      if (!planted) continue;
+      seen[index].add(treadIndex);
+      const leg = blocks.legs[index];
+      const rest = leg.geometry.userData.restPositions;
+      const p = leg.geometry.attributes.position;
+      local.copy(blocks.treadBoards[treadIndex].matrixWorld).invert().multiply(leg.matrixWorld);
+      let solePoints = 0;
+      for (let i = 0; i < p.count; i++) {
+        if (rest[i * 3 + 1] > -0.85999) continue;
+        solePoints++;
+        point.fromBufferAttribute(p, i).applyMatrix4(local);
+        assert.ok(Math.abs(point.x) < bounds.max.x && Math.abs(point.z) < bounds.max.z);
+        // Compare each baked perimeter vertex to its own fixed tread coordinates.
+        const x = rest[i * 3] + 0.073 + (index % 2 ? 0.079 : -0.030);
+        const z = rest[i * 3 + 2] + (index < 2 ? 0.17 : -0.17);
+        maxDrift = Math.max(maxDrift, Math.abs(point.y - bounds.max.y - 0.0015),
+          Math.abs(point.x - x), Math.abs(point.z - z));
+      }
+      assert.ok(solePoints >= 32, 'full perimeter of the actual hoof sole');
+    }
+  }
+  for (const boards of seen) assert.equal(boards.size, 8);
+  assert.ok(maxDrift < 2e-6, `stance drift ${maxDrift}`);
+  assert.ok(minGap > 0.00149 && minGap < 0.00151, `nearest tread gap ${minGap}`);
+  assert.ok(maxTailRadius < radius - 0.03, `tail reaches ${maxTailRadius}`);
+  disposeModel(model.root);
+});
+
+test('376 hoof recovery meets each board at matching speed, including when scrubbing backwards', () => {
+  const model = createMovementModel(catalog.movements[375]);
+  const { stateAtTime, geometry } = model.root.userData;
+  const stride = geometry.wheelPeriod / geometry.gaitCyclesPerWheelTurn;
+  const dt = 1e-7;
+  for (const leg of stateAtTime(0).legStates) {
+    const at = t => stateAtTime(t).legStates[leg.index];
+    for (const edge of [0, 0.58, 1, 1.58]) {
+      const time = stride * (edge - leg.phase / FULL_TURN);
+      const before = at(time - dt), after = at(time + dt), centre = at(time);
+      const incoming = centre.sole.clone().sub(before.sole).divideScalar(dt);
+      const outgoing = after.sole.clone().sub(centre.sole).divideScalar(dt);
+      assert.ok(incoming.distanceTo(outgoing) < 1e-5);
+      for (const key of ['upperAngularSpeed', 'lowerAngularSpeed']) {
+        near(before[key], after[key], 0.001, key);
+      }
+      for (const key of ['footAngle', 'pasternAngle']) {
+        near((after[key] - centre[key]) / dt, (centre[key] - before[key]) / dt, 0.0002, key);
+      }
+    }
   }
   disposeModel(model.root);
 });
 
-test('movement 376 renderer keeps the animal body fixed while binding wheel, tread boards, leg joints, and tail to exact state', () => {
+test('movement 376 renderer follows the weight shifts, wheel, tread boards, leg joints and tail', () => {
   const model = createMovementModel(catalog.movements[375]);
   const data = model.root.userData;
   const { blocks, geometry, stateAtTime } = data;
   const animalPosition = blocks.animal.position.clone();
+  let excursion = 0;
   const bearingPositions = blocks.fixedBearings.map(
     (bearing) => bearing.position.clone(),
   );
@@ -354,17 +430,16 @@ test('movement 376 renderer keeps the animal body fixed while binding wheel, tre
       near(blocks.legRoots[index].rotation.z,
         expected.legStates[index].upperAngle, 0,
         `rendered upper leg ${index}`);
-      near(blocks.kneePivots[index].rotation.z,
-        expected.legStates[index].lowerAngle, 0,
-        `rendered lower leg ${index}`);
+      near(blocks.legRoots[index].position.x, expected.legStates[index].rootX, 0,
+        `rendered shoulder or stifle ${index}`);
     }
     near(blocks.tailPivot.rotation.z, expected.tailAngle, 0,
       'rendered smooth tail angle');
-    // The body only bobs vertically so the lowest hoof rests on the treads.
-    near(blocks.animal.position.x, animalPosition.x, 0, 'animal x fixed');
-    near(blocks.animal.position.z, animalPosition.z, 0, 'animal z fixed');
-    assert.ok(Math.abs(blocks.animal.position.y - animalPosition.y) < 0.08,
-      'animal bob stays small');
+    vectorNear(blocks.animal.position,
+      new THREE.Vector3(expected.bodyX, expected.bodyY, expected.bodyZ), 0, 'weight shift');
+    near(blocks.animal.rotation.z, expected.bodyTilt, 0, 'body pitch');
+    near(blocks.face.rotation.z, expected.neckAngle, 0, 'head follows neck');
+    excursion = Math.max(excursion, animalPosition.distanceTo(blocks.animal.position));
     for (let index = 0; index < blocks.fixedBearings.length; index += 1) {
       vectorNear(blocks.fixedBearings[index].position,
         bearingPositions[index], 0,
@@ -378,6 +453,8 @@ test('movement 376 renderer keeps the animal body fixed while binding wheel, tre
         4e-15, `rendered tread ${index} center`);
     }
   }
+  assert.ok(excursion > 0.03 && excursion < 0.06);
+  vectorNear(blocks.animal.position, animalPosition, 1e-12, 'walking station closes');
   disposeModel(model.root);
 });
 

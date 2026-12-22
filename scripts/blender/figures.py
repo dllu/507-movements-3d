@@ -335,60 +335,85 @@ def build_horse(OUT):
                 p = [pts[i][j] * (1 - t) + pts[i + 1][j] * t for j in range(3)]
                 r = radii[i] * (1 - t) + radii[i + 1] * t
                 b.sphere(p, r, scale=(1, 1, zs), seg=20)
+    def polish(o, iterations):
+        # Soften remeshing ripples left along the silhouettes of the
+        # pricked ears and the individual locks after decimation.
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        for _ in range(iterations):
+            bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=.38,
+                                  use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm.to_mesh(o.data)
+        bm.free()
+        return o
+
+    # In the local frame of the inclined barrel, with the horse facing
+    # left. The poll, eye, nose and croup follow the visible parts of 376.
+    # The lattice hides much of the chest and the underside of the neck.
     b = Builder()
-    b.sphere((0.06, 0.05, 0), 1, scale=(0.60, 0.29, 0.23))       # barrel
-    b.sphere((-0.42, 0.04, 0), 1, scale=(0.22, 0.29, 0.20))      # chest
-    b.sphere((0.50, 0.10, 0), 1, scale=(0.27, 0.28, 0.235))      # hindquarters
-    b.sphere((-0.30, 0.25, 0), 1, scale=(0.18, 0.15, 0.15))      # withers
+    b.sphere((-0.06, 0.0, 0), 1, scale=(0.57, 0.31, 0.238))
+    b.sphere((0.21, 0.038, 0), 1, scale=(0.391, 0.236, 0.201))
+    b.sphere((-0.427, 0.037, 0), 1, scale=(0.26, 0.309, 0.216))
+    b.sphere((0.444, 0.062, 0), 1, scale=(0.287, 0.263, 0.247))
+    b.sphere((-0.297, 0.233, 0), 1, scale=(0.242, 0.121, 0.171))
     for s in (-1, 1):
-        b.sphere((-0.42, -0.13, s * 0.15), 1, scale=(0.13, 0.22, 0.09))   # shoulder / elbow
-        b.sphere((0.36, -0.06, s * 0.15), 1, scale=(0.21, 0.26, 0.10))    # thigh / stifle
-        # upper arm from the point of the shoulder back and down to the
-        # elbow, which is centred on the foreleg's pivot (-0.425, -0.265,
-        # +-0.22), so the forearm's top turns inside it at any swing.
-        path(b, [(-0.52, -0.02, s * 0.14), (-0.425, -0.265, s * 0.21)], [0.08, 0.116], zs=0.8, n=6)
-    path(b, [(-0.46, 0.14, 0), (-0.74, 0.40, 0), (-0.96, 0.63, 0), (-1.05, 0.74, 0)], [0.24, 0.17, 0.12, 0.095])
-    # crest along the top of the neck, which carries the mane
-    path(b, [(-0.42, 0.36, 0), (-0.66, 0.53, 0), (-0.90, 0.72, 0), (-1.02, 0.80, 0)], [0.05, 0.05, 0.045, 0.03], zs=0.5, n=5)
-    # head: jowl, face, muzzle with the nose dropped
-    path(b, [(-1.06, 0.71, 0), (-1.15, 0.58, 0), (-1.23, 0.46, 0), (-1.27, 0.40, 0)], [0.105, 0.088, 0.078, 0.074], zs=0.72)
-    b.sphere((-1.09, 0.62, 0), 1, scale=(0.13, 0.12, 0.085))
-    b.sphere((-1.28, 0.385, 0), 1, scale=(0.075, 0.07, 0.06))
-    for s in (-1, 1):
-        b.capsule((-1.02, 0.80, s * 0.05), (-0.99, 0.97, s * 0.07), 0.034, 0.008)   # ears
-    b.sphere((0.74, 0.20, 0), 0.05)
-    o = b.obj('horse')
-    p = with_material(process(o, 0.01, smooth=0.8, smooth_iter=10, target_tris=4200), 0)
-    # Brown's mane: a jagged row of hair locks standing up and back along
-    # the crest from the poll to the withers (second material, the tail's).
-    mb = Builder()
-    crest = [(-1.0, 0.80), (-0.90, 0.735), (-0.66, 0.545), (-0.44, 0.375)]
+        # Broad scapula to elbow and croup to stifle. The animation
+        # carries each side of these muscles with its own forearm or gaskin.
+        b.sphere((-0.438, 0.01, s*.134), 1, scale=(.173,.277,.114),
+                 rot=Matrix.Rotation(-.38,4,'Z'))
+        b.sphere((.438, -.024, s*.117), 1, scale=(.204,.263,.137))
+        path(b, [(-.548,-.029,s*.13),(-.455,-.238,s*.171)], [.139,.112], zs=.84)
+        path(b, [(.453,.017,s*.117),(.29,-.247,s*.17)], [.166,.117], zs=.82)
+    # Throat, arched crest, jowl, bridge of nose and lower lip.
+    path(b, [(-.47,.147,0),(-.66,.316,0),(-.786,.471,0),(-.934,.556,0)],
+         [.228,.181,.149,.105], zs=.76)
+    path(b, [(-.44,.306,0),(-.607,.45,0),(-.734,.554,0),(-.858,.61,0),(-.964,.604,0)],
+         [.083,.08,.078,.064,.047])
+    path(b, [(-.959,.547,0),(-1.036,.471,0),(-1.122,.321,0),(-1.164,.222,0)],
+         [.106,.099,.076,.072], zs=.79)
+    b.sphere((-.953,.454,0), 1, scale=(.121,.126,.103))
+    b.sphere((-1.159,.220,0), 1, scale=(.084,.073,.079))
+    b.sphere((-1.128,.184,0), 1, scale=(.067,.049,.062))
+    for s in (-1,1):
+        # The ears have a broad concha tapering to a pricked tip.
+        b.chain([(-.94+.032*s,.60,s*.05),(-.96+.041*s,.693,s*.073),
+                 (-.981+.052*s,.737,s*.09),(-1.008+.056*s,.778,s*.097)],
+                [.033,.037,.024,.011])
+        b.sphere((-1.046,.496,s*.067),1,scale=(.051,.027,.023),
+                 rot=Matrix.Rotation(-.48,4,'Z'))
+        b.sphere((-1.176,.235,s*.06),1,scale=(.037,.036,.025))
+    p = with_material(process(b.obj('horse'), .008, smooth=.93, smooth_iter=22, target_tris=13500), 0)
+    # A continuous mane with swept, overlapping locks. The crest is
+    # substantially covered by the lattice in the opening view.
+    hair = Builder()
+    crest = [(-.964,.607,0),(-.876,.643,0),(-.78,.61,0),(-.68,.542,0),
+             (-.56,.447,0),(-.435,.354,0),(-.294,.316,0)]
     def crest_at(t):
-        f = t * (len(crest) - 1); i = min(int(f), len(crest) - 2); a = f - i
-        return [crest[i][k] * (1 - a) + crest[i + 1][k] * a for k in range(2)]
-    count = 23
-    for k in range(count):
-        t = (k + 0.5) / count
-        p0 = crest_at(max(0.0, t - 0.01)); p1 = crest_at(min(1.0, t + 0.01))
-        ax, ay = p1[0] - p0[0], p1[1] - p0[1]; n = math.hypot(ax, ay); ax, ay = ax / n, ay / n
-        nx, ny = -ay, ax                          # up from the crest
-        if ny < 0: nx, ny = -nx, -ny
-        back = 0.8                                # locks sweep toward the withers
-        dx, dy = nx + back * ax, ny + back * ay; m = math.hypot(dx, dy); dx, dy = dx / m, dy / m
-        length = (0.09, 0.13, 0.105, 0.145, 0.115)[k % 5] * (0.7 + 0.3 * math.sin(math.pi * t))
+        a = t * (len(crest)-1)
+        i = min(int(a),len(crest)-2)
+        return Vector(crest[i]).lerp(Vector(crest[i+1]),a-i)
+    path(hair, crest, [.052,.063,.067,.066,.062,.056,.048], zs=.85, n=4)
+    for i in range(16):
+        t = i / 16
         base = crest_at(t)
-        bx, by = base[0] - 0.012 * nx, base[1] - 0.012 * ny
-        side = (0.012, -0.01, 0.006, -0.014, 0.0)[k % 5]
-        mb.capsule((bx, by, 0.0), (bx + length * dx, by + length * dy, side), 0.034, 0.005, seg=16)
-    mane = mb.obj('mane')
-    for v in mane.data.vertices: v.co.z *= 0.55
-    mane = with_material(process(mane, 0.004, smooth=0.4, smooth_iter=3, target_tris=1800), 1)
-    res['body'] = export_grouped(union_with(p, mane), OUT + 'horse-body.json')
+        tip = crest_at(min(1,t+.116))
+        wave = math.sin(2.36*i)
+        length = .106 + .029*wave + .053*math.sin(t*math.pi)
+        hair.chain([base, base+Vector((.035,.043,.047)),
+                    tip+Vector((.021,.012,.091)), tip+Vector((.05,-length*.52,.125)),
+                    tip+Vector((.068+.019*wave,-length,.128))],
+                   [.041,.046,.039,.027,.005])
+    for s in (-1,1):
+        hair.chain([(-.956,.608,0),(-1.012,.627,s*.019),
+                    (-1.074,.598,s*.031),(-1.104,.55,s*.035),
+                    (-1.119,.506+s*.018,s*.043)], [.04,.042,.029,.019,.004])
+    mane = with_material(process(hair.obj('mane'),.005,smooth=.85,smooth_iter=16,target_tris=4600),1)
+    res['body'] = export_grouped(union_with(polish(p, 3), polish(mane, 4)), OUT + 'horse-body.json')
     # legs: each is one continuous limb hanging from the shoulder/hip pivot
     # (y = 0) through the knee or hock (the factory's bend pivot, y = -0.43),
     # cannon, fetlock and sloping pastern to the hoof, whose sole lies at
     # y = -0.86 with the toe forward (-x). The hoof is joined on exactly and
-    # carries the second material. The factory bends each leg at the knee.
+    # carries the second material. The factory bends each leg at the knee and fetlock.
     def hoof():
         hb = Builder(); bm = hb.bm
         rings = [(-0.86, -0.073, 0.066, 0.052), (-0.775, -0.030, 0.042, 0.038)]
@@ -423,10 +448,26 @@ def build_horse(OUT):
     lower_leg(b, True)
     p = with_material(process(b.obj('hindleg'), 0.007, smooth=0.6, smooth_iter=8, target_tris=3200), 0)
     res['hind'] = export_grouped(union_with(p, hoof()), OUT + 'horse-hindleg.json')
+    # The tail streams behind the croup in the engraved S. Vary strand
+    # length across the brush so there is no cut-off cylindrical tip.
     b = Builder()
-    path(b, [(0, 0, 0), (0.1, -0.1, 0), (0.17, -0.3, 0), (0.2, -0.5, 0), (0.25, -0.64, 0)], [0.035, 0.05, 0.062, 0.05, 0.02], zs=0.55, n=6)
-    p = process(b.obj('tail'), 0.006, smooth=0.6, smooth_iter=6, target_tris=700)
-    res['tail'] = export(p, OUT + 'horse-tail.json')
+    # The brush curls away from the moving treads. Sample a smooth
+    # double bend along its length, with finer ends to the locks.
+    for i in range(8):
+        a = i*math.pi/4
+        x,z = math.cos(a),math.sin(a)
+        strand, widths = [], []
+        for j in range(22):
+            t = j / 21
+            spread = math.sin(math.pi * t)
+            width = .032*spread + .029*t
+            strand.append((.457*t + .047*math.sin(3.38*math.pi*t) + width*x,
+                           -.578*t + .045*math.sin(math.pi*1.9*t) + t**4*(.048*x+.023*z),
+                           (.019*spread+.031*t)*z))
+            widths.append(.041+.004*spread-.036*t**2)
+        b.chain(strand, widths, seg=12)
+    p = process(b.obj('tail'), .005, smooth=.82, smooth_iter=13, target_tris=2750)
+    res['tail'] = export(polish(p, 3), OUT + 'horse-tail.json')
     return res
 
 def build_all(out):

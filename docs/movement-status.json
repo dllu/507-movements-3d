@@ -15205,16 +15205,16 @@
       "id": 376,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex — primary agent, pass 113",
+        "reviewPass": 113,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p113-horse.md",
+        "note": "Compared the opening and both oblique views with the engraving, then inspected isolated poses, head and hindquarters. The opening lattice now frames the head."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5c-333-400-review.md",
-        "note": "Pass-51 screen: 0.057 horse joint/tail overlaps fixed."
+        "evidence": "docs/p113-horse.md",
+        "note": "801 poses of actual hoof, leg, body and tail geometry against board planes and flanges. Stance soles track finite boards with a 0.0015 gap. Axle clearance checked separately."
       },
       "references": [
         "docs/runner-treadwheel-family-review.md",
@@ -15237,32 +15237,33 @@
         "docs/p83-c-review.md",
         "docs/p89-review.md",
         "docs/p96-fe-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p113-horse.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-animal-treadwheels.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytic four-beat walk and steady rotor. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Each leg is one continuous Blender limb (forearm or gaskin, knee or hock, cannon, fetlock, pastern and hoof); the leg tops sit inside the body by design; the gait is prescribed; the output axle carries bored bosses into the lattice bars. Mane locks are a second material group; the raised forearm turns inside a modelled elbow. p89: the axle bosses are 0.05 deep, their faces 0.005 inside the chord bars. p96: the output axle is one overhung stub from the near solid boss, clear of the horse; each tread is one board-and-cheek extrusion into the rim bands. p109: bracket blocks no longer read as teeth.",
+      "limits": "The engraving has no animation. The four-beat walk, muscle motion and tail swing are inferred. Limb and tail roots seat inside the body. The overhung axle stub clears the horse. Board and flange checks are sampled. Balance, friction and hoof loads remain unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 377,
       "visual": {
         "status": "yes",
-        "reviewer": "User review (repository owner), recorded by Claude Opus 5.5",
-        "reviewPass": 108,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/movement-status.md",
-        "note": "Pass 108: the user reviewed the residual and accepted it (the higher, upright standing position is more ergonomic; the treadmill need not be geometrically exact)."
+        "reviewer": "Codex — primary agent, pass 113",
+        "reviewPass": 113,
+        "reviewedOn": "2026-12-21",
+        "evidence": "docs/p113-walker.md",
+        "note": "Compared the opening, oblique and close views and the gait with the engraving. The near knee is raised. The owner accepted the higher upright position in pass 108."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5c-333-400-review.md",
-        "note": "Pass-51 screen: the 0.151 figure self-overlap is fixed."
+        "evidence": "docs/p113-walker.md",
+        "note": "1,401 shoe and board poses with a minimum gap of 0.00050, sampled trouser, jacket and rail clearance and 101 grip poses. Garment joins are intentional."
       },
       "references": [
         "docs/treadmill-377-contact-review.md",
@@ -15290,16 +15291,17 @@
         "docs/p95-review.md",
         "docs/p99-e-review.md",
         "docs/p101-u5-review.md",
-        "docs/movement-status.md"
+        "docs/movement-status.md",
+        "docs/p113-walker.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-person-treadmills.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Prescribed tread contact and inverse kinematics for legs and arms. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-21",
       "visibleFlaws": "",
-      "limits": "Each trouser leg is one continuous Blender limb bending at a modelled knee, so thigh and shin never part; the hip/seat and cuff/shoe overlaps are intended; balance is not checked. Shoes are Blender laced shoes on the old footprint. p84 2-D study of about 26,000 gait variants (10–28 boards, board depth, hip position, timing): no board-clear gait with the hip at most 1.0 above the axle averages the standing thigh under 87° from vertical (currently 98°); stepped treads with risers are worse. p90: the plank lies in the wheel-face plane 1.0 in front of the gear, leaning 36°; the rail passes through its hole; the man is centred on the drum. The plank touches the machine only through the rail, as Brown draws no other support. p95: further alternatives tried and recorded in docs/p95-review.md. p99: new gait — touchdown 10°, stance 52%, heel at the board edge with the full sole supported, plate pose re-phased. 2-D searches over hip, leg length (1.0–1.44), board count (14–24), board depth, foot placement and swing find no knee-clear gait with Brown's hip height under about 74°; reaching 57–63° needs the cap 0.5–0.75 above Brown's. p101: upright stair climb. The 14 boards are turned 35° off radial so their treads are level at 35° above the axle, where the drum's face is a staircase. Mean planted thigh 46° from vertical (was 87°); hips over the leaving foot; knee about 25° at lift-off; treads within 13° of level. The rail is at shoulder height in front, trimmed to 0.3 past the far hand and carried by the plank alone. The presentation camera is raised 15°. At Brown's axle-height station no board-clear gait keeps the hips within 0.7 of the feet (p84–p101 studies). p108: accepted by the user (the higher, upright standing position is more ergonomic; the treadmill need not be geometrically exact).",
+      "limits": "The higher upright station accepted in pass 108 is retained. Fourteen boards inclined 35° form the stair. Each planted shoe follows one board and the hands stay on the rail with small clearance. Garments join at the hips, shoulders, cuffs and shoes. The stride and grip are prescribed. Sampled checks do not establish balance or contact forces.",
       "assessment": "reasonable"
     },
     {
