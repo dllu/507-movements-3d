@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {wheelFlume, wheelSpray} from './wheel-water.js';
 import {horizontalVane,horizontalRing,horizontalPlate,horizontalTurned} from './horizontal-turbine-solids.js';
 import {poly,circle,polygonClipping} from './finite-plate-geometry.js';
 import {
@@ -390,25 +390,14 @@ function horizontalOvershotWaterWheel(movement) {
   bearingCone.userData.role = 'fixed-conical-upper-bearing-seat';
   root.add(bearingCone);
 
-  const flume = boxBetween(
-    flumeUpstreamPoint,
-    nozzlePoint,
-    0.92,
-    0.20,
-    frameMaterial,
-    'inclined-fixed-headrace-flume-above-horizontal-wheel',
-  );
-  // Brown's spout is a long, narrow open trough (a floor and two side walls)
-  // running up out of his frame.
   const spoutExtension = spoutExtensionLength;
-  {
-    const length = flume.geometry.parameters.width + spoutExtension;
-    const parts = [new THREE.BoxGeometry(length, .05, .56).translate(-spoutExtension / 2, -.075, 0),
-      ...[-1, 1].map(side => new THREE.BoxGeometry(length, .24, .05).translate(-spoutExtension / 2, .02, side * .255))];
-    flume.geometry.dispose();
-    flume.geometry = mergeGeometries(parts);
-    parts.forEach(part => part.dispose());
-  }
+  const spoutAxis = nozzlePoint.clone().sub(flumeUpstreamPoint).normalize();
+  const spoutLength = nozzlePoint.distanceTo(flumeUpstreamPoint) + spoutExtension;
+  const trough = wheelFlume(spoutLength, 0.28, 0.05, 0.14, spoutAxis);
+  const flume = new THREE.Mesh(trough.geometry, frameMaterial);
+  flume.position.copy(nozzlePoint).addScaledVector(spoutAxis, -spoutLength / 2);
+  flume.quaternion.setFromRotationMatrix(trough.rotation);
+  flume.userData.role = 'inclined-fixed-headrace-flume-above-horizontal-wheel';
   root.add(flume);
   // Brown draws the spout free of the overhead beam, running on out of the
   // picture to the upper right, so no brace or hanger is modelled.
@@ -447,11 +436,9 @@ function horizontalOvershotWaterWheel(movement) {
   // spout's own fall gives it (frictionless, v = sqrt(2 g h)), so the jet
   // sags only as much as gravity makes it and strikes where it lands.
   const jetAcross = new THREE.Vector3(0, 0, 1).applyQuaternion(flume.quaternion);
-  const spoutAxis = nozzlePoint.clone().sub(flumeUpstreamPoint).normalize();
   const spoutFloorNormal = new THREE.Vector3(0, 1, 0).applyQuaternion(flume.quaternion);
   const streamSurfaceOffset = -0.015;
   const mouth = nozzlePoint.clone().addScaledVector(spoutFloorNormal, streamSurfaceOffset);
-  const spoutLength = nozzlePoint.distanceTo(flumeUpstreamPoint) + spoutExtension;
   const launchSpeed = Math.sqrt(2 * STREAM_GRAVITY * spoutLength * -spoutAxis.y);
   const flumeStreamPath = guidedPath([
     flumeUpstreamPoint.clone().addScaledVector(spoutAxis, -spoutExtension + 0.05)
@@ -483,7 +470,7 @@ function horizontalOvershotWaterWheel(movement) {
   // along that edge.
   const cornerLocal = new THREE.Vector3(bladeOuterRadius, 0.16, 0);
   const edgeLocal = new THREE.Vector3(0, Math.cos(0.62), -Math.sin(0.62));
-  const runOff = 0.45, spillDrop = 0.25, spillAge = 0.62, spillSamples = 22;
+  const runOff = 1.15, spillAge = 0.62, spillSamples = 22;
   // Wet sector, measured from the strike in the direction of rotation.
   // Pass 94: the water reaches the end of a board only after running out
   // along it from the strike (the film below), so the sheet a board sheds
@@ -507,13 +494,17 @@ function horizontalOvershotWaterWheel(movement) {
       const angle = sourcePoseBladeOffset + bladeIndex * bladePitch + spin * inputAngularSpeed * (time - age);
       const radial = horizontalRadial(angle), tangent = horizontalTangent(angle).multiplyScalar(spin);
       const corner = cornerLocal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
-      const velocity = tangent.clone().multiplyScalar(rimSpeed).addScaledVector(radial, runOff).setY(-spillDrop);
+      const velocity = tangent.clone().multiplyScalar(rimSpeed).addScaledVector(radial, runOff);
       points.push(corner.addScaledVector(velocity, age).add(new THREE.Vector3(0, -0.5 * STREAM_GRAVITY * age * age, 0)));
       speeds.push(Math.hypot(velocity.x, velocity.y - STREAM_GRAVITY * age, velocity.z));
       times.push(age);
       flows.push(wetness(angle));
       axes.push(edgeLocal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angle));
     }
+    // Water rolls off along the board. Start the sweep normal to the
+    // edge, so even the underside of the first section clears the wood.
+    const firstEdge = points[0];
+    points[1].copy(firstEdge).multiplyScalar(1 + runOff * times[1] / bladeOuterRadius).setY(firstEdge.y);
     // Dry stretches carry no water: fold them onto the nearest wet sample so
     // the sheet's extent is only its water.
     const wet = flows.map((flow) => flow > 0.02), first = wet.indexOf(true), last = wet.lastIndexOf(true);
@@ -527,8 +518,8 @@ function horizontalOvershotWaterWheel(movement) {
     const initial = spillPath(bladeIndex, 0);
     let flows = initial.flows, axes = initial.axes;
     const stream = new WaterStream(initial, {
-      width: 0.24, thickness: 0.03, widthAxis: (i) => axes[i], widthExponent: 0.3,
-      spread: {start: 0.25, width: 1.8, thickness: 1.3}, fadeOut: 0.5,
+      width: 0.15, thickness: 0.035, widthAxis: (i) => axes[i], widthExponent: 0.3,
+      spread: {start: 0.15, width: 0.52, thickness: 1.28}, fadeOut: 0.67,
       cyclePeriod: cycleDuration, streakRate: 1.5, streakAcross: 5, opacity: 0.42,
       // Each sample carries the water its board held when it was released.
       // (A dry sample collapses to a point; a wet one keeps some thickness
@@ -546,7 +537,10 @@ function horizontalOvershotWaterWheel(movement) {
       if (stream.visible) stream.setPath(path);
     };
     stream.userData.setTime(0);
-    root.add(stream);
+    root.add(stream, wheelSpray(stream, {
+      seed: 4330 + bladeIndex, cyclePeriod: cycleDuration, lifetime: spillAge, count: 40, radius: 0.027,
+      spread: new THREE.Vector3(0.51, 0.25, 0.51),
+    }));
     return stream;
   });
   const spill = spills[0];
@@ -609,7 +603,8 @@ function horizontalOvershotWaterWheel(movement) {
         `#include <normal_fragment_maps>
         {
           float facing = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
-          diffuseColor.a = min(1.0, diffuseColor.a * (0.8 + 0.6 * pow(1.0 - facing, 2.0)));
+          diffuseColor.rgb *= vec3(.32, 1.15, 1.27);
+          diffuseColor.a = min(1.0, diffuseColor.a * (1.05 + 0.35 * pow(1.0 - facing, 2.0)));
         }`,
       );
     };
@@ -644,7 +639,22 @@ function horizontalOvershotWaterWheel(movement) {
       const path = filmPath(bladeIndex, time);
       ({flows, wetFirst, wetLast} = path);
       film.visible = flows.some((flow) => flow > filmWetFlow);
-      if (film.visible) film.setPath(path);
+      if (!film.visible) return;
+      film.setPath(path);
+      // At the sharp turn from falling jet to running film, even an
+      // elevated centreline can swing the underside of the sweep through
+      // the pitched board. Compress just that underside toward the face.
+      const p = film.geometry.attributes.position;
+      for (let k = 0; k < p.count; ++k) {
+        if (p.getX(k) >= bladeOuterRadius) continue;
+        const height = (p.getY(k) - cornerLocal.y) * faceNormal.y + p.getZ(k) * faceNormal.z;
+        if (height >= 0.046) continue;
+        const lift = 0.042 + 0.004 * Math.exp((height - 0.046) / 0.004) - height;
+        p.setY(k, p.getY(k) + faceNormal.y * lift);
+        p.setZ(k, p.getZ(k) + faceNormal.z * lift);
+      }
+      film.geometry.computeBoundingSphere();
+      film.geometry.computeBoundingBox();
     };
     film.userData.setTime(0);
     bladeGroups[bladeIndex].add(film);
@@ -713,8 +723,8 @@ function horizontalOvershotWaterWheel(movement) {
   const update = (time) => {
     const state = stateAtTime(time);
     rotor.rotation.y = state.wheelAngle;
-    updateWater(time);
     for (const sheet of spills) sheet.userData.setTime(time);
+    updateWater(time);
     for (const film of films) film.userData.setTime(time);
     const jetPhase = THREE.MathUtils.euclideanModulo(time / 0.82, 1);
     for (let markerIndex = 0; markerIndex < jetMarkers.length;

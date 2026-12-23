@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {WaterStream,collectWaterStreams,guidedPath,ballisticPath,joinPaths} from './water-stream.js';
+import {WaterStream,collectWaterStreams,guidedPath,ballisticPath,joinPaths,solveBallisticSpeed} from './water-stream.js';
 import {poly,circle,plate,turned,disk,polygonClipping} from './finite-plate-geometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {makeCellWaterGeometry,updateClippedCell} from './clipped-fluid-cell.js';
@@ -526,9 +526,8 @@ function tippingWaterMeter(movement) {
     Math.sin(flumeAngle),
     0,
   );
-  // The lip stands a little right of the axis: the slow sheet leaving it
-  // curves down to land just beside the divider foot on the raised side.
-  const flumeLipX = streamX + 0.12;
+  // Leave room for the arc from the flume to the top of the divider.
+  const flumeLipX = streamX + 0.60;
   const flumeOutlet = new THREE.Vector3(flumeLipX, streamOutletY, 0);
   const flumeCenter = flumeOutlet.clone().addScaledVector(
     flumeDirection,
@@ -573,16 +572,52 @@ function tippingWaterMeter(movement) {
   // stream: it runs down the flume floor, leaves the lip slowly and falls on
   // a projectile path past the swinging divider top into the raised half.
   flume.updateMatrix();
-  const onFlumeFloor = (along) => new THREE.Vector3(along, 0.075, 0).applyMatrix4(flume.matrix);
-  const lipSpeed = 0.3;
-  const fallingWater = new WaterStream(joinPaths(
-    guidedPath([onFlumeFloor(flumeLength / 2 - 0.05), onFlumeFloor(-flumeLength / 2)], {speed: lipSpeed, samples: 24}),
-    ballisticPath({origin: onFlumeFloor(-flumeLength / 2), velocity: flumeDirection.clone().multiplyScalar(-lipSpeed),
-      endY: 0.8, samples: 24}),
-  ), {
-    width: 0.3, thickness: 0.03, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.4,
-    foam: {start: 0.92, amount: 0.4}, cyclePeriod: cycleDuration, streakRate: 1.2, opacity: 0.5,
+  const onFlumeFloor = (along) => new THREE.Vector3(along, 0.115, 0).applyMatrix4(flume.matrix);
+  const lip = onFlumeFloor(-flumeLength / 2);
+  const direction = flumeDirection.clone().negate();
+  const lipSpeed = solveBallisticSpeed({
+    origin: lip, direction, target: new THREE.Vector3(streamX, pivot.y + dividerTopLocalY, 0),
   });
+  const velocity = direction.multiplyScalar(lipSpeed);
+  const feed = guidedPath([onFlumeFloor(flumeLength / 2 - 0.05), lip], {speed: lipSpeed, samples: 24});
+  const fallSamples = 36;
+  const delivery = joinPaths(feed, ballisticPath({origin: lip, velocity, endY: 0, samples: fallSamples}));
+  const fallingWater = new WaterStream(delivery, {
+    width: .314, thickness: .069, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: .6,
+    foam: {start: .95, amount: .35}, cyclePeriod: cycleDuration, streakRate: 1.2, opacity: .62,
+  });
+  // End the ballistic part where it first strikes a free surface, the
+  // divider, or the floor. In particular the stream cannot run through
+  // the divider when the trough rocks through level.
+  const updateInlet = (angle, leftLevel, rightLevel) => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const firstHit = (t) => {
+      const x = lip.x + velocity.x * t - pivot.x;
+      const y = lip.y + velocity.y * t - .5 * gravity * t * t - pivot.y;
+      const u = x*c + y*s, v = y*c - x*s;
+      const half = .069 * (lipSpeed / Math.hypot(velocity.x, velocity.y - gravity*t)) ** .4;
+      return (Math.abs(u) <= sideWallThickness/2 + half && v <= dividerTopLocalY + half*.3) ||
+        v <= floorTopLocalY + half*.3 || y <= (u < 0 ? leftLevel : rightLevel);
+    };
+    // Scan before refining: the falling sheet can cross both sides
+    // of the divider, so a single bisection could miss the first hit.
+    let t = 0;
+    while (t < 1 && !firstHit(t)) t += .01;
+    let lo = t - .01;
+    for (let i = 0; i < 15; i++) {
+      const mid = (lo + t) / 2;
+      if (firstHit(mid)) t = mid;
+      else lo = mid;
+    }
+    for (let i = 1; i <= fallSamples; i++) {
+      const flight = t * i / fallSamples, k = feed.points.length - 1 + i;
+      delivery.points[k].set(lip.x + velocity.x * flight,
+        lip.y + velocity.y * flight - .5 * gravity * flight ** 2, 0);
+      delivery.speeds[k] = Math.hypot(velocity.x, velocity.y - gravity * flight);
+      delivery.times[k] = feed.times.at(-1) + flight;
+    }
+    fallingWater.setPath(delivery);
+  };
   fallingWater.userData.role =
     'fixed-location-continuous-water-fall-over-moving-divider';
   root.add(fallingWater);
@@ -609,7 +644,7 @@ function tippingWaterMeter(movement) {
       times: new Array(spillSamples + 1).fill(0),
     };
     const spill = new WaterStream(path, {
-      width: 0.34, thickness: 0.05, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.35,
+      width: 0.48, thickness: 0.065, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.35,
       spread: {start: 0.55, width: 1.4, thickness: 2.2}, fadeOut: 0.3, cyclePeriod: cycleDuration,
       streakRate: 1.3, opacity: 0.46,
     });
@@ -621,15 +656,37 @@ function tippingWaterMeter(movement) {
   const leftSpill = makeSpill('left');
   const rightSpill = makeSpill('right');
 
+  const innerX = .075, endX = troughHalfLength - .003, span = endX - innerX;
+  const bottom = floorTopLocalY + .004;
+  // Calibrate the full measure at the stop. Solve the triangular or
+  // trapezoidal wetted section for the scheduled volume at each tilt.
+  // A linear depth ramp used to create water as the trough tipped.
+  const fullArea = maximumWaterDepth ** 2 / (2 * Math.sin(maximumTiltAngle) * Math.cos(maximumTiltAngle));
   const updateWater = (water, side, fill, angle) => {
-    const minimumX=side<0?-troughHalfLength+.025:.075;
-    const maximumX=side<0?-.075:troughHalfLength-.025;
-    updateClippedCell(water,[[minimumX,floorTopLocalY+.004],[maximumX,floorTopLocalY+.004],[maximumX,floorTopLocalY+sideWallHeight-.02],[minimumX,floorTopLocalY+sideWallHeight-.02]],angle,fill,maximumWaterDepth,troughWidth-2*sideWallThickness-.02);
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const rise = span * Math.abs(s), mean = fill * fullArea * c / span;
+    const depth = mean < rise/2 ? Math.sqrt(2 * rise * mean) : mean + rise/2;
+    const min = side < 0 ? -endX : innerX, max = side < 0 ? -innerX : endX;
+    const top = floorTopLocalY + sideWallHeight - .02;
+    updateClippedCell(water, [[min, bottom], [max, bottom], [max, top], [min, top]],
+      angle, depth / maximumWaterDepth, maximumWaterDepth, troughWidth - 2 * sideWallThickness - .02);
+    water.visible = fill > .002;
+    return bottom * c + Math.min(min * s, max * s) + depth;
   };
 
-  const updateSpill = (spill, outlet, flow, side, angle) => {
-    spill.visible = flow > 0.004;
+  const updateSpill = (spill, level, rate, side, angle) => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const lipDepth = (level - side * endX * s) / c - bottom;
+    // The prescribed drain starts while the end is still uphill. Wait
+    // for the actual pool to reach it and fit the fall inside that depth.
+    const flow = rate * THREE.MathUtils.smoothstep(lipDepth, 0, .045);
+    spill.visible = flow > .002;
     if (!spill.visible) return;
+    const height = Math.min(.065 * flow ** .65, .49 * lipDepth);
+    const outlet = spill.spillPath.points[0];
+    outlet.set(side * endX * c - (bottom + height) * s,
+      pivot.y + side * endX * s + (bottom + height) * c, 0);
+    spill.options.thickness = height / flow ** .65;
     const speed = 0.9;
     const vx = side * speed * Math.cos(angle), vy = speed * Math.sin(angle) * side;
     const g = 9.81, dropY = outlet.y - groundY;
@@ -642,7 +699,7 @@ function tippingWaterMeter(movement) {
       speeds[i] = Math.hypot(vx, vy - g * t);
       times[i] = t;
     }
-    spill.flow = Math.max(0.004, flow);
+    spill.flow = flow;
     spill.setPath(spill.spillPath);
   };
 
@@ -650,10 +707,11 @@ function tippingWaterMeter(movement) {
   const update = (time) => {
     const state = stateAtTime(time);
     trough.rotation.z = state.troughAngle;
-    updateWater(leftWater, -1, state.leftFill, state.troughAngle);
-    updateWater(rightWater, 1, state.rightFill, state.troughAngle);
-    updateSpill(leftSpill, state.leftOutletPoint, state.leftDrainFlow, -1, state.troughAngle);
-    updateSpill(rightSpill, state.rightOutletPoint, state.rightDrainFlow, 1, state.troughAngle);
+    const leftLevel = updateWater(leftWater, -1, state.leftFill, state.troughAngle);
+    const rightLevel = updateWater(rightWater, 1, state.rightFill, state.troughAngle);
+    updateInlet(state.troughAngle, leftLevel, rightLevel);
+    updateSpill(leftSpill, leftLevel, state.leftDrainFlow, -1, state.troughAngle);
+    updateSpill(rightSpill, rightLevel, state.rightDrainFlow, 1, state.troughAngle);
     updateStreams(time);
     const flowPhase = THREE.MathUtils.euclideanModulo(time / 0.72, 1);
     for (let index = 0; index < streamMarkers.length; index += 1) {

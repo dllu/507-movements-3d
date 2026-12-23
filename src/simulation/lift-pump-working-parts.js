@@ -3,6 +3,7 @@ import {horizontalRing, horizontalTurned, horizontalPlate} from './horizontal-tu
 import {curvedPipeWall, mergePassageParts} from './finite-fluid-passages.js';
 import {boredPlanarLinkGeometry} from './bored-planar-link.js';
 import {circle, capsule, poly, plate, polygonClipping, turned} from './finite-plate-geometry.js';
+import {CHECK_GAP as WATER_GAP, checkWater, movingColumn, pumpFlow, suctionCheckWater} from './pump-check-water.js';
 import {sectionMeshInPlace} from './cutaway-section.js';
 
 const replace = (mesh, geometry) => { mesh.geometry.dispose(); mesh.geometry = geometry; };
@@ -106,35 +107,6 @@ export function clackHinge({pivot,frame,side,disk,seatMaterial,pinRadius,pinLeng
   return {pin,lug,bearings};
 }
 
-// Pass 88: waters stand this far off the section plane and the faces they
-// would otherwise share with a solid.
-const WATER_GAP=.006;
-
-// 448's water above the bucket and in the pump head as one closed body,
-// already sectioned: the back half of the stepped surface of revolution
-// (barrel radius from `bottom` to the step, head radius from the step to
-// the spout level) and its cut face, set back WATER_GAP behind the plane.
-// The vertex layout is independent of `bottom`, so updates copy positions.
-function bucketAndHeadWater({barrelRadius:r1,headRadius:r2,step,top},bottom,segments=64){
-  const positions=[],normals=[],profile=[[bottom,0],[bottom,r1],[step,r1],[step,r2],[top,r2],[top,0]];
-  const faceNormal=[[0,-1],null,[0,-1],null,[0,1]];
-  for(let i=0;i<profile.length-1;i++){
-    const [y0,a0]=profile[i],[y1,a1]=profile[i+1];
-    for(let k=0;k<segments;k++){
-      const t0=Math.PI*(1+k/segments),t1=Math.PI*(1+(k+1)/segments);
-      const v=(t,y,r)=>[r*Math.cos(t),y,r*Math.sin(t)-WATER_GAP];
-      const n=t=>faceNormal[i]?[0,faceNormal[i][1],0]:[Math.cos(t),0,Math.sin(t)];
-      for(const [t,y,r] of [[t0,y0,a0],[t1,y0,a0],[t1,y1,a1],[t0,y0,a0],[t1,y1,a1],[t0,y1,a1]]){positions.push(...v(t,y,r));normals.push(...n(t));}
-    }
-  }
-  const cut=[[-r1,bottom],[r1,bottom],[r1,step],[-r1,step],[-r2,step],[r2,step],[r2,top],[-r2,top]];
-  for(const [a,b,c] of [[0,1,2],[0,2,3],[4,5,6],[4,6,7]])for(const q of [a,b,c]){positions.push(cut[q][0],cut[q][1],-WATER_GAP);normals.push(0,0,1);}
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
-  return geometry;
-}
-
 // 448's hand lever in its own plane: a band of half-width `width(s)` along
 // the old tube centreline (sampled in x, y), flaring (smoothstep over
 // `flare`) into the rod eye, the pivot eye and the end ring, with the bores
@@ -159,7 +131,6 @@ export function correctLiftPumpParts(root, id) {
   const d=root.userData,b=d.blocks,g=d.geometry,modern=id===449;
   b.base.visible=false;
   b.barrel.material.opacity=.18;
-  b.lowerChamberWater.material.opacity=.26;
   if(b.spoutWater)b.spoutWater.material.opacity=.45;
   for(const o of root.children)if(o.userData.role?.includes('source-water') ||
     (!o.userData.role && o.geometry?.type==='TorusGeometry' && o.position.y < -1.8))o.visible=false;
@@ -181,6 +152,7 @@ export function correctLiftPumpParts(root, id) {
     [-p.height/2,p.radiusBottom-.045],[-p.height/2,p.radiusBottom],
     [pipeTop,pipeTopRadius],[pipeTop,pipeTopRadius-.045],
   ]));
+  suctionCheckWater(b.suctionWater, p, pipeTop, pipeTopRadius, .32);
   replace(b.footValveSeat,horizontalRing(.32,.70,footTop-.10,footTop));
   b.footValveSeat.rotation.set(0,0,0);
   replace(b.pistonBody,horizontalRing(.24,g.pistonRadius,-g.pistonThickness/2,g.pistonThickness/2));
@@ -207,8 +179,9 @@ export function correctLiftPumpParts(root, id) {
     // The rising main opens into the enlarged flap chamber instead of running
     // an unbroken narrow pipe through the moving flap.
     const lower=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(.62,1.48,0),new THREE.Vector3(1.12,1.54,0),
-      new THREE.Vector3(1.45,1.89,0),new THREE.Vector3(1.45,2.25,0),
+      new THREE.Vector3(.686,1.487,0),new THREE.Vector3(.87,1.487,0),
+      new THREE.Vector3(1.10,1.51,0),new THREE.Vector3(1.34,1.67,0),
+      new THREE.Vector3(1.45,1.96,0),new THREE.Vector3(1.45,2.25,0),
     ]);
     const upper=new THREE.LineCurve3(new THREE.Vector3(1.45,3.15,0),new THREE.Vector3(1.45,3.70,0));
     replace(b.deliveryPipe,mergePassageParts([curvedPipeWall(lower,.24,.30,64),curvedPipeWall(upper,.24,.30,12)]));
@@ -216,6 +189,16 @@ export function correctLiftPumpParts(root, id) {
       [-.48,.24],[-.48,.30],[-.34,.48],[.30,.48],[.42,.30],[.42,.24],
       [.30,.425],[-.34,.425],
     ]));b.deliveryBell.position.set(1.45,g.deliveryFlapY,0);
+    // The elbow and the flared valve box are one primed passage, down
+    // to the narrower bore through the delivery seat.
+    const seatY = b.deliveryFlapSeat.position.y;
+    checkWater(b.deliveryWater, [
+      [g.deliveryFlapY - .34, .411],
+      [seatY - .055 - WATER_GAP, .411], [seatY - .055 - WATER_GAP, .196],
+      [seatY + WATER_GAP, .196], [seatY + WATER_GAP, .411],
+      [g.deliveryFlapY + .30, .411], [g.deliveryFlapY + .42, .226],
+      [upper.getPoint(1).y - WATER_GAP, .226],
+    ], {curve: lower, radius: .226, mouth: {axis: 0, radius: .686}});
     const seatOutline=polygonClipping.difference(poly(circle([0,0],.425,128)),poly(circle([0,0],.21,128)),
       poly([[-.397,-.071],[-.245,-.071],[-.245,.071],[-.397,.071]]));
     replace(b.deliveryFlapSeat,horizontalPlate(seatOutline,-.055,0));
@@ -253,15 +236,13 @@ export function correctLiftPumpParts(root, id) {
       // welded cut stays consistently wound.
       horizontalRing(.70,.78,shellBottom,shoulderY-.075),
       horizontalRing(.70,headOuter,shoulderY-.08,shoulderY),
-      portedBarrel(headInner,headOuter,shoulderY-.005,headTop-.075,2.20,.23,-1),
+      // The round socket lies inside the spout's 0.19–0.25 wall. A
+      // larger rectangular window here left daylight around the pipe.
+      roundPortedBarrel(headInner,headOuter,shoulderY-.005,headTop-.075,2.225,.222,-1,256),
       horizontalRing(headInner,1.24,headTop-.08,headTop),
     ]));
     d.pumpHead={shoulderY,headTop,headInner,headOuter};
-    // Pass 88: the water above the bucket and the head water are one body:
-    // one sectioned surface from the bucket up the barrel, out over a step
-    // standing WATER_GAP above the shoulder, to the spout level (see
-    // bucketAndHeadWater), rebuilt as the bucket moves.
-    d.pumpHeadWater={barrelRadius:g.barrelWaterRadius,headRadius:headInner-.05,step:shoulderY+WATER_GAP,top:g.spoutWaterLevelY};
+    d.pumpHeadWater={barrelRadius:.686,headRadius:headInner-.014,step:shoulderY+WATER_GAP,top:g.spoutWaterLevelY};
     const linkGeometry=boredPlanarLinkGeometry({length:g.connectingRodLength,width:.10,eyeRadius:.15,boreRadius:.075,depth:.08});
     linkGeometry.translate(-g.connectingRodLength/2,0,0).rotateZ(Math.PI/2).scale(1,1/g.connectingRodLength,1);
     replace(b.connectingRod,linkGeometry);
@@ -344,23 +325,31 @@ export function correctLiftPumpParts(root, id) {
   if(b.flapBearings)b.flapBearings[1].visible=false; // its cut-away half would float in front of the section
   if(b.footFlapBearings)b.footFlapBearings[1].visible=false;
   if(b.pistonFlapBearings)b.pistonFlapBearings[1].visible=false;
-  const waters=[b.suctionWater,b.lowerChamberWater,modern?b.upperChamberWater:null,b.spoutWater,b.deliveryWater].filter(Boolean);
   for(const mesh of shells)sectionMeshInPlace(mesh,root);
   if(!modern){b.spout.material=b.barrel.material[0];b.spout.castShadow=b.spout.receiveShadow=true;}
-  // Pass 88: each water section stands WATER_GAP behind the plane, so its
-  // cut face does not lie on the cut faces of the checks, seats and pipes
-  // inside it (they flickered through it).
-  for(const mesh of waters){const m=mesh.material;sectionMeshInPlace(mesh,root);mesh.geometry.translate(0,0,-WATER_GAP);mesh.material=[m,m];}
-  if(!modern){
-    const w=b.upperChamberWater,h=d.pumpHeadWater;
-    w.geometry.dispose();w.geometry=bucketAndHeadWater(h,h.step-.5);w.position.set(0,0,0);w.scale.set(1,1,1);
-  }
+  // The bucket has an open bore right through the piston and its seat.
+  // In the primed pump it fills to just beneath the bucket check. The upper
+  // column follows the stepped seat, then widens into 448's open head.
+  const bore = .686, bottom = g.footValveSeatY + footTop + WATER_GAP;
+  const lower = movingColumn(b.lowerChamberWater, [
+    [0, bottom], [bore, bottom], [bore, -WATER_GAP], [.226, -WATER_GAP],
+    [.226, g.pistonThickness + .03 - WATER_GAP], [0, g.pistonThickness + .03 - WATER_GAP],
+  ], y => y > -.1);
+  const h = d.pumpHeadWater;
+  const upper = movingColumn(b.upperChamberWater, [
+    [0, .03 + WATER_GAP], [.354, .03 + WATER_GAP], [.354, WATER_GAP], [bore, WATER_GAP],
+    ...(modern ? [[bore, g.upperChamberTopY], [0, g.upperChamberTopY]]
+      : [[bore, h.step], [h.headRadius, h.step], [h.headRadius, h.top], [0, h.top]]),
+  ], y => y < .1);
+  if (!modern) b.upperChamberWater.userData.waterSurface = {levels: new THREE.Vector2(h.top, 0)};
+  const flow = pumpFlow(d);
   for(const rails of [b.barrelRearFrame,b.barrelRails])if(rails)rails.visible=false;
-  d.updateSolids=state=>{if(!modern){b.connectingRod.position.z=d.linkZ;
-    // The bucket water stops where the head water (with its neck) begins.
-    const h=d.pumpHeadWater,w=b.upperChamberWater,next=bucketAndHeadWater(h,Math.min(state.pistonTopY+.04,h.step-.001));
-    w.geometry.attributes.position.array.set(next.attributes.position.array);w.geometry.attributes.position.needsUpdate=true;
-    w.geometry.computeBoundingBox();w.geometry.computeBoundingSphere();next.dispose();w.position.set(0,0,0);w.scale.set(1,1,1);w.visible=true;}};
+  d.updateSolids = state => {
+    if (!modern) b.connectingRod.position.z = d.linkZ;
+    lower(state.pistonBottomY);
+    upper(state.pistonTopY);
+    flow(state, b.suctionWater, b.deliveryWater, false);
+  };
   d.animationTiming.targetCycleDuration=g.cycleDuration;
   d.minimumDisplayCycleSeconds=g.cycleDuration;
   d.hideGround=true;

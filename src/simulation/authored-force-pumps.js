@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {finishPumpWater} from './pump-check-water.js';
 import {correctForcePumpParts} from './force-pump-working-parts.js';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {
@@ -31,13 +32,6 @@ function setCylinderBetween(mesh, start, end) {
     delta.clone().normalize(),
   );
   mesh.scale.set(1, delta.length(), 1);
-}
-
-function setVerticalExtent(mesh, bottom, top) {
-  const height = Math.max(0.001, top - bottom);
-  mesh.position.y = (bottom + top) / 2;
-  mesh.scale.y = height;
-  mesh.visible = top > bottom;
 }
 
 function positiveC2Lobe(value) {
@@ -444,11 +438,6 @@ function ordinaryForcePump(movement) {
       + state.suctionValveLift;
     deliveryValveDisk.position.y = deliveryValveSeatY + 0.08
       + state.deliveryValveLift;
-    setVerticalExtent(
-      cylinderWater,
-      suctionValveSeatY + 0.11,
-      state.pistonBottomY - 0.04,
-    );
     const flowing = state.deliveryFlowRate > 0.002;
     deliveryMarkers.forEach((marker, index) => {
       const travel = THREE.MathUtils.euclideanModulo(
@@ -1135,11 +1124,6 @@ function airChamberForcePump(movement) {
     );
     deliveryValveDisk.position.y = deliveryValveSeatY + 0.08
       + state.deliveryValveLift;
-    setVerticalExtent(
-      cylinderWater,
-      suctionValveSeatY + 0.11,
-      state.pistonBottomY - 0.04,
-    );
     const chamberFraction = (state.chamberWaterVolume
       - chamberWaterMinimum) / (chamberWaterMaximum - chamberWaterMinimum);
     const chamberWaterHeight = 0.70 + 0.52 * chamberFraction;
@@ -1356,7 +1340,7 @@ function airChamberForcePump(movement) {
 }
 
 export function createAuthoredForcePumpMovement(movement) {
-  if (movement.id === 450) return applyCutawayFor(ordinaryForcePump(movement), 450);
-  if (movement.id === 451) return applyCutawayFor(airChamberForcePump(movement), 451);
+  if (movement.id === 450) return finishPumpWater(applyCutawayFor(ordinaryForcePump(movement), 450));
+  if (movement.id === 451) return finishPumpWater(applyCutawayFor(airChamberForcePump(movement), 451));
   return null;
 }

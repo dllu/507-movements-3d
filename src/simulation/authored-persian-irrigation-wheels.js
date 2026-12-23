@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {WaterStream,collectWaterStreams} from './water-stream.js';
-import {makeCellWaterGeometry,updateClippedCell} from './clipped-fluid-cell.js';
+import { bucketLoadGeometry, fillSuspendedBucket } from './suspended-bucket-water.js';
 import { curvedFloatChannel, portedFloatHub } from './water-lifting-solids.js';
 import { horizontalTurned } from './horizontal-turbine-solids.js';
 import { ring, capsule, plate, poly, circle, polygonClipping } from './finite-plate-geometry.js';
 import { makePersianBucketTrip } from './persian-bucket-trip.js';
-import { waterVolume } from './water-volume.js';
+import { waterVolume, waterVolumeMaterial } from './water-volume.js';
 import { flowingStreamSurface } from './flowing-stream-surface.js';
 import {
   PALETTE,
@@ -316,12 +316,7 @@ function persianIrrigationWheel(movement) {
     metalness: 0.15,
     roughness: 0.47,
   });
-  const waterMaterial = matte(PALETTE.fluid, {
-    opacity: 0.62,
-    roughness: 0.27,
-    side: THREE.DoubleSide,
-    transparent: true,
-  });
+  const waterMaterial = waterVolumeMaterial({ opacity: 0.55 });
   const paleWaterMaterial = matte(0x89d8e5, {
     opacity: 0.66,
     roughness: 0.23,
@@ -487,7 +482,7 @@ function persianIrrigationWheel(movement) {
     // Pass 69: a level body inscribed in the tapered bucket and clipped at
     // its lowest rim point, so a tipped bucket pours rather than holding a
     // disc of water through its staves.
-    const bucketWater = new THREE.Mesh(makeCellWaterGeometry(), waterMaterial);
+    const bucketWater = new THREE.Mesh(bucketLoadGeometry(), waterMaterial);
     bucketWater.userData.role =
       `gravity-level-water-load-in-bucket-${index + 1}`;
     bucket.add(bucketWater);
@@ -598,6 +593,8 @@ function persianIrrigationWheel(movement) {
     halfWidth: 1.44,
     depth: 0.9,
     thickness: 0.8,
+    opacity: .25,
+    streakLength: 1.8,
     speed: streamVelocityX,
     cyclePeriod: cycleDuration,
     role: 'rightward-stream-current-surface-driving-floats',
@@ -687,29 +684,14 @@ function persianIrrigationWheel(movement) {
   receiverBridge.position.set(.10,highDeliveryY,1.00);
   receiverBridge.userData.role='fixed-receiver-to-standard-bridge';root.add(receiverBridge);
 
-  const payloadHalfDepth = 0.12, payloadFloor = -0.59, payloadRim = -0.16, payloadRise = 0.34;
-  const payloadHalfWidth = (y) => {
-    const r = 0.20 + 0.07 * (y + 0.64) / 0.5;
-    return Math.sqrt(Math.max(0.001, r * r - payloadHalfDepth ** 2)) - 0.01;
-  };
-  const payloadOutline = [[-payloadHalfWidth(payloadFloor), payloadFloor], [payloadHalfWidth(payloadFloor), payloadFloor],
-    [payloadHalfWidth(payloadRim), payloadRim], [-payloadHalfWidth(payloadRim), payloadRim]];
-  const updateBucketWater = (water, fill, bucketTipAngle) => {
-    const c = Math.cos(bucketTipAngle), sn = Math.sin(bucketTipAngle);
-    const ys = payloadOutline.map(([x, y]) => x * sn + y * c);
-    const rimLimit = Math.min(ys[2], ys[3]) - Math.min(...ys);
-    const level = Math.min(fill, Math.max(0, rimLimit - 0.01) / payloadRise);
-    updateClippedCell(water, payloadOutline, bucketTipAngle, level, payloadRise, 2 * payloadHalfDepth);
-    water.visible = level > 0.01;
-  };
-
+  const payload = { floor: -0.592, rim: -0.147, floorRadius: 0.201, rimRadius: 0.259, fullRise: 0.365 };
   const updateSpill = (spill, bucketState) => {
     spill.visible = bucketState.dischargeFlow > .004;
     if (!spill.visible) return;
     const lip = rotateVector2(new THREE.Vector2(-.27, -.14), bucketState.bucketTipAngle);
     const x0 = bucketState.pivotPosition.x + lip.x, y0 = bucketState.pivotPosition.y + lip.y;
     const vx = -0.35 * Math.cos(bucketState.bucketTipAngle), g = 9.81;
-    const tEnd = Math.min(1, bucketState.dischargeFlow / 0.3) * Math.sqrt(2 * Math.max(0.05, y0 - highDeliveryY) / g);
+    const tEnd = Math.min(1, bucketState.dischargeFlow / 0.3) * Math.sqrt(2 * Math.max(0.05, y0 - highDeliveryY - 0.065) / g);
     const {points, speeds, times} = spill.spillPath;
     for (let i = 0; i < points.length; i += 1) {
       const t = tEnd * i / (points.length - 1);
@@ -717,7 +699,8 @@ function persianIrrigationWheel(movement) {
       speeds[i] = Math.hypot(vx, g * t) + 0.3;
       times[i] = t;
     }
-    spill.flow = 0.25 + 0.75 * bucketState.dischargeFlow;
+    spill.flow = bucketState.dischargeFlow;
+    spill.material.opacity = 0.55 * THREE.MathUtils.smoothstep(bucketState.dischargeFlow, 0.004, 0.18);
     spill.setPath(spill.spillPath);
   };
 
@@ -729,11 +712,7 @@ function persianIrrigationWheel(movement) {
     for (let index = 0; index < floatCount; index += 1) {
       const bucketState = state.bucketStates[index];
       buckets[index].rotation.z = bucketState.bucketLocalAngle;
-      updateBucketWater(
-        bucketWaters[index],
-        bucketState.bucketFill,
-        bucketState.bucketTipAngle,
-      );
+      fillSuspendedBucket(bucketWaters[index], payload, bucketState.bucketTipAngle, bucketState.bucketFill);
       updateSpill(bucketSpills[index], bucketState);
       floatWaters[index].visible = bucketState.floatWaterFill > 0.015;
       floatWaters[index].material.opacity =

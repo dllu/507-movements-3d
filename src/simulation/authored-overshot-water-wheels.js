@@ -7,6 +7,8 @@ import {
   matte,
 } from './primitives.js';
 import {WaterSpray,WaterStream,ballisticPath,collectWaterStreams,guidedPath,joinPaths} from './water-stream.js';
+import {wheelSpray} from './wheel-water.js';
+import {waterVolumeMaterial} from './water-volume.js';
 
 const FULL_TURN = Math.PI * 2;
 
@@ -338,12 +340,8 @@ function overshotWaterWheel(movement) {
     metalness: 0.20,
     roughness: 0.48,
   });
-  const waterMaterial = matte(PALETTE.fluid, {
-    opacity: 0.74,
-    roughness: 0.35,
-    side: THREE.DoubleSide,
-    transparent: true,
-  });
+  const waterMaterial = waterVolumeMaterial({opacity: 0.58});
+  waterMaterial.side = THREE.DoubleSide;
   const paleWaterMaterial = matte(0x70bfd0, {
     opacity: 0.46,
     roughness: 0.32,
@@ -551,55 +549,98 @@ function overshotWaterWheel(movement) {
   });
   feedSplash.userData.role = 'splash-where-feed-enters-buckets';
   root.add(feedSplash);
-  // The buckets spill over their lower lips once past the horizontal; the
-  // spilled water leaves the wheel's edge with the rim's downward speed and
-  // falls as a curtain to the tail floor, whitening where it lands.
-  const rimSpeed = inputAngularSpeed * wheelRadius;
-  const spillAngle = THREE.MathUtils.degToRad(-8);
+  // A falling streakline for each pouring lip. The lower partition is
+  // one pitch ahead of the root. Each drop starts just over its tip
+  // with the tip velocity at release plus outward runoff.
   const tailFloorY = -3.07;
-  // Pass 70: Brown's spill is a broad spray, not a thin jet. Its inner edge
-  // hugs the wheel's outer circle (the water leaves every descending bucket
-  // over the lower-right quadrant) and its outer edge stays about 1.1 R out,
-  // so it widens as the rim falls away: about 0.15 R at the spill and 0.4 R
-  // on the pit floor. The curtain is one continuous sheet whose centre and
-  // thickness follow those two edges; its fall speed is free fall from the
-  // rim's downward speed.
-  const clearRadius = 2.88;
-  const outerX = 3.1;
-  // Smooth maximum of the rim circle and the floor-level edge, so the sheet
-  // has no crease where the two meet.
-  const innerXAt = (y) => {
-    const rim = Math.sqrt(Math.max(0, clearRadius ** 2 - y * y)) + 0.02;
-    return (rim + 1.98 + Math.hypot(rim - 1.98, 0.35)) / 2;
+  const pitch = FULL_TURN / bucketCount;
+  const [tipRadius, tipAngle] = PARTITION.at(-1);
+  const pourStart = THREE.MathUtils.degToRad(14);
+  const pourEnd = THREE.MathUtils.degToRad(-42);
+  const pourDuration = (pourStart - pourEnd) / inputAngularSpeed;
+  const runoff = 1.55;
+  const lipHeight = 0.066;
+  const samples = 24;
+  const sampleFall = (elapsed, age, point) => {
+    const angle = pourStart - pitch + tipAngle - inputAngularSpeed * (elapsed - age);
+    const x = tipRadius * Math.cos(angle), y = tipRadius * Math.sin(angle);
+    const vx = inputAngularSpeed * y + runoff, vy = -inputAngularSpeed * x;
+    point.set(x + age * vx, y + lipHeight + age * (vy - 0.5 * gravity * age), 0);
+    return Math.hypot(vx, vy - gravity * age);
   };
-  const curtainTopY = Math.sin(spillAngle) * (wheelRadius + 0.16);
-  const curtainSamples = 28;
-  const curtainPoints = [], curtainHalf = [];
-  for (let i = 0; i <= curtainSamples; i += 1) {
-    const y = curtainTopY + (tailFloorY + 0.03 - curtainTopY) * i / curtainSamples;
-    const inner = innerXAt(y);
-    curtainPoints.push(new THREE.Vector3((inner + outerX) / 2, y, 0));
-    curtainHalf.push((outerX - inner) / 2);
-  }
-  const fallSpeed0 = rimSpeed * 0.55;
-  const dischargeWater = new WaterStream(guidedPath(curtainPoints, {
-    samples: curtainSamples,
-    speedAt: (u) => Math.sqrt(fallSpeed0 ** 2 + 2 * gravity * u * (curtainTopY - tailFloorY)),
-  }), {
-    width: 0.44, thickness: 0.07, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.1,
-    spread: {start: 0.1, width: 1.05, thickness: 1}, fadeIn: 0.1, fadeOut: 0.06,
-    foam: {start: 0.7, amount: 0.7}, section: (i, u, [a]) => [a, curtainHalf[i]],
-    cyclePeriod, streakRate: 1.4, streakAcross: 7, opacity: 0.32, radialSegments: 20,
+  // A pour including its oldest drops lasts less than three pitches.
+  // Three recycled sheets can therefore cover all twelve buckets.
+  const sheets = Array.from({length: 3}, (_, index) => {
+    const path = {
+      points: Array.from({length: samples + 1}, (_, i) => new THREE.Vector3(0, -i / samples, 0)),
+      speeds: new Float32Array(samples + 1).fill(1),
+      times: new Float64Array(samples + 1),
+      flows: new Float32Array(samples + 1),
+    };
+    const sheet = new WaterStream(path, {
+      cyclePeriod, streakRate: 2.5, streakAcross: 6, opacity: 0.47,
+      radialSegments: 16, foam: {start: 0.58, amount: 0.45},
+      section: (i) => {
+        const strength = path.flows[i], age = path.times[i];
+        return [0.42 * strength, (0.029 + 0.34 * age) * strength];
+      },
+    });
+    sheet.userData.role = 'water-spilled-from-descending-buckets-falling-to-tail-floor';
+    const splash = new WaterSpray({
+      origin: new THREE.Vector3(), velocity: new THREE.Vector3(0.15, 1.25, 0),
+      spread: 0.55, count: 23, lifetime: 0.18, radius: 0.038,
+      cyclePeriod, seed: 431 + index, originSpread: new THREE.Vector3(0.12, 0, 0.35),
+    });
+    splash.userData.role = 'splash-of-spilled-water-on-tail-floor';
+    root.add(sheet, splash, wheelSpray(sheet, {
+      seed: 4300 + index, cyclePeriod, lifetime: 0.6, count: 55, radius: 0.028,
+      spread: new THREE.Vector3(0.92, 0, 0.82), floor: tailFloorY,
+    }));
+    const end = path.points.at(-1);
+    const update = (time) => {
+      const elapsed = THREE.MathUtils.euclideanModulo(
+        time - (sourcePoseBucketOffset + index * pitch - pourStart) / inputAngularSpeed,
+        cycleDuration * 3 / bucketCount,
+      );
+      const first = Math.max(0, elapsed - pourDuration);
+      sampleFall(elapsed, first, end);
+      splash.visible = false;
+      sheet.visible = end.y > tailFloorY && elapsed > 1e-5;
+      if (!sheet.visible) return;
+      // Height decreases monotonically with age. Clip exactly at the pit
+      // floor or at the leading drop if the pour has only just begun.
+      let last = elapsed;
+      sampleFall(elapsed, last, end);
+      if (end.y <= tailFloorY) {
+        splash.visible = true;
+        let lo = first;
+        for (let k = 0; k < 20; ++k) {
+          const mid = (lo + last) / 2;
+          sampleFall(elapsed, mid, end);
+          if (end.y > tailFloorY) lo = mid;
+          else last = mid;
+        }
+      }
+      for (let i = 0; i <= samples; ++i) {
+        const age = first + (last - first) * i / samples;
+        const progress = (elapsed - age) / pourDuration;
+        path.times[i] = age;
+        path.speeds[i] = sampleFall(elapsed, age, path.points[i]);
+        path.flows[i] = Math.max(0.001, smoothStep5(progress / 0.22) * smoothStep5((1 - progress) / 0.65));
+      }
+      if (splash.visible) {
+        end.y = tailFloorY;
+        splash.origin.copy(end).y += 0.02;
+        splash.radius = 0.038 * path.flows[samples];
+      }
+      sheet.setPath(path);
+      // The oblique end section would otherwise extend into the pit floor.
+      const p = sheet.geometry.attributes.position;
+      for (let k = 0; k < p.count; ++k) if (p.getY(k) < tailFloorY) p.setY(k, tailFloorY);
+    };
+    return {sheet, splash, update};
   });
-  dischargeWater.userData.role = 'water-spilled-from-descending-buckets-falling-to-tail-floor';
-  root.add(dischargeWater);
-  const tailSplash = new WaterSpray({
-    origin: dischargeWater.path.points.at(-1).clone().setY(tailFloorY + 0.02),
-    velocity: new THREE.Vector3(0.2, 1.3, 0), spread: 0.8, count: 28, lifetime: 0.42, radius: 0.04,
-    cyclePeriod, seed: 431, originSpread: new THREE.Vector3(0.5, 0, 0.4),
-  });
-  tailSplash.userData.role = 'splash-of-spilled-water-on-tail-floor';
-  root.add(tailSplash);
+  const {sheet: dischargeWater, splash: tailSplash} = sheets[0];
   const updateWater = collectWaterStreams(root);
   const feedPathPoints = feedWater.path.points;
   const feedCurve = new THREE.CatmullRomCurve3(feedPathPoints.filter((_, i) => i % 4 === 0), false, 'centripetal');
@@ -652,6 +693,7 @@ function overshotWaterWheel(movement) {
   const update = (time) => {
     const state = stateAtTime(time);
     rotor.rotation.z = state.wheelAngle;
+    for (const sheet of sheets) sheet.update(time);
     updateWater(time);
     for (let bucketIndex = 0; bucketIndex < bucketCount;
       bucketIndex += 1) {
@@ -659,7 +701,13 @@ function overshotWaterWheel(movement) {
       const parts = bucketParts[bucketIndex];
       parts.waterLoad.rotation.z = -state.wheelAngle;
       updateBentCellWater(parts.waterBody, {lowerRoot: bucketState.worldAngle - FULL_TURN / bucketCount,
-        upperRoot: bucketState.worldAngle, fill: bucketState.waterFill, origin: bucketState.center, width: .96});
+        upperRoot: bucketState.worldAngle,
+        // Once filled, the sinking spill lip itself sets the volume. Taking
+        // the normalized torque load off a second time would open an air gap.
+        fill: bucketState.waterFill > 0.002
+          && THREE.MathUtils.euclideanModulo(inletAngle - bucketState.worldAngle, FULL_TURN) > fillTravelAngle
+          ? 1 : bucketState.waterFill,
+        origin: bucketState.center, width: .96});
     }
     const flowPhase = THREE.MathUtils.euclideanModulo(
       time / 0.82,
@@ -693,6 +741,7 @@ function overshotWaterWheel(movement) {
       bucketWaterBodies: bucketParts.map(({ waterBody }) => waterBody),
       bucketWaterLoads: bucketParts.map(({ waterLoad }) => waterLoad),
       dischargeWater,
+      dischargeSheets: sheets.map(({sheet}) => sheet),
       feedSplash,
       feedWater,
       tailSplash,

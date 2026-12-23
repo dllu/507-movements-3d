@@ -4,6 +4,7 @@ import {addDome,clackHinge,roundPortedBarrel} from './lift-pump-working-parts.js
 import {horizontalRing,horizontalTurned} from './horizontal-turbine-solids.js';
 import {curvedPipeWall,mergePassageParts} from './finite-fluid-passages.js';
 import {capsule,circle,poly,plate,polygonClipping} from './finite-plate-geometry.js';
+import {CHECK_GAP, checkWater, movingColumn, pumpFlow, suctionCheckWater} from './pump-check-water.js';
 import {latheSectionGeometry} from './cutaway-section.js';
 import {creaseIndexedNormals} from './crease-normals.js';
 const replace=(mesh,geometry)=>{mesh.geometry.dispose();mesh.geometry=geometry;};
@@ -93,10 +94,12 @@ export function correctForcePumpParts(root,id){
   const taper=(r0,r1,h)=>r0+(r1-r0)*(pipeTop+p.height/2)/h;
   replace(b.suctionPipe,horizontalTurned([[-p.height/2,p.radiusBottom-.045],[-p.height/2,p.radiusBottom],
     [pipeTop,taper(p.radiusBottom,p.radiusTop,p.height)],[pipeTop,taper(p.radiusBottom,p.radiusTop,p.height)-.045]]));
-  // Pass 88: the water column stops 0.006 under the seat ring, so its top
-  // face does not lie on the seat's underside.
-  {const w=b.suctionWater.geometry.parameters,bottom=-w.height/2,height=pipeTop-.006-bottom,top=w.radiusBottom+(w.radiusTop-w.radiusBottom)*height/w.height;
-   replace(b.suctionWater,new THREE.CylinderGeometry(top,w.radiusBottom,height,48).translate(0,bottom+height/2,0));}
+  suctionCheckWater(b.suctionWater, p, pipeTop, taper(p.radiusBottom,p.radiusTop,p.height), .30);
+  const floor = g.suctionValveSeatY + .035 + CHECK_GAP;
+  const lower = movingColumn(b.cylinderWater, [
+    [0, floor], [.691, floor], [.691, -CHECK_GAP], [0, -CHECK_GAP],
+  ], y => y > -.1);
+  const flow = pumpFlow(d);
   replace(b.suctionValveSeat,horizontalRing(.30,.704,-.065,.035));b.suctionValveSeat.rotation.set(0,0,0);
   // Pass 88: the piston's dark packing was a torus round the body's top
   // edge that ran into the body and 0.03 into the barrel wall; it is now a
@@ -154,17 +157,27 @@ export function correctForcePumpParts(root,id){
     b.deliveryValveBody.position.set(axisX,g.deliveryValveSeatY,0);b.deliveryValveBody.scale.set(1,1,1);
     replace(b.deliveryValveSeat,horizontalRing(.245,.425,-.055,.035));b.deliveryValveSeat.rotation.set(0,0,0);
     output=new THREE.CurvePath();output.add(inlet);output.add(new THREE.LineCurve3(inlet.getPoint(1),upper.getPoint(0)));output.add(upper);
-    // Pass 82: the valve chamber stands full of water round the flap (a
-    // turned body just inside the chamber's bore) between the rising elbow's
-    // water and the riser's, instead of a pipe-sized column through the flap.
-    const y0=inlet.getPoint(1).y,y1=upper.getPoint(0).y,cy=g.deliveryValveSeatY;
-    const chamberWater=new THREE.LatheGeometry([[0,y0],[.225,y0],[.415,cy-.23],[.415,cy+.30],[.225,y1],[0,y1]].map(([r,y])=>new THREE.Vector2(r,y)),64).translate(axisX,0,0);
-    replace(b.deliveryWater,mergeGeometries([new THREE.TubeGeometry(inlet,96,.18,16,false),chamberWater,new THREE.TubeGeometry(upper,24,.18,16,false)]));
+    // The water extends from inside the cylinder through the side port.
+    // Keep one surface through the elbow, the flared box, the seat's
+    // smaller opening and the rising main.
+    const cy = g.deliveryValveSeatY;
+    checkWater(b.deliveryWater, [
+      [cy - .23, .411],
+      [cy - .055 - CHECK_GAP, .411], [cy - .055 - CHECK_GAP, .231],
+      [cy + .035 + CHECK_GAP, .231], [cy + .035 + CHECK_GAP, .411],
+      [cy + .30, .411], [cy + .42, .221], [upper.getPoint(1).y - CHECK_GAP, .221],
+    ], {curve: risingElbow(-.691, axisX, -.72, .40), radius: .221, mouth: {axis: 0, radius: -.691}});
   }else{
     const x=g.chamberCenter.x;g.chamberCenter.y=2.15;
     inlet=risingElbow(pumpX-.71,x,-.15,.55);
     replace(b.pumpDeliveryPipe,curvedPipeWall(inlet,.215,.27,96));
-    replace(b.pumpDeliveryWater,new THREE.TubeGeometry(inlet,96,.18,16,false));
+    const seatBottom = g.deliveryValveSeatY - .055 - CHECK_GAP;
+    const seatTop = g.deliveryValveSeatY + .035;
+    checkWater(b.pumpDeliveryWater, [
+      [.42, .453], [seatBottom, .453],
+      [seatBottom, .226], [seatTop - CHECK_GAP, .226],
+    ], {curve: risingElbow(pumpX - .691, x, -.15, .55), radius: .201, mouth: {axis: pumpX, radius: -.691}});
+
     // Pass 80: the valve box under the bulb has a floor the delivery pipe
     // enters (its end stood open 0.2 inside the neck's bore), and the side
     // outlet leaves through a round port it fills.
@@ -187,9 +200,14 @@ export function correctForcePumpParts(root,id){
     replace(b.chamberShell,horizontalTurned([...outer,...inner.slice().reverse()]));b.chamberShell.position.set(x,0,0);b.chamberShell.scale.set(1,1,1);
     b.deliveryValveSeat.position.x=x;
     replace(b.deliveryValveSeat,horizontalRing(.24,.475,-.055,.035));b.deliveryValveSeat.rotation.set(0,0,0);
-    const profile=[[.40,.453],[1.30,.453],...vessel(.077).filter(([y])=>y>1.31)];
+    // Only the water above the delivery check belongs to the air vessel.
+    // The elbow and the seat bore below it are always primed.
+    const profile=[[seatTop + CHECK_GAP,.453],[1.30,.453],...vessel(.077).filter(([y])=>y>1.31)];
     liquid=chamberContents(b.chamberWater,profile);gas=chamberContents(b.compressedAir,profile);
     b.chamberWater.position.x=x;b.compressedAir.position.x=x;b.compressedAir.material.opacity=.14;
+    b.chamberWater.userData.waterSurface = {levels: new THREE.Vector2()};
+    b.alternativeOutletWater.userData.waterSurface = {levels: new THREE.Vector2(2.75, 0)};
+    b.selectedOutletWater.userData.waterSurface = {levels: new THREE.Vector2(2.75, 0)};
     d.chamberEnvelope={profile,...liquid};
     // Brown's side outlet leaves the neck, sweeps under the bulb's rounded
     // bottom and rises beside it. The dip is kept shallow enough that the
@@ -207,7 +225,12 @@ export function correctForcePumpParts(root,id){
     // whole end is a saddle seated in the neck wall round the 0.205 port.
     let t1=0;while(sideFull.getPointAt(t1).x>x-.40)t1+=.0005;
     const outletWall=saddleEndPipeWall(sideFull,t1,.17,.24,80,24,p=>Math.hypot(p.x-x,p.z)-.50);
-    replace(b.selectedOutlet,outletWall);replace(b.selectedOutletWater,new THREE.TubeGeometry(side,80,.15,14,false));output=side;
+    replace(b.selectedOutlet,outletWall);
+    // The wetted reach begins inside the neck and follows its bored wall.
+    // Sweep from the middle of the wall. Pulling the first ring back to
+    // the neck makes a saddle without folding the inside of the bend.
+    checkWater(b.selectedOutletWater, [], {curve: side, radius: .156, steps: 96, mouth: {axis: x, radius: -.453}});
+    output=side;
     const dip=new THREE.LineCurve3(new THREE.Vector3(x,1.25,0),new THREE.Vector3(x,4.10,0));
     replace(b.alternativeOutlet,curvedPipeWall(dip,.145,.20,32));
     // Pass 70: the open dip tube's water stands at the side mouth's level
@@ -243,12 +266,19 @@ export function correctForcePumpParts(root,id){
     {journalZ:.115,journal:{radius:.04,foot:[-.025,-.025],footRadius:.025},dome:.09});
   g.maximumFlapAngle=FLAP_OPEN;
   d.updateSolids=state=>{
+    lower(state.pistonBottomY);
+    flow(state, b.suctionWater, air ? b.pumpDeliveryWater : b.deliveryWater, true);
+    if (air) {
+      const m = b.selectedOutletWater.material;
+      m.map.offset.y = m.normalMap.offset.y = -3 * state.phase;
+    }
     clevis.position.copy(state.pistonRodJoint);
     for(const [f,disk,open] of [[b.suctionFlap,b.suctionValveDisk,state.suctionValveOpen],[b.deliveryFlap,b.deliveryValveDisk,state.deliveryValveOpen]]){
       disk.position.set(disk.geometry.parameters.radiusTop+.05,0,0);f.pivot.rotation.z=FLAP_OPEN*open;
     }
     if(air){
       const level=liquid.levelAt(state.chamberWaterVolume/g.chamberTotalInternalVolume);
+      b.chamberWater.userData.waterSurface.levels.x = level;
       liquid.update(liquid.low,level);gas.update(level,gas.high);d.chamberEnvelope.level=level;
       b.inletMarkers.forEach((m,i)=>m.position.copy(inlet.getPointAt(THREE.MathUtils.euclideanModulo(i/b.inletMarkers.length+state.phase*2,1))));
       b.outletMarkers.forEach((m,i)=>m.position.copy(output.getPointAt(THREE.MathUtils.euclideanModulo(i/b.outletMarkers.length+state.phase,1))));

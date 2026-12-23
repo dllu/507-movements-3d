@@ -396,6 +396,10 @@ function singleLiftCounterweightedGasometer(movement) {
   presentSection(root);
   fitBounds(root, update, cycleDuration);
   markShadows(root);
+  water.body.userData.waterSurface = {
+    levels: new THREE.Vector2(innerWaterY, waterY),
+    head: `length(p.xz) < ${bellRadius.toFixed(6)} ? waterLevel.x : waterLevel.y`,
+  };
   water.body.castShadow = false;water.body.receiveShadow = false;
   return {cameraDirection: root.userData.cameraDirection, root, update};
 }
@@ -542,6 +546,11 @@ function centerGuidedGasometer(movement) {
   presentSection(root);
   fitBounds(root, update, cycleDuration);
   markShadows(root);
+  water.body.userData.waterSurface = {
+    levels: new THREE.Vector2(innerWaterY, waterY),
+    head: `length(p.xz) < ${bellRadius.toFixed(6)} && length(p.xz) > ${sleeveOuter.toFixed(6)}
+      ? waterLevel.x : waterLevel.y`,
+  };
   water.body.castShadow = false;water.body.receiveShadow = false;
   return {cameraDirection: root.userData.cameraDirection, root, update};
 }

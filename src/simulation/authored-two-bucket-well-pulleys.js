@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { waterVolumeMaterial } from './water-volume.js';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {replaceWithLaidRope} from './laid-rope.js';
 import {plate, poly, polygonClipping} from './finite-plate-geometry.js';
@@ -345,13 +346,7 @@ function twoBucketWellPulley(movement) {
     metalness: 0.14,
     roughness: 0.56,
   });
-  const waterMaterial = matte(PALETTE.fluid, {
-    opacity: 0.74,
-    roughness: 0.30,
-    side: THREE.DoubleSide,
-    transparent: true,
-  });
-  waterMaterial.depthWrite = false;
+  const waterMaterial = waterVolumeMaterial({ opacity: 0.52 });
   const wellMaterial = matte(PALETTE.muted, {
     opacity: 0.28,
     roughness: 0.74,

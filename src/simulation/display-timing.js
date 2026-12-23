@@ -1,5 +1,6 @@
 import displayProfiles from '../data/display-profiles.js';
 import { applySourcePresentation } from './source-presentation.js';
+import { applyWaterAppearance } from './water-appearance.js';
 
 export const DEFAULT_DISPLAY_CYCLE_SECONDS = 2;
 // Continuous gears remain trackable; brief escapement/indexing impulses may
@@ -169,6 +170,7 @@ export function applyDisplayTiming(
 ) {
   applySourcePresentation(model, movement);
   const authoredCyclePeriod = authoredCyclePeriodFor(model, movement);
+  applyWaterAppearance(model, movement.id, authoredCyclePeriod);
   const targetCycleDuration = positiveFinite(displayCycleSeconds)
     ?? DEFAULT_DISPLAY_CYCLE_SECONDS;
   const peakVisibleAngularSpeed = positiveFinite(

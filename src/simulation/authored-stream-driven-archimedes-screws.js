@@ -3,7 +3,7 @@ import {applyCutawayFor} from './cutaway-presentations.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { helicalThread, threadAngles } from './mujoco-screw/thread-geometry.js';
 import { horizontalRing } from './horizontal-turbine-solids.js';
-import { ring, plate, sector } from './finite-plate-geometry.js';
+import { ring } from './finite-plate-geometry.js';
 import { waterVolume, waterVolumeMaterial } from './water-volume.js';
 import { flowingStreamSurface } from './flowing-stream-surface.js';
 import {WaterStream,collectWaterStreams,ballisticPath,solveBallisticSpeed} from './water-stream.js';
@@ -315,7 +315,16 @@ function streamDrivenArchimedesScrew(movement) {
     }),
     screwMaterial,
   );
-  const flightProfile = { inner: centralShaftRadius, outer: casingRadius-.04, low: -screwLength/2, high: screwLength/2, width: .035, lead: screwPitch/FULL_TURN, phase: -screwLength/2 + screwPitch/2 };
+  // A positive turn about local Y must lift the low edge of the flight.
+  // At fixed azimuth a the thread parameter is a - rotorAngle, hence its
+  // signed lead is negative. Place the supporting face below the pocket.
+  const pitchRate = screwPitch / FULL_TURN;
+  const flightSeat = -0.11 * screwPitch;
+  const flightProfile = {
+    inner: centralShaftRadius, outer: casingRadius - 0.04,
+    low: -screwLength / 2, high: screwLength / 2, width: 0.035,
+    lead: -pitchRate, phase: -screwLength / 2 + screwPitch / 2 + flightSeat,
+  };
   helicalFlight.geometry.dispose();
   helicalFlight.geometry = helicalThread(flightProfile, threadAngles(flightProfile, 128)).rotateX(-Math.PI/2);
   helicalFlight.userData.role =
@@ -402,16 +411,50 @@ function streamDrivenArchimedesScrew(movement) {
     paddles.push(paddle);
   }
 
-  // Pass 69 (p69-w1): each pocket is the water actually trapped in one turn
-  // of the spiral passage, lying along the low side of the casing between
-  // two turns of the flight (an annular sector of the passage), not a bead.
-  // It clears the flight: its axial half-length (0.3 pitch) is less than the
-  // flight's nearest approach across its angular spread (0.5 - 0.12 pitch).
-  const pocketHalfAngle = 0.75;
-  const pocketCentreRadius = (centralShaftRadius + 0.012 + casingRadius - 0.052) / 2;
-  // Built about its own centre so it fades in and out in place.
-  const pocketGeometry = plate(sector(centralShaftRadius + 0.012, casingRadius - 0.052, -pocketHalfAngle, pocketHalfAngle, 48),
-    -0.3 * screwPitch, 0.3 * screwPitch).rotateX(Math.PI / 2).translate(-pocketCentreRadius, 0, 0);
+  // Intersect a horizontal water plane with the low-side flight and the
+  // casing. Relative to the advancing pocket, the flight height depends on
+  // azimuth alone and the plane height on horizontal radius r cos(a).
+  // The three resulting curves bound each triangular radial section.
+  // Build the closed wedge once, shared by all five advancing pockets.
+  const pocketCentreRadius = 0.5;
+  const outer = flightProfile.outer - 0.021; // clears the rolled end rings
+  const slope = -axisDirection.x / axisDirection.y;
+  const floorAt = a => flightSeat + flightProfile.width / 2 + 0.009 - pitchRate * a;
+  const levelAt = (r, a) => slope * r * Math.cos(a) - 0.36;
+  const limit = sign => {
+    let wet = 0, dry = sign * Math.PI / 2;
+    for (let i = 0; i < 40; i++) {
+      const a = (wet + dry) / 2;
+      if (levelAt(outer, a) > floorAt(a)) wet = a;
+      else dry = a;
+    }
+    return wet;
+  };
+  const first = limit(-1), last = limit(1);
+  const vertices = [];
+  const section = (i, intervals) => {
+    const a = first + (last - first) * i / intervals;
+    const floor = floorAt(a);
+    const inner = (floor - levelAt(0, a)) / (slope * Math.cos(a));
+    const point = (r, y) => [r * Math.cos(a) - pocketCentreRadius, y, -r * Math.sin(a)];
+    const edge = point(outer, floor);
+    if (i === 0 || i === intervals) return [edge, edge, edge];
+    return [point(inner, floor), edge, point(outer, levelAt(outer, a))];
+  };
+  const intervals = 56;
+  let previous = section(0, intervals);
+  for (let i = 1; i <= intervals; i++) {
+    const next = section(i, intervals);
+    for (let j = 0; j < 3; j++) {
+      const k = (j + 1) % 3;
+      if (i > 1) vertices.push(...previous[j], ...next[j], ...previous[k]);
+      if (i < intervals) vertices.push(...previous[k], ...next[j], ...next[k]);
+    }
+    previous = next;
+  }
+  const pocketGeometry = new THREE.BufferGeometry();
+  pocketGeometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  pocketGeometry.computeVertexNormals();
   const pocketMaterial = waterVolumeMaterial({opacity: 0.55});
   const waterPockets = [];
   for (let index = 0; index < waterPocketCount; index += 1) {
@@ -564,8 +607,8 @@ function streamDrivenArchimedesScrew(movement) {
     halfWidth: 5.4,
     depth: 0.75,
     thickness: 0.68,
-    opacity: 0.5,
-    normalScale: 1.0,
+    opacity: .25,
+    streakLength: 1.8,
     speed: streamVelocityZ,
     cyclePeriod: shaftRevolutionDuration,
     role: 'axial-stream-current-surface-driving-paddles',
@@ -613,7 +656,8 @@ function streamDrivenArchimedesScrew(movement) {
   dischargeTrough.add(troughWater);
   // The lifted water leaves the open top of the passage as one continuous
   // stream falling on a projectile path into the trough.
-  const dischargeOrigin = upperEnd.clone().add(new THREE.Vector3(-0.05, -0.2, 0));
+  // Start in the annulus at the actual open end, clear of shaft and lip.
+  const dischargeOrigin = worldFromAssemblyLocal(new THREE.Vector3(-0.43, screwLength / 2, 0));
   const dischargeTarget = new THREE.Vector3(upperEnd.x - 0.75, dischargeTroughY + 0.13, 0);
   const dischargeDirection = new THREE.Vector3(-1, 0.15, 0).normalize();
   const dischargeSpeed = solveBallisticSpeed({origin: dischargeOrigin, direction: dischargeDirection, target: dischargeTarget}) ?? 1;
@@ -747,7 +791,7 @@ function streamDrivenArchimedesScrew(movement) {
     fidelity: 'authored',
     geometry,
     mechanism:
-      'A lower paddle wheel, central shaft, transparent casing, and five-turn helical flight form one rigid rotor on one fixed oblique axis, so the drive wheel and screw rotate at exactly the same angle and speed. The supply stream partly immerses the lower inlet and acts on the lower wheel. For the reconstructed right-handed transport sense, each positive rotor revolution advances a gravity-low water pocket upward by one pitch through the spiral passage; successive pockets discharge continuously into the fixed upper trough.',
+      'A lower paddle wheel, central shaft, transparent casing, and five-turn helical flight form one rigid rotor on one fixed oblique axis, so the drive wheel and screw rotate at exactly the same angle and speed. The supply stream partly immerses the lower inlet and acts on the lower wheel. For the reconstructed screw hand, each positive rotor revolution advances a gravity-low water pocket upward by one pitch through the spiral passage; successive pockets discharge continuously into the fixed upper trough.',
     motion: {
       inputAngularSpeed,
       materialStateCycleDuration: transportCycleDuration,

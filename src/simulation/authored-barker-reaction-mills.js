@@ -8,8 +8,9 @@ import {
   markShadows,
   matte,
 } from './primitives.js';
-import {waterJetGeometry, waterJetMaterial, waterVolumeMaterial} from './water-volume.js';
-import {WaterStream,collectWaterStreams,guidedPath,ballisticPath,joinPaths} from './water-stream.js';
+import {wheelFlume, wheelSpray} from './wheel-water.js';
+import {waterVolumeMaterial} from './water-volume.js';
+import {STREAM_GRAVITY,WaterStream,collectWaterStreams,guidedPath,ballisticPath,joinPaths} from './water-stream.js';
 
 const FULL_TURN = Math.PI * 2;
 
@@ -60,8 +61,9 @@ function barkerReactionMill(movement) {
   const shaftCenterY = 1.74;
   const relativeJetSpeed = 5.0;
   const massFlowPerNozzleNormalized = 0.25;
-  const jetVisibleLength = 1.30;
   const jetDrop = 0.82;
+  const flightTime = Math.sqrt(2 * jetDrop / STREAM_GRAVITY);
+  const jetVisibleLength = relativeJetSpeed * flightTime;
 
   const stateAtInputAngle = (
     inputAngle,
@@ -301,8 +303,17 @@ function barkerReactionMill(movement) {
   // a free surface (it was an open cone film that hardly showed).
   const funnelWaterTopY = 0.12;
   const funnelInnerRadiusAt = (y) => 0.304 + (0.78 - 0.304) * (y + 0.38) / 0.76 - 0.006;
+  // The shaft projects into the hopper. Wrap the free water around the
+  // outer wall, over its rim, then down the bore to the internal column.
+  const rimY = shaftCenterY + shaftLength / 2 - inletHopper.position.y;
+  const columnY = shaftWater.position.y + shaftWater.geometry.parameters.height / 2 - inletHopper.position.y;
   const inletWaterBowl = new THREE.Mesh(
-    horizontalTurned([[-0.38, 0], [-0.38, funnelInnerRadiusAt(-0.38)], [funnelWaterTopY, funnelInnerRadiusAt(funnelWaterTopY)], [funnelWaterTopY, 0]]),
+    horizontalTurned([
+      [columnY - 0.004, 0], [columnY - 0.004, 0.194], [rimY + 0.006, 0.194],
+      [rimY + 0.006, shaftRadius + 0.006], [-0.36, shaftRadius + 0.006],
+      [-0.36, funnelInnerRadiusAt(-0.36)], [funnelWaterTopY, funnelInnerRadiusAt(funnelWaterTopY)],
+      [funnelWaterTopY, 0],
+    ]),
     waterVolumeMaterial({opacity: 0.45}),
   );
   inletWaterBowl.renderOrder = 1;
@@ -374,15 +385,10 @@ function barkerReactionMill(movement) {
   const flumeDirection = flumeEnd.clone().sub(flumeStart);
   const flumeLength = flumeDirection.length();
   flumeDirection.normalize();
-  const flumeParts = [
-    [flumeLength, 0.05, 0.78, -0.075, 0],
-    [flumeLength, 0.22, 0.06, 0.0, 0.36],
-    [flumeLength, 0.22, 0.06, 0.0, -0.36],
-  ].map(([l, h, w, y, z]) => new THREE.BoxGeometry(l, h, w).translate(0, y, z).toNonIndexed());
-  const inletFlume = new THREE.Mesh(mergeGeometries(flumeParts), frameMaterial);
-  flumeParts.forEach((part) => part.dispose());
+  const trough = wheelFlume(flumeLength, 0.39, 0.06, 0.11, flumeDirection);
+  const inletFlume = new THREE.Mesh(trough.geometry, frameMaterial);
   inletFlume.position.copy(flumeStart).add(flumeEnd).multiplyScalar(0.5);
-  inletFlume.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), flumeDirection);
+  inletFlume.quaternion.setFromRotationMatrix(trough.rotation);
   inletFlume.userData.role = 'fixed-elevated-flume-pouring-into-hopper';
   root.add(inletFlume);
   inletFlume.updateMatrix();
@@ -401,7 +407,6 @@ function barkerReactionMill(movement) {
   });
   inletStream.userData.role = 'water-falling-from-flume-into-shaft-hopper';
   root.add(inletStream);
-  const jetMaterial = waterJetMaterial();
   const inletStreamCurve = new THREE.CatmullRomCurve3(inletStream.path.points.filter((_, i) => i % 4 === 0), false, 'centripetal');
   const inletMarkers = [];
   for (let markerIndex = 0; markerIndex < 5; markerIndex += 1) {
@@ -430,33 +435,31 @@ function barkerReactionMill(movement) {
     }
   }
 
-  // Each nozzle throws one continuous water jet that leaves tangentially and
-  // falls away; it turns with the runner (the markers are not presented).
+  // Steady rotation makes the streakline stationary in the runner frame.
+  // A droplet in flight for t seconds left a nozzle w*t radians behind its
+  // present position. Advance it with the *absolute* velocity at release,
+  // including the nozzle's translation, and the same gravity as the feed.
+  const up = new THREE.Vector3(0, 1, 0);
   const jetState = stateAtInputAngle(0);
-  runner.rotation.y = jetState.runnerAngle;
-  runner.updateMatrix();
-  const runnerFromModel = runner.matrix.clone().invert();
   const exhaustJets = jetState.nozzles.map((nozzle, armIndex) => {
-    const points = Array.from({ length: 17 }, (_, k) => {
-      const progress = k / 16;
-      const point = nozzle.nozzlePoint.clone()
-        .addScaledVector(nozzle.jetDirection, jetVisibleLength * progress);
-      point.y -= jetDrop * progress ** 2;
-      return point.applyMatrix4(runnerFromModel);
+    const times = Array.from({length: 33}, (_, i) => flightTime * i / 32);
+    const points = times.map(age => {
+      const p = nozzle.nozzlePoint.clone().addScaledVector(nozzle.absoluteJetVelocity, age);
+      p.y -= 0.5 * STREAM_GRAVITY * age * age;
+      return p.applyAxisAngle(up, inputAngularSpeed * age);
     });
-    // One translucent jet that opens into the drooping spray fan Brown
-    // draws at each nozzle, not a solid hose.
-    const jet = new THREE.Mesh(
-      waterJetGeometry(new THREE.CatmullRomCurve3(points), {
-        radius: 0.05, endRadius: 0.07, width: 0.05, endWidth: 0.2,
-        widthAxis: new THREE.Vector3(0, 1, 0), segments: 32,
-        fadeStart: 0.5, flare: 1.5,
-      }),
-      jetMaterial,
-    );
-    jet.renderOrder = 2;
+    const speeds = times.map(age => Math.hypot(nozzle.absoluteJetVelocity.length(), STREAM_GRAVITY * age));
+    const jet = new WaterStream({points, times, speeds}, {
+      width: 0.076, thickness: 0.076, widthAxis: up, radialSegments: 16,
+      spread: {start: 0.18, width: 1.95, thickness: 1.55},
+      fadeOut: 0.54, foam: {start: 0.35, amount: 0.4},
+      cyclePeriod: cycleDuration, streakRate: 4, opacity: 0.53,
+    });
     jet.userData.role = `continuous-tangential-water-jet-from-arm-${armIndex + 1}`;
-    runner.add(jet);
+    runner.add(jet, wheelSpray(jet, {
+      seed: 4380 + armIndex, cyclePeriod: cycleDuration, lifetime: flightTime,
+      spread: new THREE.Vector3(0.4, 0.71, 0.4), radius: 0.026, count: 36,
+    }));
     return jet;
   });
 
@@ -480,18 +483,17 @@ function barkerReactionMill(movement) {
         Math.sqrt(Math.max(0, endpointFade)),
       );
     }
-    const jetPhase = THREE.MathUtils.euclideanModulo(time / 0.74, 1);
+    const jetPhase = THREE.MathUtils.euclideanModulo(time * Math.round(cycleDuration / flightTime) / cycleDuration, 1);
     for (const entry of jetMarkers) {
       const progress = THREE.MathUtils.euclideanModulo(
         jetPhase + entry.markerIndex / markersPerJet,
         1,
       );
-      const nozzle = state.nozzles[entry.armIndex];
+      const nozzle = jetState.nozzles[entry.armIndex];
+      const age = progress * flightTime;
       entry.marker.position.copy(nozzle.nozzlePoint)
-        .addScaledVector(
-          nozzle.jetDirection,
-          jetVisibleLength * progress,
-        );
+        .addScaledVector(nozzle.absoluteJetVelocity, age)
+        .applyAxisAngle(up, state.runnerAngle + inputAngularSpeed * age);
       entry.marker.position.y -= jetDrop * progress ** 2;
       const endpointFade = Math.sin(Math.PI * progress);
       entry.marker.scale.setScalar(Math.sqrt(Math.max(0, endpointFade)));

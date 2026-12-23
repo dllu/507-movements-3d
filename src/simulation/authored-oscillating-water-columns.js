@@ -1,10 +1,11 @@
+import {fountainJet, fountainSpray} from './fountain-spray.js';
 import * as THREE from 'three';
 import {
   PALETTE,
   markShadows,
   matte,
 } from './primitives.js';
-import {WaterStream, ballisticPath, waterStreamMaterial} from './water-stream.js';
+import {waterStreamMaterial} from './water-stream.js';
 import {flowingStreamSurface} from './flowing-stream-surface.js';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {latheSectionGeometry} from './cutaway-section.js';
@@ -475,22 +476,17 @@ function dectolOscillatingColumn(movement) {
   ), 'water-spreading-over-plate-and-descending-in-lower-box');
   root.add(spillCurtain);
 
+  // There is no partition at the outlet. Continue the same holed
+  // section along the floor, without an internal pair of end caps.
   const stemClearance = 0.175;
   const lowerWater = addRole(new THREE.Mesh(
-    holedFloor(-lowerInner + skin, lowerInner, lowerInner - skin,
+    holedFloor(-lowerInner + skin, outletRightX, lowerInner - skin,
       stemClearance, receiverFloorY + skin, lowerWaterY),
     waterMaterial,
   ), 'lower-receiver-water-flowing-to-discharge');
   root.add(lowerWater);
 
-  const outletWater = addRole(new THREE.Mesh(
-    new THREE.BoxGeometry(outletRightX - lowerInner,
-      lowerWaterY - receiverFloorY - skin, lowerInner - skin),
-    waterMaterial,
-  ), 'periodic-lower-discharge');
-  outletWater.position.set((lowerInner + outletRightX) / 2,
-    (lowerWaterY + receiverFloorY + skin) / 2, -(lowerInner - skin) / 2);
-  root.add(outletWater);
+  const outletWater = lowerWater;
 
   const crownRadius = 0.12;
   const coneBodyHeight = maximumConeHeight - crownRadius;
@@ -542,22 +538,19 @@ function dectolOscillatingColumn(movement) {
   const plumeStreams = [[-16, -4], [-9, -10], [-4, -2], [0, -12], [4, -5], [9, -9], [13, -2], [-12, -12]]
     .map(([across, back], index) => {
       const a = THREE.MathUtils.degToRad(across), b = THREE.MathUtils.degToRad(back);
-      const stream = new WaterStream(ballisticPath({
+      const speed = plumeSpeed * [1, .84, .93][index % 3];
+      const stream = fountainJet({
         origin: new THREE.Vector3(0, reservoirWaterY - 0.03, -0.06),
-        velocity: new THREE.Vector3(plumeSpeed * Math.sin(a), plumeSpeed * Math.cos(a) * Math.cos(b), plumeSpeed * Math.sin(b)),
-        endY: reservoirWaterY - 0.03,
-        samples: 24,
-      }), {
-        width: 0.035, thickness: 0.035, widthExponent: 0.5,
-        section: (i, u, [w, t]) => [Math.min(w, 0.06), Math.min(t, 0.06)],
-        spread: {start: 0.5, width: 1.6, thickness: 1.6},
-        cyclePeriod: cycleDuration, streakRate: 4, opacity: 0.45,
+        velocity: new THREE.Vector3(speed * Math.sin(a), speed * Math.cos(a) * Math.cos(b), speed * Math.sin(b)),
+        endY: reservoirWaterY - 0.03, cyclePeriod: cycleDuration, radius: .024,
       });
       stream.userData.role = `raised-column-spray-stream-${index + 1}`;
       stream.renderOrder = 2;
       topPlume.add(stream);
       return stream;
     });
+  const spray = fountainSpray(plumeStreams, cycleDuration, .015);
+  topPlume.add(spray);
   root.add(topPlume);
 
   const upperColumnTopY = (fraction) => plateTopY
@@ -639,6 +632,8 @@ function dectolOscillatingColumn(movement) {
     risingColumn.visible = columnLength > 1e-3;
     const plumeGate = smoothStep5((columnFraction - 0.94) / 0.06);
     topPlume.visible = plumeGate > 0;
+    spray.material.opacity = .75 * plumeGate;
+    if (topPlume.visible) spray.update(time);
     for (const stream of plumeStreams) {
       stream.material.opacity = 0.45 * plumeGate;
       stream.update(time);
@@ -710,13 +705,13 @@ function dectolOscillatingColumn(movement) {
   // full upper box the rising column is water within water and is not drawn;
   // its heave shows only as the crown at the surface.
   const BODY = 72, SHEET = 18, SEGMENTS = 56;
-  const bodyProfile = Array.from({length: BODY + 3 + 2 * SHEET + 2}, () => new THREE.Vector2());
+  const bodyProfile = Array.from({length: BODY + 3 + 2 * SHEET + 3}, () => new THREE.Vector2());
   // Pass 106: the body wears the shared WaterStream streak look (431,
   // 441-443) and its streaks run down the stream, over the cone and plate
   // and down the sheet at the downward discharge, so the steady run is no
   // longer a frozen glass sculpture. The lathe carries no vertex colours, so
   // the tint goes on the material colour instead.
-  const bodyMaterial = waterStreamMaterial({opacity: 0.46});
+  const bodyMaterial = waterStreamMaterial({opacity: 0.60});
   bodyMaterial.vertexColors = false;
   bodyMaterial.color.copy(bodyMaterial.userData.tint);
   const waterBody = addRole(new THREE.Mesh(new THREE.LatheGeometry(bodyProfile, SEGMENTS), bodyMaterial),
@@ -764,7 +759,7 @@ function dectolOscillatingColumn(movement) {
     // Where the stream lands on the cone or column its foot matches them;
     // falling freely it spreads to meet the plate.
     const landing = radiusBelowTop(columnTopY - 1e-4, cone);
-    const freeFall = THREE.MathUtils.smoothstep(landing, 0.30 * jetRadial, 0.05);
+    const freeFall = 1 - THREE.MathUtils.smoothstep(landing, 0.05, 0.30 * jetRadial);
     // A short stream (the column nearly up to the orifice) takes the
     // column's radius rather than squeezing the full orifice-to-foot taper
     // into a flat collar.
@@ -776,17 +771,18 @@ function dectolOscillatingColumn(movement) {
       return Math.min(orificeRadius - 0.012,
         jetRadial * (top * (1 - u) + foot * u - 0.10 * fullness * Math.sin(Math.PI * u) ** 1.4));
     };
+    const half = 0.006 + 0.008 * Math.min(1.5, Math.max(0, relativeDownFlow));
+    const filmTop = plateTopY + .004 + 2 * half;
     let k = 0;
     bodyProfile[k++].set(0, chamberFloorY);
     for (let i = 0; i <= BODY; i += 1) {
-      const y = chamberFloorY + (plateTopY + 0.004 - chamberFloorY) * i / BODY;
+      const y = chamberFloorY + (filmTop - chamberFloorY) * i / BODY;
       const r = y > columnTopY ? jetRadius(y) : radiusBelowTop(y, cone);
       bodyProfile[k++].set(Math.max(r, 0.02), y);
     }
     // Film over the plate out to its rim, then the sheet falling from it; its
     // thickness follows the downward discharge.
-    const half = 0.006 + 0.008 * Math.min(1.5, Math.max(0, relativeDownFlow));
-    bodyProfile[k++].set(plateRadius + 0.012, plateTopY + 0.004 + 2 * half);
+    bodyProfile[k++].set(plateRadius + .006 + 2 * half, filmTop);
     for (let i = 0; i < SHEET; i += 1) {
       const t = (i + 1) / SHEET, y = THREE.MathUtils.lerp(plateTopY, lowerWaterY, t);
       bodyProfile[k++].set(curtainRadius(t) + half, y);
@@ -795,8 +791,11 @@ function dectolOscillatingColumn(movement) {
       const t = (i + 1) / SHEET, y = THREE.MathUtils.lerp(plateTopY, lowerWaterY, t);
       bodyProfile[k++].set(curtainRadius(t) - half, y);
     }
-    bodyProfile[k++].set(plateRadius + 0.004, plateTopY - plateThickness - 0.004);
-    while (k < bodyProfile.length) bodyProfile[k++].copy(bodyProfile[k - 2]);
+    // Turn the inside of the curtain back under the film and close
+    // the underside on the axis. The former return ended in mid-air.
+    bodyProfile[k++].set(plateRadius + .009, plateTopY - plateThickness / 2);
+    bodyProfile[k++].set(plateRadius + .005, plateTopY + .004);
+    bodyProfile[k++].set(0, plateTopY + .004);
     // Streak coordinate: distance downstream along the profile, from the
     // orifice down the stream and cone, over the plate and down the outer
     // face of the sheet; the sheet's inner face takes the same value as the
@@ -838,6 +837,7 @@ function dectolOscillatingColumn(movement) {
       speed: 0.45,
       cyclePeriod: cycleDuration,
       streakLength: 0.9,
+      opacity: .29,
       fade: 0.08,
       role: 'constant-supply-current-along-conduit',
     }),
@@ -850,6 +850,7 @@ function dectolOscillatingColumn(movement) {
       speed: 0.45,
       cyclePeriod: cycleDuration,
       streakLength: 0.9,
+      opacity: .29,
       fade: 0.08,
       role: 'lower-discharge-current-along-floor-channel',
     }),

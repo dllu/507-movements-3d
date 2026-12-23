@@ -72,7 +72,7 @@ import { PALETTE } from './primitives.js';
 export const STREAM_GRAVITY = 9.81;
 
 // Seeded PRNG so every build (and every review capture) is identical.
-function mulberry32(seed) {
+export function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -189,17 +189,25 @@ export function waterStreamMaterial({
   // does, so a thin stream still reads as a body rather than a tinted slab.
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>',
-      `#include <normal_fragment_maps>
+      '#include <opaque_fragment>',
+      `
       {
         float facing = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
         float fresnel = pow(1.0 - facing, 2.0);
-        diffuseColor.a = min(1.0, diffuseColor.a * (0.8 + 0.9 * fresnel));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.96, 1.0), 0.3 * fresnel);
-      }`,
+        // Recover some colour in shadow. Streaks travel at the local
+        // water velocity, including the highlights on the folding sheet.
+        float streak = 0.;
+        #ifdef USE_MAP
+          streak = smoothstep(.887, .981, sampledDiffuseColor.a);
+        #endif
+        vec3 body = mix(outgoingLight, diffuseColor.rgb * vec3(.18, 1.19, 1.69), .6);
+        outgoingLight = mix(body, vec3(.84,.99,1.), .31*fresnel + .24*streak);
+        diffuseColor.a = min(.96, diffuseColor.a * (.99 + .53*fresnel + .25*streak));
+      }
+      #include <opaque_fragment>`,
     );
   };
-  material.customProgramCacheKey = () => 'water-stream-v1';
+  material.customProgramCacheKey = () => 'water-stream-v2';
   return material;
 }
 

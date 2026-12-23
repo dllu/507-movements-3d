@@ -177,7 +177,7 @@ function reactionFerry(movement) {
   );
 
   const bankMaterial = matte(0xa49a83, { roughness: 0.92 });
-  const waterMaterial = waterVolumeMaterial();
+  const waterMaterial = waterVolumeMaterial({opacity: .27});
   const hullMaterial = matte(PALETTE.driver, {
     metalness: 0.10,
     roughness: 0.62,
@@ -219,6 +219,9 @@ function reactionFerry(movement) {
     speed: streamSpeed,
     cyclePeriod: cycleDuration,
     depth: 0.03,
+    opacity: .23,
+    streakLength: 1.45,
+    streakAcross: 13,
     role: 'downstream-river-current-surface',
   });
   root.add(riverCurrent);

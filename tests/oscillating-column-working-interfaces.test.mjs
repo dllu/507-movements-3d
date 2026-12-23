@@ -8,7 +8,7 @@ for(const id of[445,446]){
  test(`${id}: finite fluid envelopes and tracers stay out of fixed walls`,()=>{
   const m=make({id}),d=m.root.userData,b=d.blocks,p=d.oscillatingColumnParts;
   // Pass 69: stream, cone, column, film and sheet are one revolved body.
-  const fluids=[b.waterBody,b.lowerWater,b.nozzleWater,b.outletWater,b.reservoirWater,...(b.topPlume.isMesh?[b.topPlume]:b.topPlume.children.filter(o=>o.isMesh)),...b.descendingMarkers,...b.risingMarkers,...b.outletMarkers];
+  const fluids=[...new Set([b.waterBody,b.lowerWater,b.nozzleWater,b.outletWater,b.reservoirWater,...(b.topPlume.isMesh?[b.topPlume]:b.topPlume.children.filter(o=>o.isMesh)),...b.descendingMarkers,...b.risingMarkers,...b.outletMarkers])];
   const samples=new Map(fluids.map(mesh=>[mesh,surfacePoints(mesh.geometry)])),solids=new Map(p.fixed.map(mesh=>[mesh,solidSurface(mesh.geometry)]));
   // Extra sections through long outlet-fluid triangles catch the thin side port.
   for(const tri of surfaceTriangles(b.outletWater.geometry))for(const[a,c]of[[tri.a,tri.b],[tri.b,tri.c],[tri.c,tri.a]])for(let i=1;i<48;i++){
@@ -17,7 +17,19 @@ for(const id of[445,446]){
   }
   let checks=0,min=.005;const point=new THREE.Vector3();
   for(const phase of phases){m.update((phase-d.geometry.sourcePhase)*d.geometry.cycleDuration);m.root.updateMatrixWorld(true);
+   // Sample the deformed profile at this pose and the drops in their
+   // actual instance transforms, rather than a unit sphere at the origin.
+   samples.set(b.waterBody, surfacePoints(b.waterBody.geometry));
    for(const fluid of fluids){if(!fluid.visible||fluid.scale.lengthSq()<1e-12)continue;
+    if (fluid.isInstancedMesh) {
+      const actual = [], matrix = new THREE.Matrix4();
+      const sphere = surfacePoints(fluid.geometry);
+      for (let i=0; i<fluid.count; i++) {
+        fluid.getMatrixAt(i, matrix);
+        for (const v of sphere) actual.push(v.clone().applyMatrix4(matrix));
+      }
+      samples.set(fluid, actual);
+    }
     for(const solid of p.fixed){const matrix=solid.matrixWorld.clone().invert().multiply(fluid.matrixWorld),surface=solids.get(solid);
      for(const q of samples.get(fluid)){point.copy(q).applyMatrix4(matrix);const distance=surface.signedDistance(point,.005);checks++;min=Math.min(min,distance);assert.ok(distance>=-1e-5,`${id} phase ${phase}: ${fluid.userData.role} cuts ${solid.userData.role??solid.geometry.type} by ${-distance} at ${point.toArray()}`);}
     }

@@ -1,7 +1,7 @@
 import {correctChainPump} from './chain-weir-working-parts.js';
 import * as THREE from 'three';
 import {applyCutawayFor} from './cutaway-presentations.js';
-import { waterVolumeGeometry, waterVolumeMaterial } from './water-volume.js';
+import { waterVolumeMaterial } from './water-volume.js';
 import { WaterStream, ballisticPath, collectWaterStreams, guidedPath, joinPaths } from './water-stream.js';
 import { plate, poly, circle, polygonClipping as clip } from './finite-plate-geometry.js';
 import {
@@ -449,6 +449,7 @@ function chainPump(movement) {
       );
     });
     root.userData.updateChainLinks?.();
+    root.userData.updateColumn?.(state.chainTravel);
     root.userData.updateStreams?.(time);
   };
 
@@ -584,10 +585,11 @@ function chainPump(movement) {
     update,
   };
   correctChainPump(root);
+  const bankRight = -1.68, bankHalfWidth = 0.52;
   {
     // Delivery, as Brown draws it: the short spout on the riser head ends in
     // a lip at the left, and the lifted water pours from it on to the flume
-    // below and to the left, whose open end lets it fall back into the pool.
+    // below and to the left, carrying the water away across the bank.
     // The pump lifts theoreticalFlowRate continuously, so the spout sheet,
     // the pour and the flume sheet run steadily (streaks moving with the
     // water); there is no standing water left in the spout.
@@ -612,11 +614,35 @@ function chainPump(movement) {
     const endWall = addRole(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.835), floor.material), 'closed-right-end-of-riser-spout');
     endWall.position.set(spoutRight - 0.0275, floor.position.y + 0.075, 0);
     b.dischargeTrough.add(endWall);
-    // The riser stands full to the spout's water surface, where it spills.
-    const columnBottom = g.cylinderBottomY + 0.04, columnTop = floorTop + 0.07;
+    // Each plug spans the space between two disk faces. Intersect that
+    // interval with the fixed intake and outlet, including the two partial
+    // plugs as disks enter and leave the riser. All share one cylinder.
+    const columnBottom = g.cylinderBottomY, columnTop = floorTop + 0.07;
+    const radius = g.cylinderInnerRadius - 0.006;
     b.cylinderWater.geometry.dispose();
-    b.cylinderWater.geometry = new THREE.CylinderGeometry(g.cylinderInnerRadius * 0.94, g.cylinderInnerRadius * 0.94, columnTop - columnBottom, 32);
-    b.cylinderWater.position.y = (columnTop + columnBottom) / 2;
+    b.cylinderWater.geometry = new THREE.CylinderGeometry(radius, radius, 1, 48);
+    b.cylinderWater.material = waterVolumeMaterial({opacity: 0.49});
+    const plugs = [b.cylinderWater];
+    const count = Math.ceil((columnTop - columnBottom) / diskSpacing) + 1;
+    while (plugs.length < count) {
+      const plug = b.cylinderWater.clone();
+      plug.userData.role = 'inter-disk-water-plug-' + plugs.length;
+      plugs.push(plug);
+      root.add(plug);
+    }
+    b.waterPlugs = plugs;
+    root.userData.updateColumn = travel => {
+      const first = columnBottom - positiveModulo(columnBottom - bottomWheelCenter.y - travel, diskSpacing);
+      for (let i = 0; i < plugs.length; i++) {
+        const diskY = first + i * diskSpacing;
+        const low = Math.max(columnBottom, diskY + diskThickness / 2);
+        const high = Math.min(columnTop, diskY + diskSpacing - diskThickness / 2);
+        const plug = plugs[i];
+        plug.visible = high > low;
+        plug.position.y = (low + high) / 2;
+        plug.scale.y = Math.max(1e-6, high - low);
+      }
+    };
     b.dischargeWater.visible = false;
     b.dischargeWater.material = b.dischargeWater.material.clone();
     b.dischargeWater.material.visible = false;
@@ -627,7 +653,7 @@ function chainPump(movement) {
     // away left over it to Brown's crop of the land; none returns to the
     // pool. (It poured across a gap into a lower open box, which spilled
     // back into the pool; the box's old end wall lay buried in the bank.)
-    const bankLeft = -3.50, bankRight = lipX + 0.24, bankTop = floorTop - 0.08, bankHalfWidth = 0.52;
+    const bankLeft = -3.50, bankTop = floorTop - 0.08;
     const flume = addRole(new THREE.Group(), 'bank-under-spout-lip');
     // Its foot runs 0.01 below the pool floor (no coincident face with the
     // water volume's bottom).
@@ -662,7 +688,12 @@ function chainPump(movement) {
   // water that submerges the return wheel and the chain intake.
   reservoir.visible = true;
   reservoir.geometry.dispose();
-  reservoir.geometry = waterVolumeGeometry({ xMin: -3.45, xMax: 1.6, surfaceY: 0, bottomY: groundY - reservoirSurfaceY, zMin: -0.7, zMax: 0.58 });
+  // In plan the pool wraps round both sides of the projecting bank.
+  // Extrude in -z so rotation about X puts this footprint on the bed.
+  const shore = bankRight + 0.002, edge = bankHalfWidth + 0.002;
+  const pool = poly([[-3.45, -0.58], [1.6, -0.58], [1.6, 0.7], [-3.45, 0.7],
+    [-3.45, edge], [shore, edge], [shore, -edge], [-3.45, -edge]]);
+  reservoir.geometry = plate(pool, groundY - reservoirSurfaceY, 0).rotateX(-Math.PI / 2);
   reservoir.position.set(0, reservoirSurfaceY, 0);
   reservoir.material = waterVolumeMaterial();
   reservoir.renderOrder = 1;

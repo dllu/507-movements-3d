@@ -8226,19 +8226,19 @@
     "433": {
       "peakAngularSpeed": 1.1635528346722916,
       "peakVisibleAngularSpeed": 1.163552834671181,
-      "sustainedVisibleAngularSpeed": 1.1635528346622994,
-      "floorY": -1.955087423324585,
+      "sustainedVisibleAngularSpeed": 1.1635528346622996,
+      "floorY": -1.749043583869934,
       "fastestPart": "upturned-catching-lip-of-horizontal-scoop-10",
       "motionBounds": {
         "min": [
-          -3.6169050232703226,
-          -1.955087423324585,
-          -4.851110021379723
+          -3.8826379776000977,
+          -1.749043583869934,
+          -4.847885541383414
         ],
         "max": [
-          3.5478122234344482,
+          3.8736939430236816,
           4.340000000596047,
-          3.5784990787506104
+          3.9890798405227335
         ]
       }
     },
@@ -8326,14 +8326,14 @@
       "fastestPart": "reaction-mill-runner-rotating-opposite-four-exhaust-jets",
       "motionBounds": {
         "min": [
-          -3.0560224901690676,
+          -3.313734631419406,
           -1.5750000143051148,
-          -3.0560224901690676
+          -3.313734631419406
         ],
         "max": [
-          14.09298119233521,
-          9.368850594563032,
-          3.0560224901690676
+          14.091073958617113,
+          9.22656912431668,
+          3.313734631419406
         ]
       }
     },
@@ -8357,19 +8357,19 @@
       }
     },
     "440": {
-      "peakAngularSpeed": 1.2682502169477743,
-      "peakVisibleAngularSpeed": 1.2682502169477743,
+      "peakAngularSpeed": 1.2682502169474967,
+      "peakVisibleAngularSpeed": 1.2682502169474967,
       "sustainedVisibleAngularSpeed": 0,
-      "floorY": -2.0534729957580566,
+      "floorY": -2.0544772148132324,
       "fastestPart": "one-rigid-trough-rocking-about-one-fixed-transverse-axis",
       "motionBounds": {
         "min": [
-          -3.0871973037719727,
-          -2.0534729957580566,
+          -3.0481581687927246,
+          -2.0544772148132324,
           -1.100000023841858
         ],
         "max": [
-          6.521450448939383,
+          7.001450448939384,
           5.333516932773287,
           1.100000023841858
         ]
@@ -8378,7 +8378,7 @@
     "441": {
       "peakAngularSpeed": 5.140836951092924,
       "peakVisibleAngularSpeed": 5.1408369510918135,
-      "sustainedVisibleAngularSpeed": 2.1039290897386635,
+      "sustainedVisibleAngularSpeed": 2.1039290922233427,
       "floorY": -3.199999999403954,
       "fastestPart": "Mesh",
       "motionBounds": {
@@ -8446,8 +8446,8 @@
         ],
         "max": [
           2.680000057220459,
-          4.025451183319092,
-          0.6200000047683716
+          4.051587294803212,
+          0.7575771218307237
         ]
       }
     },
@@ -8510,7 +8510,7 @@
     },
     "448": {
       "peakAngularSpeed": 0.7020075135639608,
-      "peakVisibleAngularSpeed": 0.7020075135542464,
+      "peakVisibleAngularSpeed": 0.7020075135536913,
       "sustainedVisibleAngularSpeed": 0.4954151641106288,
       "floorY": -2.6199999982118607,
       "fastestPart": "bucket-check-valve-opening-only-on-downstroke-hinge-pin",
@@ -8826,8 +8826,8 @@
         ],
         "max": [
           2.299999952316284,
-          6.349032402038574,
-          1.714505527444786e-17
+          6.312037467956543,
+          0.0034858989529311657
         ]
       }
     },

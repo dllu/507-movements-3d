@@ -98,7 +98,9 @@ test('movement 464 water bodies are continuous, clear of every wall and behind t
   }
   // Each jet leaves the spire tip and ends on the trough water.
   for (const jet of jets) {
-    const points = jet.path.points, first = points[0], last = points.at(-1);
+    const points = jet.trajectory.points, first = jet.path.points[0], last = points.at(-1);
+    assert.ok(first.distanceTo(points[0]) < 1e-9);
+    assert.ok(jet.path.points.at(-1).y > g.pipe.tip, 'core breaks into drops above the spire');
     assert.ok(Math.abs(first.y - g.pipe.tip) < 1e-9 && Math.abs(first.x) < 1e-9);
     assert.ok(Math.abs(last.y - g.troughLevel) < 1e-4, 'lands on the trough water');
     assert.ok(Math.abs(last.x) < g.trough.innerHalf, 'lands inside the trough');

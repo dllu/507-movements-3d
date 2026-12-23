@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedOn": "2026-12-21",
+  "updatedOn": "2026-12-23",
   "evidencePolicy": "Historical source inspections without attributable reviewer identity remain unverified. Scoped nonpenetration is not global clearance. MuJoCo follows installed production routes; rejected studies are separate.",
   "movements": [
     {
@@ -17668,16 +17668,19 @@
       "id": 430,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-ff-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "Pours leave individual descending buckets and reach the pit. Each impact follows its own stream."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/water-wheel-430-432-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The water remains an explanatory animation. Cell fill is a prescribed clipping height, not a conserved volume or solved free surface; stream tubes and moving dots illustrate direction rather than fluid particles or validated fluid-solid contacts. Normalized torque diagnostics use idealized prescribed loads/forces, not the visible mesh's changing mass distribution. Gate-thread…"
+        "evidence": [
+          "docs/water-wheel-430-432-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The water remains an explanatory animation. Cell fill is a prescribed clipping height, not a conserved volume or solved free surface; stream tubes and moving dots illustrate direction rather than fluid particles or validated fluid-solid contacts. Normalized torque diagnostics use idealized prescribed loads/forces, not the visible mesh's changing mass distribution. Gate-thread… Pass 116. Sampled release lips, rotating boards and pit floor over a pitch."
       },
       "references": [
         "docs/water-wheel-430-432-review.md",
@@ -17694,32 +17697,37 @@
         "docs/p69-water-review.md",
         "docs/p70-c-review.md",
         "docs/p73-audit-review.md",
-        "docs/p96-ff-review.md"
+        "docs/p96-ff-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-overshot-water-wheels.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Bent, slanted buckets measured from the plate; the spill is one broad sheet hugging the rim; illustrative water, not a conserved volume; torque, losses and speed are prescribed. p96: the headrace is a U channel with the water inside.",
+      "limits": "Bent, slanted buckets measured from the plate; each bucket pours over its lower lip; illustrative water, not a conserved volume; torque, losses and speed are prescribed. p96: the headrace is a U channel with the water inside. Bucket loads, loss rates and splash are prescribed.",
       "assessment": "reasonable"
     },
     {
       "id": 431,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "The lower current remains visible through the front cut as the paddles enter it."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/water-wheel-430-432-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The water remains an explanatory animation. Cell fill is a prescribed clipping height, not a conserved volume or solved free surface; stream tubes and moving dots illustrate direction rather than fluid particles or validated fluid-solid contacts. Normalized torque diagnostics use idealized prescribed loads/forces, not the visible mesh's changing mass distribution. Gate-thread… Pass-49 relative-motion screen reports 0.0118 solid overlap (null); unclassified, may be intended contact."
+        "evidence": [
+          "docs/water-wheel-430-432-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The water remains an explanatory animation. Cell fill is a prescribed clipping height, not a conserved volume or solved free surface; stream tubes and moving dots illustrate direction rather than fluid particles or validated fluid-solid contacts. Normalized torque diagnostics use idealized prescribed loads/forces, not the visible mesh's changing mass distribution. Gate-thread… Pass-49 relative-motion screen reports 0.0118 solid overlap (null); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/water-wheel-430-432-review.md",
@@ -17734,14 +17742,16 @@
         "docs/p69-w1-review.md",
         "docs/p73-audit-review.md",
         "docs/p101-f5-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-undershot-water-wheels.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Brown's section is one continuous water body from the head pond under the raised leaf down the apron into the tail race; water surfaces and flow are prescribed; the shaft ends as plain stubs. p101: each rim carries its own eight spokes in its plane. p109: channel water streaked at local speed (faster under the gate and down the apron).",
       "assessment": "reasonable"
@@ -17750,16 +17760,19 @@
       "id": 432,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-88 lane, integrated by primary agent",
-        "reviewPass": 88,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p88-w-review.md",
-        "note": "Pass 88: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "The feed, retained cells and tail now show separate water levels."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/water-wheel-430-432-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The water remains an explanatory animation. Cell fill is a prescribed clipping height, not a conserved volume or solved free surface; stream tubes and moving dots illustrate direction rather than fluid particles or validated fluid-solid contacts. Normalized torque diagnostics use idealized prescribed loads/forces, not the visible mesh's changing mass distribution. Gate-thread…"
+        "evidence": [
+          "docs/water-wheel-430-432-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The water remains an explanatory animation. Cell fill is a prescribed clipping height, not a conserved volume or solved free surface; stream tubes and moving dots illustrate direction rather than fluid particles or validated fluid-solid contacts. Normalized torque diagnostics use idealized prescribed loads/forces, not the visible mesh's changing mass distribution. Gate-thread… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/water-wheel-430-432-review.md",
@@ -17773,14 +17786,16 @@
         "docs/p66-audit-review.md",
         "docs/p69-w1-review.md",
         "docs/p73-audit-review.md",
-        "docs/p88-w-review.md"
+        "docs/p88-w-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-breast-water-wheels.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The breast starts just below the axle so headwater enters the open cells; cell fill and flow are prescribed. Pass 88: the tail water stands 0.015 outside the rims' outer faces (no water face on a rim face).",
       "assessment": "reasonable"
@@ -17789,16 +17804,19 @@
       "id": 433,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-102 lane, integrated by primary agent",
-        "reviewPass": 102,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p102-b-review.md",
-        "note": "Pass 102: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "The flume sits upright. Films run along the faces and leave at the ends of the boards."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/horizontal-water-wheel-433-435-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Flow tubes and moving markers are schematic directional overlays, not fluid particles constrained by the moving passages. Jet sharing, velocities, whirl and torque remain prescribed analytical diagnostics; pressure, free-surface evolution, leakage, efficiency, cavitation, inertia and load-dependent speed are not solved. The axial supports, wall thicknesses, clearances, count,…"
+        "evidence": [
+          "docs/horizontal-water-wheel-433-435-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Flow tubes and moving markers are schematic directional overlays, not fluid particles constrained by the moving passages. Jet sharing, velocities, whirl and torque remain prescribed analytical diagnostics; pressure, free-surface evolution, leakage, efficiency, cavitation, inertia and load-dependent speed are not solved. The axial supports, wall thicknesses, clearances, count,… Pass 116. Sampled sheet vertices against the boards and inspected the flume section."
       },
       "references": [
         "docs/horizontal-water-wheel-433-435-review.md",
@@ -17825,32 +17843,37 @@
         "docs/p94-b-review.md",
         "docs/p96-ff-review.md",
         "docs/p101-f6-review.md",
-        "docs/p102-b-review.md"
+        "docs/p102-b-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-horizontal-overshot-water-wheels.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "The spout is free and runs off the upper right as drawn; the flow is illustrative and the runner speed prescribed. The hub fills the support ring and the boards butt onto it. p86: the board roots are sunk 0.24 into a 0.56-deep hub, deeper than Brown's thin collar, so it encloses the pitched boards. p90: one discharge sheet per board (16) starts on its board's outer end, sweeps round with the runner and thins as the board leaves the wet sector. The jet strikes near the outer rim, where Brown's lands nearer the hub; the splash droplets come from one fixed point. p94: each board carries a water film from the jet's strike to its end, running into its spill sheet. p96: the unsupported lower bearing is hidden; the shaft ends at the hub. p101: the water films taper to rounded tongues in a water tint. p102: board films use a matte water material (no white fresnel or gloss).",
+      "limits": "The spout is free and runs off the upper right as drawn; the flow is illustrative and the runner speed prescribed. The hub fills the support ring and the boards butt onto it. p86: the board roots are sunk 0.24 into a 0.56-deep hub, deeper than Brown's thin collar, so it encloses the pitched boards. p90: one discharge sheet per board (16) starts on its board's outer end, sweeps round with the runner and thins as the board leaves the wet sector. The jet strikes near the outer rim, where Brown's lands nearer the hub; the impact spray starts at the jet and the outgoing drops travel with the boards’ discharge. p94: each board carries a water film from the jet's strike to its end, running into its spill sheet. p96: the unsupported lower bearing is hidden; the shaft ends at the hub. p101: the water films taper to rounded tongues in a water tint. p102: board films use a matte water material (no white fresnel or gloss). Thin films are fitted to boards. Mixing between sheets is approximate.",
       "assessment": "reasonable"
     },
     {
       "id": 434,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-73 read-only audit lane",
-        "reviewPass": 73,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p73-audit-review.md",
-        "note": "Pass-73 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "Checked the flow through the guides and curved passages in the runner."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/horizontal-water-wheel-433-435-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Flow tubes and moving markers are schematic directional overlays, not fluid particles constrained by the moving passages. Jet sharing, velocities, whirl and torque remain prescribed analytical diagnostics; pressure, free-surface evolution, leakage, efficiency, cavitation, inertia and load-dependent speed are not solved. The axial supports, wall thicknesses, clearances, count,…"
+        "evidence": [
+          "docs/horizontal-water-wheel-433-435-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Flow tubes and moving markers are schematic directional overlays, not fluid particles constrained by the moving passages. Jet sharing, velocities, whirl and torque remain prescribed analytical diagnostics; pressure, free-surface evolution, leakage, efficiency, cavitation, inertia and load-dependent speed are not solved. The axial supports, wall thicknesses, clearances, count,… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/horizontal-water-wheel-433-435-review.md",
@@ -17863,14 +17886,16 @@
         "docs/p64-audit-review.md",
         "docs/p69-water-review.md",
         "docs/p70-c-review.md",
-        "docs/p73-audit-review.md"
+        "docs/p73-audit-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-fourneyron-turbines.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Brown's 8 guides and 18 buckets curving opposite ways; passage sheets sit below the vane tops; prescribed flow and speed.",
       "assessment": "reasonable"
@@ -17879,16 +17904,19 @@
       "id": 435,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-ff-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "Checked the annular feed and moving water tracks around the runner."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/horizontal-water-wheel-433-435-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Flow tubes and moving markers are schematic directional overlays, not fluid particles constrained by the moving passages. Jet sharing, velocities, whirl and torque remain prescribed analytical diagnostics; pressure, free-surface evolution, leakage, efficiency, cavitation, inertia and load-dependent speed are not solved. The axial supports, wall thicknesses, clearances, count,…"
+        "evidence": [
+          "docs/horizontal-water-wheel-433-435-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Flow tubes and moving markers are schematic directional overlays, not fluid particles constrained by the moving passages. Jet sharing, velocities, whirl and torque remain prescribed analytical diagnostics; pressure, free-surface evolution, leakage, efficiency, cavitation, inertia and load-dependent speed are not solved. The axial supports, wall thicknesses, clearances, count,… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/horizontal-water-wheel-433-435-review.md",
@@ -17906,14 +17934,16 @@
         "docs/p81-audit-review.md",
         "docs/p82-dev-review.md",
         "docs/p93-ff-review.md",
-        "docs/p96-ff-review.md"
+        "docs/p96-ff-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-warren-central-discharge-turbines.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The undrawn foundation ring is removed, so the fixed guides have no drawn mounting (Brown shows none); the shaft's bearing is an ideal fixed axis and the shaft ends as a plain stub 0.44 below the hub; the flow sheets are prescribed illustrations. p93: the floating water tabs are gone. p96: the discharge is one continuous curtain through the centre.",
       "assessment": "reasonable"
@@ -17922,16 +17952,19 @@
       "id": 436,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-ff-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "Checked the shallow water in the trunk and the flow over the chute row."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/fluid-rotor-436-438-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The models retain analytical prescribed rotation. Flow tubes and dots illustrate direction and may cross working surfaces; they are not solved fluid trajectories. Pressure, free-surface shape, continuity of mass flow, leakage, viscous/nozzle losses, cavitation, efficiency, inertia, bearing loads and load-dependent speed are not validated. In particular, the drawn torque…"
+        "evidence": [
+          "docs/fluid-rotor-436-438-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The models retain analytical prescribed rotation. Flow tubes and dots illustrate direction and may cross working surfaces; they are not solved fluid trajectories. Pressure, free-surface shape, continuity of mass flow, leakage, viscous/nozzle losses, cavitation, efficiency, inertia, bearing loads and load-dependent speed are not validated. In particular, the drawn torque… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/fluid-rotor-436-438-review.md",
@@ -17950,14 +17983,16 @@
         "docs/p70-c-review.md",
         "docs/p73-audit-review.md",
         "docs/p90-u3-review.md",
-        "docs/p96-ff-review.md"
+        "docs/p96-ff-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-jonval-turbines.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Helical guides and runner blades bending opposite ways (16 and 28); the runner turns counter-clockwise from above as the drawn blades require; the chute is open; prescribed flow; torque sign and whirl are diagnostics only. p90: the inlet pipe is closed on four sides and sealed into the casing through a bore of exactly its size; the water runs down its floor and over the lip onto the casing water. The supply beyond Brown's break is not modelled; the casing runs part-full as a presentation choice. p96: the chute water is a thin sheet on the chute floor.",
       "assessment": "reasonable"
@@ -17966,16 +18001,19 @@
       "id": 437,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g5-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "Checked the scroll inlet and the water emerging beneath the runner."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane7-hydraulic-misc-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane7-hydraulic-misc-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/fluid-rotor-436-438-review.md",
@@ -17989,14 +18027,16 @@
         "docs/p66-audit-review.md",
         "docs/p69-w1-review.md",
         "docs/p73-audit-review.md",
-        "docs/p104-g5-review.md"
+        "docs/p104-g5-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-volute-water-wheels.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Water fills the scroll and vane ring; water and rotor speed are prescribed; the escape sheets turn rigidly with the runner. p104: the water no longer lies on the vane end faces.",
       "assessment": "reasonable"
@@ -18005,16 +18045,19 @@
       "id": 438,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-106 lane, integrated by primary agent",
-        "reviewPass": 106,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p106-f3-review.md",
-        "note": "Pass 106: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — wheels review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-wheels.md",
+        "note": "The flume is upright and the hopper clears the shaft wall. The jets fall according to the velocity at release."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane7-hydraulic-misc-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane7-hydraulic-misc-review.md",
+          "docs/p116-wheels.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 116. Checked hopper clearance at the shaft, channel orientation and nozzle paths at five poses."
       },
       "references": [
         "docs/fluid-rotor-436-438-review.md",
@@ -18032,32 +18075,37 @@
         "docs/p81-audit-review.md",
         "docs/p82-fig-review.md",
         "docs/p104-g5-review.md",
-        "docs/p106-f3-review.md"
+        "docs/p106-f3-review.md",
+        "docs/p116-wheels.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-barker-reaction-mills.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Jets are shaped water bodies that turn rigidly with the runner (correct for steady flow in the runner frame). The flume runs on straight past Brown's crop and ends off-view. p104: bracket centred on the shaft; the cone point is seated in a conical step (gap 0.002). p106: the pour streaks run fast enough to read.",
+      "limits": "The jets retain the nozzle velocity at release and fall under gravity. The flume runs on straight past Brown's crop and ends off-view. p104: bracket centred on the shaft; the cone point is seated in a conical step (gap 0.002). p106: the pour streaks run fast enough to read. Nozzle velocities are inferred and internal flow in the arm junctions is schematic.",
       "assessment": "reasonable"
     },
     {
       "id": 439,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked the changing bucket load and the falling stream beneath the bottom valve."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/water-mechanism-439-440-444-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The focused test checks actual moving mesh surface samples against stationary solid interiors over 65 poses, checks the rendered 439 stem/anvil constraint and inlet termination, and checks 440 water vertices against compartment boundaries. Repeated state queries and updates preserve all scene object and geometry identities. The finite test is a sampled clearance regression,… Pass-49 relative-motion screen reports 0.1007 solid overlap (right-straight-part-of-single-rope x material-marker-moving-continuously-on-single-rope); unclassified, may be intended contact."
+        "evidence": [
+          "docs/water-mechanism-439-440-444-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The focused test checks actual moving mesh surface samples against stationary solid interiors over 65 poses, checks the rendered 439 stem/anvil constraint and inlet termination, and checks 440 water vertices against compartment boundaries. Repeated state queries and updates preserve all scene object and geometry identities. The finite test is a sampled clearance regression,… Pass-49 relative-motion screen reports 0.1007 solid overlap (right-straight-part-of-single-rope x material-marker-moving-continuously-on-single-rope); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/water-mechanism-439-440-444-review.md",
@@ -18079,14 +18127,15 @@
         "docs/p73-audit-review.md",
         "docs/p88-w-review.md",
         "docs/p106-f3-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-water-bucket-reciprocators.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The bucket fills at a constant rate while its valve is shut; with no ground drawn, the valve opens at the bottom of the scripted stroke; fill and drain rates are prescribed. Pass 88: the trough water sinks 0.01 into the trough and stops short of its lip; the groove floor is recessed into the sheave; the pool floor stands 0.009 above the bottom and valve disk; the fall plunges into the pool. p106: the pour from the flume is a free-fall stream into the pool. p109: the valve stem slides in a small guide bar Brown does not draw (hidden in the default view).",
       "assessment": "reasonable"
@@ -18095,16 +18144,19 @@
       "id": 440,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-90 lane, integrated by primary agent",
-        "reviewPass": 90,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p90-ff-review.md",
-        "note": "Pass 90: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "The inlet stops at the first wet or solid surface. Both measures fill by volume and discharge from wetted lips."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/water-mechanism-439-440-444-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The focused test checks actual moving mesh surface samples against stationary solid interiors over 65 poses, checks the rendered 439 stem/anvil constraint and inlet termination, and checks 440 water vertices against compartment boundaries. Repeated state queries and updates preserve all scene object and geometry identities. The finite test is a sampled clearance regression,…"
+        "evidence": [
+          "docs/water-mechanism-439-440-444-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The focused test checks actual moving mesh surface samples against stationary solid interiors over 65 poses, checks the rendered 439 stem/anvil constraint and inlet termination, and checks 440 water vertices against compartment boundaries. Repeated state queries and updates preserve all scene object and geometry identities. The finite test is a sampled clearance regression,… Pass 116. Measured water volumes, feed centreline and lip positions at 401 poses."
       },
       "references": [
         "docs/water-mechanism-439-440-444-review.md",
@@ -18123,32 +18175,36 @@
         "docs/p72-c-review.md",
         "docs/p73-fb2-review.md",
         "docs/p81-audit-review.md",
-        "docs/p90-ff-review.md"
+        "docs/p90-ff-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-tipping-water-meters.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "The flume continues straight past Brown's break and ends cleanly beyond the default crop; its end shows only when zoomed well out. Tipping threshold, timing and water load are prescribed. p90: plank base and two round-topped standards outside the trough carry the pin through its sides.",
+      "limits": "The flume continues straight past Brown's break and ends cleanly beyond the default crop; its end shows only when zoomed well out. Tipping threshold, timing and water load are prescribed. p90: plank base and two round-topped standards outside the trough carry the pin through its sides. The static pool follows scheduled volume. Visible runoff waits for lip contact and omits transient sloshing.",
       "assessment": "reasonable"
     },
     {
       "id": 441,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g5-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "Water stands level in the tapered buckets up to the low lip as each bucket tips."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w3e-418-504-review.md",
-        "note": "Pass-51 screen: 0.0747 → no solid pairs; buckets dipping in the stream are intended."
+        "evidence": [
+          "docs/w3e-418-504-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Pass-51 screen: 0.0747 → no solid pairs; buckets dipping in the stream are intended. Pass 116. Sampled bucket walls and fill during the trip."
       },
       "references": [
         "docs/persian-bucket-trip-review.md",
@@ -18171,32 +18227,37 @@
         "docs/p92-e-review.md",
         "docs/p93-ff-review.md",
         "docs/p101-f6-review.md",
-        "docs/p104-g5-review.md"
+        "docs/p104-g5-review.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-persian-irrigation-wheels.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "The discharge fades where the caption's trough would be, since Brown does not draw it. p90: the caption's stationary pin on a minimal arm and post tips each bucket; each bucket hangs by one bail. Pass 92: pins no longer sit on part edges; each carrying part has a round eye or end centred on its pin. p92: the bucket suspension pins stand centred in round rim bosses, as Brown draws small circles on the rim. p93: the trip is a flat tab on the bucket side; the fixed pin reaches back to meet it. p101: the tipping-pin post ends 0.02 into the stream bed. p104: the stream flows, a streaked body under the surface at 1.5× the float-tip speed (shared flowing-stream-surface.js).",
+      "limits": "The discharge fades where the caption's trough would be, since Brown does not draw it. p90: the caption's stationary pin on a minimal arm and post tips each bucket; each bucket hangs by one bail. Pass 92: pins no longer sit on part edges; each carrying part has a round eye or end centred on its pin. p92: the bucket suspension pins stand centred in round rim bosses, as Brown draws small circles on the rim. p93: the trip is a flat tab on the bucket side; the fixed pin reaches back to meet it. p101: the tipping-pin post ends 0.02 into the stream bed. p104: the stream flows, a streaked body under the surface at 1.5× the float-tip speed (shared flowing-stream-surface.js). The production view omits the receiver, which is absent from the plate.",
       "assessment": "reasonable"
     },
     {
       "id": 442,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g5-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "The load sits inside the pot. The pour begins at its slot and runs into the trough."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w4d-401-507-review.md",
-        "note": "Pass-51 screen: 0.275 → clear."
+        "evidence": [
+          "docs/w4d-401-507-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Pass-51 screen: 0.275 → clear. Pass 116. Sampled the carried load and slot at release."
       },
       "references": [
         "docs/water-lifting-441-443-review.md",
@@ -18219,32 +18280,37 @@
         "docs/p93-ff-review.md",
         "docs/p101-f6-review.md",
         "docs/p102-b-review.md",
-        "docs/p104-g5-review.md"
+        "docs/p104-g5-review.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-eisach-pot-wheels.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "The trough is at Brown's height and each pour is a visible sheet; pot filling and wheel speed are prescribed. The rims run through the pot axes and hold the pots; 12 single spokes run from the hub to the rear rim, and the front rim is held only by the pots (Brown draws spokes in the rear plane only). p93: a U-section trough with 0.22 walls, water about 60% up. p101: bolder pour and a streaked sheet along the trough to the bank. p102: default camera 30° down shows the trough water, as Brown shows the trough top. p104: the river flows, a streaked body under the surface at 1.5× the pot-rim speed.",
+      "limits": "The trough is at Brown's height and each pour is a visible sheet; pot filling and wheel speed are prescribed. The rims run through the pot axes and hold the pots; 12 single spokes run from the hub to the rear rim, and the front rim is held only by the pots (Brown draws spokes in the rear plane only). p93: a U-section trough with 0.22 walls, water about 60% up. p101: bolder pour and a streaked sheet along the trough to the bank. p102: default camera 30° down shows the trough water, as Brown shows the trough top. p104: the river flows, a streaked body under the surface at 1.5× the pot-rim speed. The pot cavity used for the water is an inscribed ellipsoid. Release timing is inferred.",
       "assessment": "reasonable"
     },
     {
       "id": 443,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g5-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "Corrected the handedness of the flight and the shape of the rising water pockets."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/water-lifting-441-443-review.md",
-        "note": "Selected finite interfaces sampled in cited review; no global or continuous collision certificate. Screw rotation and water motion illustrative; leakage, hydraulic torque, fluid transport and seal forces not solved. Pass-49 relative-motion screen reports 0.0249 solid overlap (null); unclassified, may be intended contact."
+        "evidence": [
+          "docs/water-lifting-441-443-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Selected finite interfaces sampled in cited review; no global or continuous collision certificate. Screw rotation and water motion illustrative; leakage, hydraulic torque, fluid transport and seal forces not solved. Pass-49 relative-motion screen reports 0.0249 solid overlap (null); unclassified, may be intended contact. Pass 116. Checked the pitch, handedness and horizontal water surface between turns."
       },
       "references": [
         "docs/water-lifting-441-443-review.md",
@@ -18268,32 +18334,37 @@
         "docs/p69-w1-review.md",
         "docs/p73-audit-review.md",
         "docs/p90-ff-review.md",
-        "docs/p104-g5-review.md"
+        "docs/p104-g5-review.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-stream-driven-archimedes-screws.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "The casing is see-through where Brown dots the spiral; pocket transport and discharge are prescribed. p90: one curved strap arm carries the trough, its descent to the ground beyond Brown's crop. p104: the stream flows, a streaked body under the surface at about 1.5× the paddle-tip speed.",
+      "limits": "The casing is see-through where Brown dots the spiral; pocket transport and discharge are prescribed. p90: one curved strap arm carries the trough, its descent to the ground beyond Brown's crop. p104: the stream flows, a streaked body under the surface at about 1.5× the paddle-tip speed. Water pockets fade at the ends and the discharge is prescribed.",
       "assessment": "reasonable"
     },
     {
       "id": 444,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "The tank excludes the curved drive pipe. Water passes through the inlet bore and the jet breaks into falling drops."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w3e-418-504-review.md",
-        "note": "Pass-51 screen: 0.0536 → seated disk only."
+        "evidence": [
+          "docs/w3e-418-504-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-51 screen: 0.0536 → seated disk only. Pass 116. Sampled the tank exclusion along the drive elbow, inlet reach and the jet origins and drops."
       },
       "references": [
         "docs/water-mechanism-439-440-444-review.md",
@@ -18312,32 +18383,36 @@
         "docs/p70-a-review.md",
         "docs/p73-audit-review.md",
         "docs/p88-p-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-hydraulic-rams.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Valve timing, hammer pressure and air compression are prescribed (mass-balanced); the tank's outflow channel is not drawn. Pass 88: the tail, body and vessel waters stand 0.006 off the walls, body and neck and behind the section; the tail water is one surface. The tail water still fills the drive pipe's bore where it runs through the tank. p101: the jet is twelve ballistic streams rising as a column and falling away in a plume (no drop sprites).",
+      "limits": "Valve timing, hammer pressure and air compression are prescribed (mass-balanced); the tank's outflow channel is not drawn. Pass 88: the tail, body and vessel waters stand 0.006 off the walls, body and neck and behind the section; the tail water is one surface. The relief behind the curved pipe uses its full external half-width in depth. The spray ends above the tank and does not recirculate.",
       "assessment": "reasonable"
     },
     {
       "id": 445,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-106 lane, integrated by primary agent",
-        "reviewPass": 106,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p106-f3-review.md",
-        "note": "Pass 106: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked free descent, the film over the plate, the curtain and the continuous lower outlet."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane7-hydraulic-misc-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no water enters a solid (was 0.29); only intended water-in-water overlaps remain."
+        "evidence": [
+          "docs/lane7-hydraulic-misc-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no water enters a solid (was 0.29); only intended water-in-water overlaps remain. Pass 116. Sampled the changing film, outlet and transformed spray against fixed walls at 18 phases."
       },
       "references": [
         "docs/oscillating-column-family-review.md",
@@ -18356,32 +18431,36 @@
         "docs/p90-ff-review.md",
         "docs/p96-ff-review.md",
         "docs/p101-f6-review.md",
-        "docs/p106-f3-review.md"
+        "docs/p106-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-oscillating-water-columns.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Stream, cone, column and sheet are one prescribed revolved water body; pressure recovery and breakup are not solved. p90: the undrawn neck pipe between the boxes is removed, leaving open air as drawn. p96: the conduit and box water are one body (no seam). p101: the spray is eight streams behind the cut plane; the stepped collar under the orifice is gone. p106: streaked stream, cone and sheet driven by the integrated discharge; supply and discharge currents.",
+      "limits": "Stream, cone, column and sheet are one prescribed revolved water body; pressure recovery and breakup are not solved. p90: the undrawn neck pipe between the boxes is removed, leaving open air as drawn. p96: the conduit and box water are one body (no seam). p101: the spray is eight streams behind the cut plane; the stepped collar under the orifice is gone. p106: streaked stream, cone and sheet driven by the integrated discharge; supply and discharge currents. The film is axisymmetric. The spray rate is illustrative.",
       "assessment": "reasonable"
     },
     {
       "id": 446,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-106 lane, integrated by primary agent",
-        "reviewPass": 106,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p106-f3-review.md",
-        "note": "Pass 106: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked cone formation, the raised plume and the return to free descent."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane7-hydraulic-misc-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no water enters a solid; the column-inside-water overlap (≤0.153) is intended."
+        "evidence": [
+          "docs/lane7-hydraulic-misc-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no water enters a solid; the column-inside-water overlap (≤0.153) is intended. Pass 116. Sampled the changing film, outlet and transformed spray against fixed walls at 18 phases."
       },
       "references": [
         "docs/oscillating-column-family-review.md",
@@ -18401,32 +18480,36 @@
         "docs/p90-ff-review.md",
         "docs/p96-ff-review.md",
         "docs/p101-f6-review.md",
-        "docs/p106-f3-review.md"
+        "docs/p106-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-oscillating-water-columns.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Stream, cone, column and sheet are one prescribed revolved water body; the rising column inside the full upper box shows only as its surface crown. p90: the undrawn neck pipe between the boxes is removed, leaving open air as drawn. p96: the conduit and box water are one body (no seam). p101: the spray is eight streams behind the cut plane; the stepped collar under the orifice is gone. p106: streaked stream, cone and sheet driven by the integrated discharge; supply and discharge currents.",
+      "limits": "Stream, cone, column and sheet are one prescribed revolved water body; the rising column inside the full upper box shows only as its surface crown. p90: the undrawn neck pipe between the boxes is removed, leaving open air as drawn. p96: the conduit and box water are one body (no seam). p101: the spray is eight streams behind the cut plane; the stepped collar under the orifice is gone. p106: streaked stream, cone and sheet driven by the integrated discharge; supply and discharge currents. The film is axisymmetric. The spray rate is illustrative.",
       "assessment": "reasonable"
     },
     {
       "id": 447,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g5-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "A lighter current in plan keeps the anchor and tether legible below the surface."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5d-mixed-review.md",
-        "note": "Pass-52 screen: the 0.098 rope-tie pair is fixed."
+        "evidence": [
+          "docs/w5d-mixed-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-52 screen: the 0.098 rope-tie pair is fixed. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/cock-ferry-family-review.md",
@@ -18449,14 +18532,15 @@
         "docs/p90-ff-review.md",
         "docs/p91-w-review.md",
         "docs/p101-f6-review.md",
-        "docs/p104-g5-review.md"
+        "docs/p104-g5-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-reaction-ferries.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The rope's slack is drawn in, not simulated. p88: the deck stands on the hull, the stock bearing hangs below the band, and the water ends stand inside the banks (coincident faces). p90: the anchor rope is straight and taut. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p101: the bed is tagged noShadow so the render-time policy can't restore its shadows (no ghost boat). p104: the river current is a streaked sheet flowing downstream (Brown's arrow).",
       "assessment": "reasonable"
@@ -18465,16 +18549,19 @@
       "id": 448,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "The straight inlet of the curved spout seats in a round socket. The rising water reaches the spout."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lift-pump-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The focused run passes 28 tests (including timing checks for four earlier models). The finite tests use actual rendered triangles, vertices, edge midpoints and face centroids through 65 poses. Named pairs cover bucket/barrel, yoke/check, check/seat, rod/cover/packing, lever journals and the delivery flap's chamber, seat and hinge. The flap lug is also checked against its seat…"
+        "evidence": [
+          "docs/lift-pump-family-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The focused run passes 28 tests (including timing checks for four earlier models). The finite tests use actual rendered triangles, vertices, edge midpoints and face centroids through 65 poses. Named pairs cover bucket/barrel, yoke/check, check/seat, rod/cover/packing, lever journals and the delivery flap's chamber, seat and hinge. The flap lug is also checked against its seat… Pass 116. Sampled the pump water and check passages through 33 stroke poses."
       },
       "references": [
         "docs/lift-pump-family-review.md",
@@ -18493,32 +18580,37 @@
         "docs/p81-audit-review.md",
         "docs/p88-p-review.md",
         "docs/p96-ff-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-lift-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Primed volume model; check lifts prescribed; the head water level is fixed; the spout stream thins and fades with the flow. The lower and bucket checks are hinged flaps (Brown's flat plates with a dome), opening 30°; flap motion is prescribed. Pass 88: the waters stand 0.006 behind the section; the bucket and head water are one stepped body; the suction pipe ends under the seat; the flap rims are trimmed clear of their pins. p96: each joint is a pin in a round eye, as wide as the parts it joins, with small heads; the handle knob is grey. p101: the lever is one flat curved bar with eyes concentric with its pins and Brown's ring end; the fulcrum bracket is cast with the barrel rim.",
+      "limits": "Primed volume model; check lifts prescribed; the head water level is fixed; the spout stream thins and fades with the flow. The lower and bucket checks are hinged flaps (Brown's flat plates with a dome), opening 30°; flap motion is prescribed. Pass 88: the waters stand 0.006 behind the section; the bucket and head water are one stepped body; the suction pipe ends under the seat; the flap rims are trimmed clear of their pins. p96: each joint is a pin in a round eye, as wide as the parts it joins, with small heads; the handle knob is grey. p101: the lever is one flat curved bar with eyes concentric with its pins and Brown's ring end; the fulcrum bracket is cast with the barrel rim. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 449,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-88 lane, integrated by primary agent",
-        "reviewPass": 88,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p88-p-review.md",
-        "note": "Pass 88: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "The barrel, head and riser meet the check passage without the former dry gap."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lift-pump-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The focused run passes 28 tests (including timing checks for four earlier models). The finite tests use actual rendered triangles, vertices, edge midpoints and face centroids through 65 poses. Named pairs cover bucket/barrel, yoke/check, check/seat, rod/cover/packing, lever journals and the delivery flap's chamber, seat and hinge. The flap lug is also checked against its seat…"
+        "evidence": [
+          "docs/lift-pump-family-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The focused run passes 28 tests (including timing checks for four earlier models). The finite tests use actual rendered triangles, vertices, edge midpoints and face centroids through 65 poses. Named pairs cover bucket/barrel, yoke/check, check/seat, rod/cover/packing, lever journals and the delivery flap's chamber, seat and hinge. The flap lug is also checked against its seat… Pass 116. Sampled the pump water and check passages through 33 stroke poses."
       },
       "references": [
         "docs/lift-pump-family-review.md",
@@ -18537,32 +18629,37 @@
         "docs/p79-disconnected-triage.md",
         "docs/p80-3-review.md",
         "docs/p81-audit-review.md",
-        "docs/p88-p-review.md"
+        "docs/p88-p-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-lift-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Primed incompressible volume model; check lifts and the hinged flap's angles are prescribed. Both checks are hinged flaps with domes, opening 30°; flap motion is prescribed. The rising main passes through a round hole it fills in the barrel. Pass 88: the waters stand 0.006 behind the section; the barrel ends under the enclosed head, which is bored to the stuffing box's taper; the gland sits on the box; the flap rims are trimmed clear of their pins.",
+      "limits": "Primed incompressible volume model; check lifts and the hinged flap's angles are prescribed. Both checks are hinged flaps with domes, opening 30°; flap motion is prescribed. The rising main passes through a round hole it fills in the barrel. Pass 88: the waters stand 0.006 behind the section; the barrel ends under the enclosed head, which is bored to the stuffing box's taper; the gland sits on the box; the flap rims are trimmed clear of their pins. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 450,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "The suction column, cylinder fill and delivery elbow follow the checks and plunger."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/force-pump-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. This is a geometric and prescribed-motion reconstruction. Check timing is phase driven; valve masses, pressure-induced opening, priming, leakage and sealing have not been validated. Water/air fractions use an idealized volume law and do not subtract all immersed solid volumes. The chamber profile, obscured pipe junctions and support depths are reconstructed rather than exact…"
+        "evidence": [
+          "docs/force-pump-family-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. This is a geometric and prescribed-motion reconstruction. Check timing is phase driven; valve masses, pressure-induced opening, priming, leakage and sealing have not been validated. Water/air fractions use an idealized volume law and do not subtract all immersed solid volumes. The chamber profile, obscured pipe junctions and support depths are reconstructed rather than exact… Pass 116. Sampled the pump water and check passages through 33 stroke poses."
       },
       "references": [
         "docs/force-pump-family-review.md",
@@ -18582,32 +18679,37 @@
         "docs/p82-dev-review.md",
         "docs/p88-p-review.md",
         "docs/p92-e-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-force-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "The handle is pinned to a clevis on the rod top, and its left end rides a swing link pinned in a lug on the barrel; primed incompressible volume model. The delivery elbow seals a round hole in the barrel wall; the suction pipe reaches its seat. Both checks are Brown's clack flaps: a bored lug hinged on a pin in two journals on the seat ring, with a knob, flat on the seat when shut and turned up to 30° on a prescribed curve rather than a solved pressure balance; the valve chamber stands full of water; priming, leakage and seal forces are not modelled. Pass 88: the suction water stops under the check seat; the piston packing is a flat ring on the piston, clear of the bore. p92: both handle pins stand centred in the handle's round eyes. p101: the handles end in rings as drawn.",
+      "limits": "The handle is pinned to a clevis on the rod top, and its left end rides a swing link pinned in a lug on the barrel; primed incompressible volume model. The delivery elbow seals a round hole in the barrel wall; the suction pipe reaches its seat. Both checks are Brown's clack flaps: a bored lug hinged on a pin in two journals on the seat ring, with a knob, flat on the seat when shut and turned up to 30° on a prescribed curve rather than a solved pressure balance; the valve chamber stands full of water; priming, leakage and seal forces are not modelled. Pass 88: the suction water stops under the check seat; the piston packing is a flat ring on the piston, clear of the bore. p92: both handle pins stand centred in the handle's round eyes. p101: the handles end in rings as drawn. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 451,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "The selected outlet runs steadily. The air chamber fills above the inlet during the delivery stroke."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/force-pump-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. This is a geometric and prescribed-motion reconstruction. Check timing is phase driven; valve masses, pressure-induced opening, priming, leakage and sealing have not been validated. Water/air fractions use an idealized volume law and do not subtract all immersed solid volumes. The chamber profile, obscured pipe junctions and support depths are reconstructed rather than exact…"
+        "evidence": [
+          "docs/force-pump-family-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. This is a geometric and prescribed-motion reconstruction. Check timing is phase driven; valve masses, pressure-induced opening, priming, leakage and sealing have not been validated. Water/air fractions use an idealized volume law and do not subtract all immersed solid volumes. The chamber profile, obscured pipe junctions and support depths are reconstructed rather than exact… Pass 116. Sampled the pump water and check passages through 33 stroke poses."
       },
       "references": [
         "docs/force-pump-family-review.md",
@@ -18630,32 +18732,37 @@
         "docs/p86-8-review.md",
         "docs/p88-p-review.md",
         "docs/p92-e-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-force-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Brown draws no lower pin on 451's link; it is inferred from 450 ('same as above'); primed incompressible volume model. The pump pipe seals the barrel; the valve box has a floor the pipe enters; the vessel's top opening fits the dip tube. Both checks are Brown's hinged clack flaps (a bored lug on a journalled pin, with a knob), flat when shut and turned up to 30° on a prescribed curve; playback starts half a cycle in so the default pose is Brown's downstroke (delivery flap open); air pressure and flow are scripted. p86: the outlet end is trimmed to the neck's mid-wall and seated round the port. Pass 88: the suction water stops under the check seat; the piston packing is a flat ring on the piston; the dip-tube water stands inside the tube's bore. p92: both handle pins stand centred in the handle's round eyes. p101: the handles end in rings as drawn; the air vessel's waisted left wall is simplified to an egg.",
+      "limits": "Brown draws no lower pin on 451's link; it is inferred from 450 ('same as above'); primed incompressible volume model. The pump pipe seals the barrel; the valve box has a floor the pipe enters; the vessel's top opening fits the dip tube. Both checks are Brown's hinged clack flaps (a bored lug on a journalled pin, with a knob), flat when shut and turned up to 30° on a prescribed curve; playback starts half a cycle in so the default pose is Brown's downstroke (delivery flap open); air pressure and flow are scripted. p86: the outlet end is trimmed to the neck's mid-wall and seated round the port. Pass 88: the suction water stops under the check seat; the piston packing is a flat ring on the piston; the dip-tube water stands inside the tube's bore. p92: both handle pins stand centred in the handle's round eyes. p101: the handles end in rings as drawn; the air vessel's waisted left wall is simplified to an egg. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified.",
       "assessment": "reasonable"
     },
     {
       "id": 452,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "Checked water in both chambers and the alternating diagonal valves."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/flexible-pump-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Bellows skins and the diaphragm remain prescribed thin rendering surfaces; material thickness, elastic stresses, buckling and fatigue are not solved. The water volumes and tracers are schematic. In particular, 454's average-height water cylinder does not conform to the local membrane profile. The port and valve clearances do not constitute a watertight or pressure-qualified… Pass-49 relative-motion screen reports 0.0597 solid overlap (root/CylinderGeometry x root/SphereGeometry); unclassified, may be intended contact."
+        "evidence": [
+          "docs/flexible-pump-family-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Bellows skins and the diaphragm remain prescribed thin rendering surfaces; material thickness, elastic stresses, buckling and fatigue are not solved. The water volumes and tracers are schematic. In particular, 454's average-height water cylinder does not conform to the local membrane profile. The port and valve clearances do not constitute a watertight or pressure-qualified… Pass-49 relative-motion screen reports 0.0597 solid overlap (root/CylinderGeometry x root/SphereGeometry); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/flexible-pump-family-review.md",
@@ -18671,14 +18778,16 @@
         "docs/p81-audit-review.md",
         "docs/p91-w-review.md",
         "docs/p96-ff-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-double-acting-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Flap swings prescribed; planar section water; the piston and flaps fill the section depth and the flaps close on seat lips. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p96: the back wall no longer takes patchy shadows. p101: the flaps are 0.086 thick with round knuckle tops and read opaque; the section water stands 0.027 behind them.",
       "assessment": "reasonable"
@@ -18687,16 +18796,19 @@
       "id": 453,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "Checked opposite bellows and the common suction passage."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/flexible-pump-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Bellows skins and the diaphragm remain prescribed thin rendering surfaces; material thickness, elastic stresses, buckling and fatigue are not solved. The water volumes and tracers are schematic. In particular, 454's average-height water cylinder does not conform to the local membrane profile. The port and valve clearances do not constitute a watertight or pressure-qualified… Pass-49 relative-motion screen reports 0.0528 solid overlap (fixed-left-lantern-bellows-bottom-plate x left-flexible-lantern-bellows-with-eight-visible-pleats/CylinderGeometry); unclassified, may be intended contact."
+        "evidence": [
+          "docs/flexible-pump-family-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Bellows skins and the diaphragm remain prescribed thin rendering surfaces; material thickness, elastic stresses, buckling and fatigue are not solved. The water volumes and tracers are schematic. In particular, 454's average-height water cylinder does not conform to the local membrane profile. The port and valve clearances do not constitute a watertight or pressure-qualified… Pass-49 relative-motion screen reports 0.0528 solid overlap (fixed-left-lantern-bellows-bottom-plate x left-flexible-lantern-bellows-with-eight-visible-pleats/CylinderGeometry); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/flexible-pump-family-review.md",
@@ -18712,14 +18824,16 @@
         "docs/p73-audit-review.md",
         "docs/p88-p-review.md",
         "docs/p98-e-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-lantern-bellows-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Bellows water and flap timing are prescribed; the riser's run behind the post, beyond Brown's break, is reconstructed; the bellows skins are clamped 0.05 into the chest top and top plates. Pass 88: the water is one continuous body (suction, chest, bellows columns and riser meeting without internal sheets), 0.008 off every wall, partition and flap; the suction water is drawn as see-through water, not an opaque section; the hinge pins end inside their journals. Pass 98: the undrawn beam grip is removed; the beam ends plain as drawn. p109: pins span beam and link with small heads; the lower lug is cast in the plate colour with the pin through its full depth.",
       "assessment": "reasonable"
@@ -18728,16 +18842,19 @@
       "id": 454,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-110 lane, integrated by primary agent",
-        "reviewPass": 110,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p110-b-review.md",
-        "note": "Pass 110: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "Checked the moving water boundary beneath the diaphragm and the discharge."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/flexible-pump-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Bellows skins and the diaphragm remain prescribed thin rendering surfaces; material thickness, elastic stresses, buckling and fatigue are not solved. The water volumes and tracers are schematic. In particular, 454's average-height water cylinder does not conform to the local membrane profile. The port and valve clearances do not constitute a watertight or pressure-qualified… Pass-49 relative-motion screen reports 0.0485 solid overlap (flexing-diaphragm-concentric-seam-4 x fixed-left-standard-supporting-hand-lever-pivot/BoxGeometry); unclassified, may be intended contact."
+        "evidence": [
+          "docs/flexible-pump-family-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Bellows skins and the diaphragm remain prescribed thin rendering surfaces; material thickness, elastic stresses, buckling and fatigue are not solved. The water volumes and tracers are schematic. In particular, 454's average-height water cylinder does not conform to the local membrane profile. The port and valve clearances do not constitute a watertight or pressure-qualified… Pass-49 relative-motion screen reports 0.0485 solid overlap (flexing-diaphragm-concentric-seam-4 x fixed-left-standard-supporting-hand-lever-pivot/BoxGeometry); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/flexible-pump-family-review.md",
@@ -18757,14 +18874,16 @@
         "docs/p96-ff-review.md",
         "docs/p101-f6-review.md",
         "docs/p109-f3-review.md",
-        "docs/p110-b-review.md"
+        "docs/p110-b-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-diaphragm-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Diaphragm shape and check timing prescribed. The delivery branch passes through its chamber port with about 0.023 clearance. Pass 86: both flap knuckles turn in two bored lugs cast on their seats (flaps 0.42 deep to clear them); the delivery branch is sealed in a round chamber port fitted to it, its end a saddle on the wall's mid-radius. Pass 88: the chamber wall stands on the bottom flange and ends under the clamping ring; the suction check body flares below the floor and passes through it in a 0.502 bore; the link clevis's foot stands 0.006 inside the centre clamp. p96: the hand lever is one smooth arc from grip to pin. p101: the lever tapers to a rounded end; the T-grip is gone. p109: pins span lever and link with small heads; the lug is in the plate colour with the pin through its full depth. p110 (user): the water is one continuous body 0.008 off every wall: suction pipe, check body and seat ports, chamber (top follows the membrane and clamp every frame; wall bored and matched to the delivery pipe's water), delivery check and delivery pipe (top left open where the plate crops it, as in 453). Streaks advance by displaced volume, suction only while the diaphragm rises and delivery only while it falls. The membrane is flat under a 0.30 clamp plate; the link eye stands 0.32 above it and the lug stands wholly on the plate (no overhang).",
       "assessment": "reasonable"
@@ -18773,16 +18892,19 @@
       "id": 455,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g5-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "Checked the primed annulus and the changing water behind the open valves."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/old-rotary-pump-455-contact-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. A 361-pose rendered-solid sweep measures these minimum separations:"
+        "evidence": [
+          "docs/old-rotary-pump-455-contact-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. A 361-pose rendered-solid sweep measures these minimum separations: Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/old-rotary-pump-455-contact-review.md",
@@ -18804,14 +18926,16 @@
         "docs/p83-b-review.md",
         "docs/p86-8-review.md",
         "docs/p91-w-review.md",
-        "docs/p104-g5-review.md"
+        "docs/p104-g5-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-old-rotary-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The rotor is a mutilated cylinder whose two circular-segment valves close it into a perfect cylinder; the chamber-limited opening is tabulated with the reopening eased over 40°; water pressure is not solved; the flats are 52° (Brown about 65°). The 3.5° relief groove passes the corner without widening the flow path beyond the 0.006 running clearance. The drum's rear web carries the drum on the shaft and is finished plain like the rear cover, since both lie behind Brown's section. p86: the segment valves turn on 0.036 pins through bored knuckles at Brown's hinge circles, fixed in the rear web, which closes the recess backs. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p104: pins sunk 0.005 into the web.",
       "assessment": "reasonable"
@@ -18820,16 +18944,19 @@
       "id": 456,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — pumps review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-pumps.md",
+        "note": "Checked the working crescent and continuous discharge at the spout."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/rotary-pump-455-456-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. `node --test tests/movement-455.test.mjs tests/movement-456.test.mjs tests/rotary-pump-455-456-solids.test.mjs`: **26 tests pass**. Tests cover prescribed kinematics, finite working clearances, bores, cycle continuity, display timing and repeated state/update calls preserving scene objects and geometry identities."
+        "evidence": [
+          "docs/rotary-pump-455-456-review.md",
+          "docs/p116-pumps.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. `node --test tests/movement-455.test.mjs tests/movement-456.test.mjs tests/rotary-pump-455-456-solids.test.mjs`: **26 tests pass**. Tests cover prescribed kinematics, finite working clearances, bores, cycle continuity, display timing and repeated state/update calls preserving scene objects and geometry identities. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/rotary-pump-455-456-review.md",
@@ -18850,14 +18977,16 @@
         "docs/p81-audit-review.md",
         "docs/p93-ff-review.md",
         "docs/p96-ff-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-pumps.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-cary-rotary-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "A heart cam (straight spiral flanks with short ramps) keeps the dwell at E and constant width through the axle; the notch is shallow because the sealing dwell rounds it; cam contact kinematic; water shown full at a steady rate. p93: pipe H hugs the casing from port M and rises straight into the goose-neck. p96: pipe H dips at most 0.13 below the casing (port M sits too low for a wider pipe to rise straight without crossing the piston path). p109: pour and suction water move; the suction column is inside the opaque pipe F.",
       "assessment": "reasonable"
@@ -18866,16 +18995,19 @@
       "id": 457,
       "visual": {
         "status": "yes",
-        "reviewer": "User review (repository owner), recorded by Claude Opus 5.5",
-        "reviewPass": 110,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/movement-status.md",
-        "note": "Pass 110: the user accepted the bucket animation."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "Checked the bucket fill, tipping and well surface in section."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/well-bucket-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. All 24 focused tests pass. Serialized default/oblique Chrome captures have no page errors; full-cycle maximum absolute NDC coordinates are .888/.890. Render counts including shadows are 38/67 calls and 31,336/47,848 triangles. Full-cycle bounds include the below-ground bucket travel; the cutaway is consequently larger than the static engraving's ground-level view. Bulk… Pass-49 relative-motion screen reports 0.0438 solid overlap (unequal-arm-well-sweep-rocking-about-fixed-fulcrum/ExtrudeGeometry x constant-length-rope-hanging-vertically-from-long-arm-tip); unclassified, may be intended contact."
+        "evidence": [
+          "docs/well-bucket-family-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. All 24 focused tests pass. Serialized default/oblique Chrome captures have no page errors; full-cycle maximum absolute NDC coordinates are .888/.890. Render counts including shadows are 38/67 calls and 31,336/47,848 triangles. Full-cycle bounds include the below-ground bucket travel; the cutaway is consequently larger than the static engraving's ground-level view. Bulk… Pass-49 relative-motion screen reports 0.0438 solid overlap (unequal-arm-well-sweep-rocking-about-fixed-fulcrum/ExtrudeGeometry x constant-length-rope-hanging-vertically-from-long-arm-tip); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/well-bucket-family-review.md",
@@ -18894,14 +19026,16 @@
         "docs/p73-audit-review.md",
         "docs/p92-r-review.md",
         "docs/p109-f3-review.md",
-        "docs/movement-status.md"
+        "docs/movement-status.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-counterbalanced-well-sweeps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The raised bucket is drawn aside, tipped and righted over a 3.2 s dwell; the pour lands on the ground just outside the kerb without a puddle; the operator's draw-aside, tip and timing are prescribed; the bail touches the rim at its ear hinges. Pass 92: rope/belt recoloured to the shared hemp brown so it contrasts with the pulleys. p109: the bucket tips in the view plane (as 458), no black base. p110: accepted by the user (the tipped bucket animation is fine).",
       "assessment": "reasonable"
@@ -18910,16 +19044,19 @@
       "id": 458,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-107 lane, integrated by primary agent",
-        "reviewPass": 107,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p107-a-review.md",
-        "note": "Pass 107: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "Checked both bucket fills against the original alternating hoist timing and the two end dwells."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/well-bucket-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. All 24 focused tests pass. Serialized default/oblique Chrome captures have no page errors; full-cycle maximum absolute NDC coordinates are .888/.890. Render counts including shadows are 38/67 calls and 31,336/47,848 triangles. Full-cycle bounds include the below-ground bucket travel; the cutaway is consequently larger than the static engraving's ground-level view. Bulk… Pass-49 relative-motion screen reports 0.0206 solid overlap (single-rope-left-vertical-leg x left-well-bucket-at-one-end-of-common-rope/TubeGeometry); unclassified, may be intended contact."
+        "evidence": [
+          "docs/well-bucket-family-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. All 24 focused tests pass. Serialized default/oblique Chrome captures have no page errors; full-cycle maximum absolute NDC coordinates are .888/.890. Render counts including shadows are 38/67 calls and 31,336/47,848 triangles. Full-cycle bounds include the below-ground bucket travel; the cutaway is consequently larger than the static engraving's ground-level view. Bulk… Pass-49 relative-motion screen reports 0.0206 solid overlap (single-rope-left-vertical-leg x left-well-bucket-at-one-end-of-common-rope/TubeGeometry); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/well-bucket-family-review.md",
@@ -18938,14 +19075,16 @@
         "docs/p72-c-review.md",
         "docs/p73-audit-review.md",
         "docs/p106-f3-review.md",
-        "docs/p107-a-review.md"
+        "docs/p107-a-review.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-two-bucket-well-pulleys.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Each raised bucket is drawn aside over the kerb and pours onto the ground; the operator's draw-aside, tip and timing are prescribed; the dwell timing departs from the source keyframes; the bail touches the rim at its ear hinges. p106: the bucket base is the stave colour; the drawn-aside position is |x| 2.16 so the pour falls at least 0.07 clear of the post. p107: drawn aside, each bucket turns a quarter turn and tips outward in the view plane; its pour lands on the ground bank, which runs out to the plate's edge as drawn.",
       "assessment": "reasonable"
@@ -18954,16 +19093,19 @@
       "id": 459,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "The low bucket now enters the water over its rim. The carried water sits inside the tapered walls."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/u5-341-507-review.md",
-        "note": "Pass-52 screen: star pins graze the worm thread by 0.009."
+        "evidence": [
+          "docs/u5-341-507-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Pass-52 screen: star pins graze the worm thread by 0.009. Pass 116. Checked water pickup and carried loads. The previous mechanical findings remain open."
       },
       "references": [
         "docs/well-scoop-gutter-review.md",
@@ -18993,32 +19135,37 @@
         "docs/p86-8-review.md",
         "docs/p92-e-review.md",
         "docs/p95-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-reciprocating-well-lifts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Trip and tipping are prescribed; the buckets start and stop abruptly at pick-up; worm meshing is not qualified. Engaged star pins run 0–0.006 off the thread flank, which sits on its core; the thread clears the pins by 0.045 at the mid-exchange crossing, by design. The central post stands on the well floor as drawn, and the tappet arm meets a solid step disc under the worm; the tappet reversal is scripted. The nearest fixed part Brown draws is the central post's top, 1.31 below and 0.72 inboard of the journals, so a carrier would be a member of at least 1.1–1.5 that Brown does not draw. Pass 86: the coupling is a Hooke joint: Brown's square block is the spider, turning with both shafts, whose forks ride its crossed trunnions; the O(tilt²) Hooke speed ripple (<0.003 rad) is not shown. p92: the central post ends in a round head concentric with the tappet pivot. p95: a minimal T-shaped standard behind the central post carries both star-wheel axles (not in the plate), so nothing floats. p109: the thread end no longer z-fights.",
+      "limits": "Trip and tipping are prescribed; the buckets start and stop abruptly at pick-up; worm meshing is not qualified. Engaged star pins run 0–0.006 off the thread flank, which sits on its core; the thread clears the pins by 0.045 at the mid-exchange crossing, by design. The central post stands on the well floor as drawn, and the tappet arm meets a solid step disc under the worm; the tappet reversal is scripted. The nearest fixed part Brown draws is the central post's top, 1.31 below and 0.72 inboard of the journals, so a carrier would be a member of at least 1.1–1.5 that Brown does not draw. Pass 86: the coupling is a Hooke joint: Brown's square block is the spider, turning with both shafts, whose forks ride its crossed trunnions; the O(tilt²) Hooke speed ripple (<0.003 rad) is not shown. p92: the central post ends in a round head concentric with the tappet pivot. p95: a minimal T-shaped standard behind the central post carries both star-wheel axles (not in the plate), so nothing floats. p109: the thread end no longer z-fights. The trough delivery schedule remains inferred.",
       "assessment": "reasonable"
     },
     {
       "id": 460,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-105 lane, integrated by primary agent",
-        "reviewPass": 105,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p105-a-review.md",
-        "note": "Pass 105: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "Checked the lower basin, scoop load and upper delivery channel."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/well-scoop-gutter-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The scoped regressions check stable object/geometry identities; exact rope tangent directions; finite rope/groove, hub/axle and bucket/receiver clearances; 65-pose bidirectional scoop/ground/journal and gutter/flap/support interfaces; actual notch openings; and a separate 129-pose test that refreshes the changing water surface before checking the scoop floor and sides. These…"
+        "evidence": [
+          "docs/well-scoop-gutter-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The scoped regressions check stable object/geometry identities; exact rope tangent directions; finite rope/groove, hub/axle and bucket/receiver clearances; 65-pose bidirectional scoop/ground/journal and gutter/flap/support interfaces; actual notch openings; and a separate 129-pose test that refreshes the changing water surface before checking the scoop floor and sides. These… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/well-scoop-gutter-review.md",
@@ -19032,14 +19179,16 @@
         "docs/p73-audit-review.md",
         "docs/p90-ff-review.md",
         "docs/p104-g5-review.md",
-        "docs/p105-a-review.md"
+        "docs/p105-a-review.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-bailing-scoops.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The fill schedule is prescribed; a 79° beam stroke is needed for a full drain; the lift to the channel is 0.67. p90: the lever is Brown's deep tapered beam as one plate with its notch row; the discharge is a mouth-wide sheet tied to the drain rate (seen edge-on from the front). p104: 0.16-cycle pour dwell (pour shows in 3 of 20 sampled phases). p105: gathered into a round jet past the lip, and the tail falls away when the flow dies (pour reaches the channel in 13% of the cycle); small at default zoom because Brown's lip is only about 0.3 above the channel water.",
       "assessment": "reasonable"
@@ -19048,16 +19197,19 @@
       "id": 461,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-73 read-only audit lane",
-        "reviewPass": 73,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p73-audit-review.md",
-        "note": "Pass-73 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "Checked the two alternating gutters and their carried parcels at multiple phases."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/well-scoop-gutter-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The scoped regressions check stable object/geometry identities; exact rope tangent directions; finite rope/groove, hub/axle and bucket/receiver clearances; 65-pose bidirectional scoop/ground/journal and gutter/flap/support interfaces; actual notch openings; and a separate 129-pose test that refreshes the changing water surface before checking the scoop floor and sides. These…"
+        "evidence": [
+          "docs/well-scoop-gutter-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The scoped regressions check stable object/geometry identities; exact rope tangent directions; finite rope/groove, hub/axle and bucket/receiver clearances; 65-pose bidirectional scoop/ground/journal and gutter/flap/support interfaces; actual notch openings; and a separate 129-pose test that refreshes the changing water surface before checking the scoop floor and sides. These… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/well-scoop-gutter-review.md",
@@ -19074,14 +19226,16 @@
         "docs/p62-audit-review.md",
         "docs/p69-w3-review.md",
         "docs/p70-c-review.md",
-        "docs/p73-audit-review.md"
+        "docs/p73-audit-review.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-swinging-gutter-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Rebuilt on the plate's lattice of two interleaved serpentines; every flap spans its pipe and seats on a rib; water is a prescribed conserved shift register of equal parcels, not solved flow; pipes are cut open along their front walls; the posts' cross-head is inferred. The second serpentine joins the top pipe through a hidden port and pours through the one jet; its parcel waits in the top pipe during the other half-swing.",
       "assessment": "reasonable"
@@ -19090,16 +19244,19 @@
       "id": 462,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-lifts.md",
+        "note": "Separate water plugs fit between the moving disks. The pool wraps around the bank."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/chain-weir-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. 25 tests pass. Across 65 full-cycle poses offset from the generator sample grid, selected rendered-surface checks evaluate 57,696,600 chain-pump and 536,400 weir point/solid pairs, with penetration tolerance 1e-5. Cross-shaft samples include the actual cheek depth planes, not only shaft endcaps. Covered pairs include shaft/hub/bearing bores, carrier shaft/wheel pockets,… Pass-49 relative-motion screen reports 0.0398 solid overlap (one-continuous-endless-chain-around-two-equal-wheels x chain-carrier-cross-shaft); unclassified, may be intended contact."
+        "evidence": [
+          "docs/chain-weir-family-review.md",
+          "docs/p116-lifts.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. 25 tests pass. Across 65 full-cycle poses offset from the generator sample grid, selected rendered-surface checks evaluate 57,696,600 chain-pump and 536,400 weir point/solid pairs, with penetration tolerance 1e-5. Cross-shaft samples include the actual cheek depth planes, not only shaft endcaps. Covered pairs include shaft/hub/bearing bores, carrier shaft/wheel pockets,… Pass-49 relative-motion screen reports 0.0398 solid overlap (one-continuous-endless-chain-around-two-equal-wheels x chain-carrier-cross-shaft); unclassified, may be intended contact. Pass 116. Checked the water plugs against disk faces and the pool against the bank."
       },
       "references": [
         "docs/chain-weir-family-review.md",
@@ -19119,32 +19276,37 @@
         "docs/p93-ff-review.md",
         "docs/p101-f6-review.md",
         "docs/p102-b-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-lifts.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-chain-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "Steady delivery onto the flume, returning to the pool off its open end; shafts end as plain stubs. p90: each wheel cheek is one plate, a hub with 8 arms between the chain pockets and a thin rim; the arms reach 1.32× the chain radius (Brown about 1.6×), limited by clearance to the riser foot and spout; the flume is the top of a solid bank standing on the pool floor. p93: the bank reaches up under the spout, which rests on it; water spills onto the bank and runs away; the return stream and dead box are gone. p101: denser, bluer delivery sheets. p102: default camera raised about 20° from Brown's straight elevation so the delivery sheet on the bank reads as water. p109: pinned chain (227's construction: alternating outer and inner plates, the carrier cross-shafts as pins); links take up a 2.6% chord change on the wheels.",
+      "limits": "Delivery runs along the bank out of view; shafts end as plain stubs. p90: each wheel cheek is one plate, a hub with 8 arms between the chain pockets and a thin rim; the arms reach 1.32× the chain radius (Brown about 1.6×), limited by clearance to the riser foot and spout; the flume is the top of a solid bank standing on the pool floor. p93: the bank reaches up under the spout, which rests on it; water spills onto the bank and runs away; the return stream and dead box are gone. p101: denser, bluer delivery sheets. p102: default camera raised about 20° from Brown's straight elevation so the delivery sheet on the bank reads as water. p109: pinned chain (227's construction: alternating outer and inner plates, the carrier cross-shafts as pins); links take up a 2.6% chord change on the wheels. Water displacement by thin chain links is omitted.",
       "assessment": "reasonable"
     },
     {
       "id": 463,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-106 lane, integrated by primary agent",
-        "reviewPass": 106,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p106-f3-review.md",
-        "note": "Pass 106: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "A capped sheet leaves the tilted sill at the upstream level and splashes at the computed downstream impact."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w2h-401-507-review.md",
-        "note": "Pass-51 screen: 0.0174 coaxial → clear."
+        "evidence": [
+          "docs/w2h-401-507-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-51 screen: 0.0174 coaxial → clear. Pass 116. Sampled the sheet against the sill and shoulders and checked the impact over 129 poses."
       },
       "references": [
         "docs/chain-weir-family-review.md",
@@ -19167,32 +19329,36 @@
         "docs/p81-audit-review.md",
         "docs/p84-d-review.md",
         "docs/p88-w-review.md",
-        "docs/p106-f3-review.md"
+        "docs/p106-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-self-acting-weirs.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "The ordinary flow leaves through a 1.20-wide, 1.20-deep notch in the middle of the upper leaf, with the head 0.94 below its top as on the plate; the notch passes the flood too (about 4.9× the ordinary flow), so nothing overtops the shoulders. The pivot pins end at the channel-wall planes, which the section cuts away; head water and flow are scheduled. Pass 88: head, scour and tail water are one mesh (two bodies while the seated leaf parts them, one once the passage opens), inset 0.008 from the bed, leaves and channel-wall planes; thin wedges fill from the mouth once they can hold water; the brass strip is let into a rebate in the upper leaf. p106: the nappe wears the streak material and scrolls.",
+      "limits": "The ordinary flow leaves through a 1.20-wide, 1.20-deep notch in the middle of the upper leaf, with the head 0.94 below its top as on the plate; the notch passes the flood too (about 4.9× the ordinary flow), so nothing overtops the shoulders. The pivot pins end at the channel-wall planes, which the section cuts away; head water and flow are scheduled. Pass 88: head, scour and tail water are one mesh (two bodies while the seated leaf parts them, one once the passage opens), inset 0.008 from the bed, leaves and channel-wall planes; thin wedges fill from the mouth once they can hold water; the brass strip is let into a rebate in the upper leaf. p106: the nappe wears the streak material and scrolls. The discharge and gate motion are prescribed. Impact spray is illustrative.",
       "assessment": "reasonable"
     },
     {
       "id": 464,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "The jets rise through the bore and separate into falling drops over the open trough."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/fountain-balance-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The 22 existing checks cover source records, linkage closure, velocities, conservation, pressure/head laws, loop behavior and renderer correspondence. Three added checks sample actual rendered surfaces at 33 off-grid poses and verify persistent geometry buffers. They cover the fountain bowl and pipe cores, roof penetrations, pump rods/pistons/linkages against walls and deck,…"
+        "evidence": [
+          "docs/fountain-balance-family-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The 22 existing checks cover source records, linkage closure, velocities, conservation, pressure/head laws, loop behavior and renderer correspondence. Three added checks sample actual rendered surfaces at 33 off-grid poses and verify persistent geometry buffers. They cover the fountain bowl and pipe cores, roof penetrations, pump rods/pistons/linkages against walls and deck,… Pass 116. Checked the jet origins and sampled spray centres against the trough and pipe over 65 poses."
       },
       "references": [
         "docs/fountain-balance-family-review.md",
@@ -19210,32 +19376,36 @@
         "docs/p73-audit-review.md",
         "docs/p90-u3-review.md",
         "docs/p101-f6-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-herons-fountains.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
-      "limits": "One hollow casting 1.4 deep, cut open on Brown's plane and measured from the plate: the top trough is open to the air and drains through the right tube under the foot's water; the hollow left leg carries air up to the chamber over the bowl; the bowl is a true arc tangent to the walls; the jet pipe runs from low in the bowl to the spire. Two continuous water bodies stand clear of the walls. Steady play: the levels are held, and one engineered loss factor cuts the ideal 2.5 jet head to Brown's drawn rise of about 0.6. The depth and box section are assumed; the claw feet are simplified to turned bun feet. p101: the jet is ten wider streams with faster streaks. p109: bright streaks run outward along the jets from the spire tip.",
+      "limits": "One hollow casting 1.4 deep, cut open on Brown's plane and measured from the plate: the top trough is open to the air and drains through the right tube under the foot's water; the hollow left leg carries air up to the chamber over the bowl; the bowl is a true arc tangent to the walls; the jet pipe runs from low in the bowl to the spire. Two continuous water bodies stand clear of the walls. Steady play: the levels are held, and one engineered loss factor cuts the ideal 2.5 jet head to Brown's drawn rise of about 0.6. The depth and box section are assumed; the claw feet are simplified to turned bun feet. Ten streams break into spray. The liquid levels remain fixed for the steady demonstration.",
       "assessment": "reasonable"
     },
     {
       "id": 465,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked the common source reservoir and the alternating suction and delivery columns."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/fountain-balance-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The 22 existing checks cover source records, linkage closure, velocities, conservation, pressure/head laws, loop behavior and renderer correspondence. Three added checks sample actual rendered surfaces at 33 off-grid poses and verify persistent geometry buffers. They cover the fountain bowl and pipe cores, roof penetrations, pump rods/pistons/linkages against walls and deck,…"
+        "evidence": [
+          "docs/fountain-balance-family-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The 22 existing checks cover source records, linkage closure, velocities, conservation, pressure/head laws, loop behavior and renderer correspondence. Three added checks sample actual rendered surfaces at 33 off-grid poses and verify persistent geometry buffers. They cover the fountain bowl and pipe cores, roof penetrations, pump rods/pistons/linkages against walls and deck,… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/fountain-balance-family-review.md",
@@ -19251,14 +19421,15 @@
         "docs/p69-w3-review.md",
         "docs/p73-audit-review.md",
         "docs/p93-ff-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-balance-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The joined delivery (undrawn by Brown) returns to the well; pipes stand full. p93: round bosses at both beam pins. p101: the jacket is brown, contrasting with the orange bar and beam.",
       "assessment": "reasonable"
@@ -19267,16 +19438,19 @@
       "id": 466,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked press and pump fills, the connecting passage and the safety valve discharge."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w3e-418-504-review.md",
-        "note": "Pass-51 screen: 0.0437 → seated check disks only."
+        "evidence": [
+          "docs/w3e-418-504-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-51 screen: 0.0437 → seated check disks only. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/hydraulic-force-family-review.md",
@@ -19300,14 +19474,15 @@
         "docs/p88-p-review.md",
         "docs/p92-r-review.md",
         "docs/p93-f-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-hydrostatic-presses.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Rebuilt from the plate: four bales rest on the platen and each other and compress against the head; plate 4:1 diameter ratio with ideal Pascal and volume laws; chest passages and check positions inferred; the ball-weighted safety valve is also used for let-down; bowl flutes and cored column sockets omitted. Brown's thin line from the lever pin to the ball is read as a light cord that carries no load; it is just taut while pumping and bows out of the plate when the ball is lifted. The lever starts on Brown's plate slope at mid-downstroke. Pass 88: the cistern water stands off the cistern and is shaped around the pump's foot, so it no longer doubles the inlet water; the barrel water's foot clears the inlet disk. Pass 92: rope/belt recoloured to the shared hemp brown so it contrasts with the pulleys. p93: ram and cylinder fillets finely sampled. p109: smooth ram casting; lever and plunger rod contrast.",
       "assessment": "reasonable"
@@ -19316,16 +19491,19 @@
       "id": 467,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g5-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked the base reservoir, the ram passage and the return during lowering."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/m13-rebuilds-review.md",
-        "note": "Pass-51 m13 screen (129 samples): only seated contacts (screw tip on seat, inlet disk on barrel end), 0.0000; hatched cut faces are presentation-only."
+        "evidence": [
+          "docs/m13-rebuilds-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-51 m13 screen (129 samples): only seated contacts (screw tip on seat, inlet disk on barrel end), 0.0000; hatched cut faces are presentation-only. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/hydraulic-force-family-review.md",
@@ -19346,14 +19524,15 @@
         "docs/p88-p-review.md",
         "docs/p96-ff-review.md",
         "docs/p98-e-review.md",
-        "docs/p104-g5-review.md"
+        "docs/p104-g5-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-robertson-jacks.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The return passage stands full. Pass 88: the pressure water stands 0.005 off the ram top and cap; the swing-link pin and the pipe water's foot are recessed. p96: the handle widens into a socket with a turned grip. Pass 98: the grip sleeves the bar end with a smooth turned profile; its ferrule (r 0.115) encloses the bar corners. p104: the wing has a round hub over the shaft end; the plunger sits inside a deeper eye.",
       "assessment": "reasonable"
@@ -19362,16 +19541,19 @@
       "id": 468,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-90 lane, integrated by primary agent",
-        "reviewPass": 90,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p90-ff-review.md",
-        "note": "Pass 90: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked the articulated water main through its swing. The outer shell largely conceals the bore."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w4d-401-507-review.md",
-        "note": "Pass-51 screen: the drawn figures have no pairs; winch/cable overlaps (0.239) belong to the hidden crossing that drives the motion."
+        "evidence": [
+          "docs/w4d-401-507-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-51 screen: the drawn figures have no pairs; winch/cable overlaps (0.239) belong to the hidden crossing that drives the motion. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/folding-pipe-family-review.md",
@@ -19389,14 +19571,15 @@
         "docs/p69-w3-review.md",
         "docs/p74-c-review.md",
         "docs/p81-audit-review.md",
-        "docs/p90-ff-review.md"
+        "docs/p90-ff-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-flexible-water-mains.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Plan hatching not drawn; no water drawn in the mains. One model for both of Brown's figures: the joint flexes from +23° through straight to −14° about its trunnions, the log ends still clearing by 0.02.",
       "assessment": "reasonable"
@@ -19586,16 +19769,19 @@
       "id": 473,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked the tub around the moving bell. The opaque barrel conceals much of its water seal in elevation."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/water-sealed-air-pump-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Eleven existing tests retain exact rope lengths, analytic velocities and accelerations, pressure/head laws, submerged seal margins and cycle closure. Three added checks sample selected rendered working surfaces at 33 poses, check valve-lift continuity at 10,001 phases and verify stable playback buffers. The surface checks include moving levers/frame journals, bell/tub/inlet… Pass-49 relative-motion screen reports 0.0436 solid overlap (left-hand-operating-lever x left-constant-length-bell-suspension-rope); unclassified, may be intended contact."
+        "evidence": [
+          "docs/water-sealed-air-pump-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Eleven existing tests retain exact rope lengths, analytic velocities and accelerations, pressure/head laws, submerged seal margins and cycle closure. Three added checks sample selected rendered working surfaces at 33 poses, check valve-lift continuity at 10,001 phases and verify stable playback buffers. The surface checks include moving levers/frame journals, bell/tub/inlet… Pass-49 relative-motion screen reports 0.0436 solid overlap (left-hand-operating-lever x left-constant-length-bell-suspension-rope); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/water-sealed-air-pump-review.md",
@@ -19616,14 +19802,15 @@
         "docs/p81-audit-review.md",
         "docs/p88-w-review.md",
         "docs/p92-r-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-water-sealed-air-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Coopered tubs with opaque exteriors as Brown draws them; staves not grooved; the gas law uses the mean bore (under 3% error); the outer water level is prescribed. The hand grips rise and fall with the lever ends on constant-length ropes. Pass 88: the tub water is one closed body of revolution (annulus, under-rim pool and inner column) standing 0.007 above the tub floor and 0.005 inside the staves. Pass 92: rope/belt recoloured to the shared hemp brown so it contrasts with the pulleys. p109: the ropes end in eyes on the lever ends.",
       "assessment": "reasonable"
@@ -19675,16 +19862,19 @@
       "id": 475,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked water rising and discharging during the ejector cycle in the sectioned chamber."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/ejector-trap-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Geometry does not solve fluid dynamics. Ejector chamber pressure is supplied by the existing steady reconstruction; vacuum startup, condensation, turbulence, diffuser recovery, cavitation and losses are not simulated. Trap temperature histories and quasi-static expansion/contact are prescribed; heat transfer, valve inertia, friction, leakage, condensate inventory and pressure…"
+        "evidence": [
+          "docs/ejector-trap-family-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Geometry does not solve fluid dynamics. Ejector chamber pressure is supplied by the existing steady reconstruction; vacuum startup, condensation, turbulence, diffuser recovery, cavitation and losses are not simulated. Trap temperature histories and quasi-static expansion/contact are prescribed; heat transfer, valve inertia, friction, leakage, condensate inventory and pressure… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/ejector-trap-family-review.md",
@@ -19702,14 +19892,15 @@
         "docs/p73-audit-review.md",
         "docs/p90-ff-review.md",
         "docs/p106-f3-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-bilge-ejectors.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "The overflow is a shaped sheet; the level follows a prescribed start–run–stop history. p90: the chamber wall has a round sealed port for pipe A and shades smoothly; a flange on A's outer end. p106: the pipes butt onto D's end rims with matching wall and bore; the water sits off the wall (no dashes). p109: streaked water in B, D and C and a streaked spill sheet over C, scrolled by the discharge.",
       "assessment": "reasonable"
@@ -19718,16 +19909,19 @@
       "id": 476,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked the forked suction and common discharge in the sectioned ejector."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/ejector-trap-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Geometry does not solve fluid dynamics. Ejector chamber pressure is supplied by the existing steady reconstruction; vacuum startup, condensation, turbulence, diffuser recovery, cavitation and losses are not simulated. Trap temperature histories and quasi-static expansion/contact are prescribed; heat transfer, valve inertia, friction, leakage, condensate inventory and pressure…"
+        "evidence": [
+          "docs/ejector-trap-family-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Geometry does not solve fluid dynamics. Ejector chamber pressure is supplied by the existing steady reconstruction; vacuum startup, condensation, turbulence, diffuser recovery, cavitation and losses are not simulated. Trap temperature histories and quasi-static expansion/contact are prescribed; heat transfer, valve inertia, friction, leakage, condensate inventory and pressure… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/ejector-trap-family-review.md",
@@ -19742,14 +19936,15 @@
         "docs/p73-fb2-review.md",
         "docs/p81-audit-review.md",
         "docs/p87-w-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-steam-siphon-pumps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "One clean section on z = 0: the fork wall is a closed mirrored sweep capped by the section, and A comes forward under the crotch and rises through it on x = 0 in a sealed round port (0.002 fit); the water is a closed body just behind the cut face with a sliced free surface; its level follows the prescribed start, run and stop ramps; entrainment is not solved. p109: streaked water and spill sheet, scrolled by the discharge.",
       "assessment": "reasonable"
@@ -19758,16 +19953,19 @@
       "id": 477,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-93 lane, integrated by primary agent",
-        "reviewPass": 93,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p93-f-review.md",
-        "note": "Pass 93: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked the condensate below the thermal valve and kept the working liquid distinct."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5d-mixed-review.md",
-        "note": "Pass-52 screen: 0.072 → 0.001 clamped seat."
+        "evidence": [
+          "docs/w5d-mixed-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Pass-52 screen: 0.072 → 0.001 clamped seat. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/ejector-trap-family-review.md",
@@ -19787,14 +19985,15 @@
         "docs/p80-3-review.md",
         "docs/p81-audit-review.md",
         "docs/p88-w-review.md",
-        "docs/p93-f-review.md"
+        "docs/p93-f-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-diaphragm-steam-traps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Condensate gathers in A and drains over the valve and out through B, prescribed at the mean discharge rate. The seat continues up to the edge of the cover's bore. Pass 88: the seat-bore water and the pool on the seat are one body; the film starts 0.005 under the seat. p93: valve D's foot, waist and dome are smooth curves; casing bottom corners square as drawn.",
       "assessment": "reasonable"
@@ -19803,16 +20002,19 @@
       "id": 478,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "Checked the condensate discharge as the pipe operates the plunger."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/ejector-trap-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Geometry does not solve fluid dynamics. Ejector chamber pressure is supplied by the existing steady reconstruction; vacuum startup, condensation, turbulence, diffuser recovery, cavitation and losses are not simulated. Trap temperature histories and quasi-static expansion/contact are prescribed; heat transfer, valve inertia, friction, leakage, condensate inventory and pressure… Pass-49 relative-motion screen reports 0.1194 solid overlap (front-cutaway-rim-of-sphere-C x rigid-horizontal-plunger-rod-through-stuffing-box); unclassified, may be intended contact."
+        "evidence": [
+          "docs/ejector-trap-family-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Geometry does not solve fluid dynamics. Ejector chamber pressure is supplied by the existing steady reconstruction; vacuum startup, condensation, turbulence, diffuser recovery, cavitation and losses are not simulated. Trap temperature histories and quasi-static expansion/contact are prescribed; heat transfer, valve inertia, friction, leakage, condensate inventory and pressure… Pass-49 relative-motion screen reports 0.1194 solid overlap (front-cutaway-rim-of-sphere-C x rigid-horizontal-plunger-rod-through-stuffing-box); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/ejector-trap-family-review.md",
@@ -19829,14 +20031,15 @@
         "docs/p73-audit-review.md",
         "docs/p87-w-review.md",
         "docs/p94-b-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-expansion-steam-traps.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "C is one watertight cast section on z = 0 (sphere, pipe hub, stuffing-box hub, flared outlet neck) with Brown's thick wall, shaded smoothly inside and out; A and the plunger run in 0.003-clearance hub bores. The plunger's outer end is crowned 0.034 so it bears on D's straight edge. Stop-screw b runs through D's lower arm and beyond it; its tip rests on post c cold, stopping the lever coming out too far. D's support stands behind the lever, undrawn by Brown. The base is bored only to the outlet bore. The condensate is one continuous sheet whose thickness follows the prescribed gap flow. p94: support B and the anchored pipe end sit where the plate draws them (about 0.9 further from C). p101: lever D is one flat plate: arm, eye on the pivot, and a pear-shaped load built from circular arcs.",
       "assessment": "reasonable"
@@ -19845,16 +20048,19 @@
       "id": 479,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-ff-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "The inside and outside water levels remain distinct as the suspended bell rises and falls."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/gasometer-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The finite audit samples vertices, edge midpoints and face centroids from the actual rendered meshes at 17 poses spanning the complete eight-second cycle. Additional sections through actual pipe triangles at three floor heights catch the thin-floor crossing that coarse surface points alone could miss. It checks rope/groove surfaces, axle bores, descending weights against the… Pass-49 relative-motion screen reports 0.0897 solid overlap (rope-lug-on-A-1 x taut-inner-rope-segment-1-to-A); unclassified, may be intended contact."
+        "evidence": [
+          "docs/gasometer-family-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The finite audit samples vertices, edge midpoints and face centroids from the actual rendered meshes at 17 poses spanning the complete eight-second cycle. Additional sections through actual pipe triangles at three floor heights catch the thin-floor crossing that coarse surface points alone could miss. It checks rope/groove surfaces, axle bores, descending weights against the… Pass-49 relative-motion screen reports 0.0897 solid overlap (rope-lug-on-A-1 x taut-inner-rope-segment-1-to-A); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/gasometer-family-review.md",
@@ -19873,14 +20079,15 @@
         "docs/p74-b-review.md",
         "docs/p81-audit-review.md",
         "docs/p87-w-review.md",
-        "docs/p96-ff-review.md"
+        "docs/p96-ff-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gasometers.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Brown's masonry pit and tall bell (measured proportions); inner water stands 0.12 below outer (gas head; Brown draws them equal); the ground is a finite square block; the cycle is prescribed and the pressure quasi-static. Pass 87: the water is one closed layered body whose levels follow the rim, so it re-joins under the lifting bell. p96: the counterweight bands are the shared rope brown.",
       "assessment": "reasonable"
@@ -19889,16 +20096,19 @@
       "id": 480,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g5-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "The water around the sliding guide stays at the outside level while the inner level follows the gas head."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/gasometer-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The finite audit samples vertices, edge midpoints and face centroids from the actual rendered meshes at 17 poses spanning the complete eight-second cycle. Additional sections through actual pipe triangles at three floor heights catch the thin-floor crossing that coarse surface points alone could miss. It checks rope/groove surfaces, axle bores, descending weights against the…"
+        "evidence": [
+          "docs/gasometer-family-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The finite audit samples vertices, edge midpoints and face centroids from the actual rendered meshes at 17 poses spanning the complete eight-second cycle. Additional sections through actual pipe triangles at three floor heights catch the thin-floor crossing that coarse surface points alone could miss. It checks rope/groove surfaces, axle bores, descending weights against the… Pass 116. Visual water review only. Earlier clearance scope retained."
       },
       "references": [
         "docs/gasometer-family-review.md",
@@ -19915,14 +20125,15 @@
         "docs/p74-b-review.md",
         "docs/p81-audit-review.md",
         "docs/p87-w-review.md",
-        "docs/p104-g5-review.md"
+        "docs/p104-g5-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gasometers.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Brown's masonry pit and tall bell with sleeve a over tube b; inner water stands 0.11 below outer (gas head; Brown draws them equal); the ground is a finite square block; the cycle is prescribed and the pressure quasi-static. Pass 87: A has Brown's base from the skirt to a, pierced with 0.03 clearance by the fixed pipes; the water is one closed layered body that re-joins under the lifting vessel. Brown's right-hand sleeve line stops above the base; both sides join it here. p104: base and sleeve cut faces meet edge to edge.",
       "assessment": "reasonable"
@@ -19931,16 +20142,19 @@
       "id": 481,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-91/92 lane, integrated by primary agent",
-        "reviewPass": 92,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p91-w-review.md",
-        "note": "Pass 91–92: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "GPT-6.3 Astra — water review, pass 116",
+        "reviewPass": 116,
+        "reviewedOn": "2026-12-23",
+        "evidence": "docs/p116-water.md",
+        "note": "The stationary waterline remains legible as the chamber walls pass through it."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/gas-meter-regulator-family-review.md",
-        "note": "Known residual: Gas and water envelopes overlap partitions/each other; chamber filling and pressure-driven drum torque not solved."
+        "evidence": [
+          "docs/gas-meter-regulator-family-review.md",
+          "docs/p116-water.md"
+        ],
+        "note": "Known residual: Gas and water envelopes overlap partitions/each other; chamber filling and pressure-driven drum torque not solved. Pass 116. The previous drum findings remain open."
       },
       "references": [
         "docs/gas-meter-regulator-family-review.md",
@@ -19961,14 +20175,15 @@
         "docs/p81-audit-review.md",
         "docs/p82-dev-review.md",
         "docs/p89-review.md",
-        "docs/p91-w-review.md"
+        "docs/p91-w-review.md",
+        "docs/p116-water.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-wet-gas-meters.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-23",
       "visibleFlaws": "",
       "limits": "Each compartment wall is one bent sheet whose shell stretch stops short of the next wall, leaving the outer gaps Brown draws as chamber outlets; the water is one stationary body that the turning walls pass through; fill/discharge stages are an idealised quarter-cycle clock aligned to the gaps; drum torque is prescribed. Pipe a enters from behind through the rear case head and the drum's hollow rear journal (0.015 running clearance), rising to its mouth above the water inside the innermost hook; the drum's rear journal rides on pipe a; pipe a's run outside the case ends as a plain stub (Brown draws no supply). p89: the partition sheets end on the drum heads' inner faces (their shell arcs lay in the heads' rims). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change.",
       "assessment": "reasonable"

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { waterVolumeMaterial } from './water-volume.js';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {asideEmptying,bailHang,correctWellBucketParts} from './well-bucket-working-parts.js';
 import {LaidRopeGeometry} from './laid-rope.js';
@@ -276,13 +277,7 @@ function counterbalancedWellSweep(movement) {
     metalness: 0.14,
     roughness: 0.56,
   });
-  const waterMaterial = matte(PALETTE.fluid, {
-    opacity: 0.72,
-    roughness: 0.30,
-    side: THREE.DoubleSide,
-    transparent: true,
-  });
-  waterMaterial.depthWrite = false;
+  const waterMaterial = waterVolumeMaterial({ opacity: 0.52 });
   const wellMaterial = matte(PALETTE.muted, {
     opacity: 0.35,
     roughness: 0.75,

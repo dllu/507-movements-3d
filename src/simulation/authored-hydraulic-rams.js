@@ -1,3 +1,4 @@
+import {fountainJet, fountainSpray} from './fountain-spray.js';
 import * as THREE from 'three';
 import {stackedFluidGeometry} from './stacked-fluid-volume.js';
 import {horizontalRing,horizontalPlate} from './horizontal-turbine-solids.js';
@@ -631,55 +632,29 @@ function hydraulicRam(movement) {
   outputWater.userData.role =
     'continuous-uniform-upward-efflux-from-air-cushion';
   root.add(outputWater);
-  // Brown's jet: a solid column rising well above the nozzle that breaks into
-  // a plume falling away on every side. Pass 101: twelve thin ballistic
-  // streams leave the nozzle nearly upright (together they read as the
-  // column), part at the apex and fall away round it, their streaks running
-  // with the water, as 464's jet does (it used to be a static solid crown).
+  // The ram discharges through the .125 bore. The streams fan out
+  // from its mouth, then break up above the sectioned receiver.
   const jetBaseY = 2.90, jetTopY = 4.05, jetFallY = 2.75;
   const jetSpeed = Math.sqrt(2 * 9.81 * (jetTopY - jetBaseY));
   const fountainTop = new THREE.Group();
   fountainTop.userData.role = 'continuous-high-level-water-jet-plume';
   const fountainJets = Array.from({length: 12}, (_, index) => {
-    const tilt = THREE.MathUtils.degToRad([5.6, 8.2, 6.8][index % 3]);
+    const tilt = THREE.MathUtils.degToRad([5.6, 8.2, 6.8, 9.2, 5.2][index % 5]);
     const azimuth = Math.PI * 2 * (index + 0.5) / 12;
-    const horizontalSpeed = jetSpeed * Math.sin(tilt);
-    const path = ballisticPath({
-      // Staggered a little in height and outward so no two streams' start
-      // faces lie in one plane over each other (coincident-face flicker).
-      origin: new THREE.Vector3(chamberCenter.x + 0.012 * Math.cos(azimuth), jetBaseY - 0.17 + 0.012 * index,
-        0.012 * Math.sin(azimuth)),
-      velocity: new THREE.Vector3(jetSpeed * Math.sin(tilt) * Math.cos(azimuth), jetSpeed * Math.cos(tilt),
-        jetSpeed * Math.sin(tilt) * Math.sin(azimuth)),
-      gravity: 9.81,
-      endY: jetFallY,
-      samples: 40,
-    });
-    // The half-section stays under 0.8 of the path's local radius of
-    // curvature (v^3 / (g v_h)), so the tube never folds on itself where it
-    // turns over at the apex.
-    // Each stream a slightly different gauge, so where the bundle overlaps in
-    // the column no two surfaces coincide.
-    const gauge = 0.030 + 0.0017 * index;
-    const stream = new WaterStream(path, {
-      width: gauge,
-      thickness: gauge,
-      widthExponent: 0.5,
-      section: (i, u, [a, b]) => {
-        const limit = Math.min(0.06, 0.8 * path.speeds[i] ** 3 / (9.81 * horizontalSpeed));
-        return [Math.min(a, limit), Math.min(b, limit)];
-      },
-      spread: {start: 0.55, width: 1.6, thickness: 1.6},
-      fadeOut: 0.3,
-      cyclePeriod: cycleDuration,
-      streakRate: 2.4,
-      opacity: 0.42,
+    const speed = jetSpeed * [1, .95, .87, .985, .91][index % 5];
+    const radial = new THREE.Vector3(Math.cos(azimuth), 0, Math.sin(azimuth));
+    const stream = fountainJet({
+      origin: new THREE.Vector3(chamberCenter.x, jetBaseY, 0).addScaledVector(radial, .063),
+      velocity: radial.multiplyScalar(speed * Math.sin(tilt)).setY(speed * Math.cos(tilt)),
+      endY: jetFallY, cyclePeriod: cycleDuration, radius: .032, throat: .041,
     });
     stream.userData.role = `high-level-jet-stream-${index + 1}-rising-and-falling-away`;
     stream.renderOrder = 2;
     fountainTop.add(stream);
     return stream;
   });
+  const spray = fountainSpray(fountainJets, cycleDuration, .021);
+  fountainTop.add(spray);
   root.add(fountainTop);
   const driveMarkers = [];
   for (let index = 0; index < 11; index += 1) {
@@ -948,6 +923,7 @@ function hydraulicRam(movement) {
     const vesselWater = sectionedSphereWater(R, waterVolumeMaterial({opacity: 0.42}));
     vesselWater.userData.role = 'water-in-globular-air-vessel-below-the-air';
     vesselWater.position.copy(chamberCenter);
+    vesselWater.userData.waterSurface = {levels: new THREE.Vector2()};
     vesselWater.position.z -= vesselWaterGap;
     root.add(vesselWater);
     const sphereVolume = 4 / 3 * Math.PI * R ** 3;
@@ -959,6 +935,7 @@ function hydraulicRam(movement) {
         h = THREE.MathUtils.clamp(h - f / (Math.PI * h * (2 * R - h)), 1e-4, 2 * R - 1e-4);
       }
       vesselWater.setLevel(-R + h);
+      vesselWater.userData.waterSurface.levels.x = chamberCenter.y - R + h;
     };
     // Brown draws the vessel in section: its back half, cut on the plane of
     // the drawing like the tank and head box.
@@ -1016,7 +993,7 @@ function hydraulicRam(movement) {
     chamberNeck.position.set(chamberCenter.x, 0, 0);
     deliverySeat.geometry.dispose();
     deliverySeat.geometry = horizontalRing(.17, .258, -.06, 0);
-    const neckWater = new THREE.Mesh(latheSectionGeometry([[0, bodyY1], [.255, bodyY1], [.255, -0.46], [0, -0.46]], {segments: 48}),
+    const neckWater = new THREE.Mesh(latheSectionGeometry([[0, bodyY1 - t - .009], [.255, bodyY1 - t - .009], [.255, -0.46], [0, -0.46]], {segments: 48}),
       waterVolumeMaterial({opacity: 0.4}));
     neckWater.position.set(chamberCenter.x, 0, 0);
     neckWater.userData.role = 'water-filling-neck-under-and-over-delivery-check';
@@ -1080,7 +1057,10 @@ function hydraulicRam(movement) {
     const streamPath = new THREE.CurvePath();
     streamPath.add(new THREE.LineCurve3(new THREE.Vector3(pipeX, reservoir.position.y + 0.07, 0), new THREE.Vector3(pipeX, shoulderLow, 0)));
     for (const piece of drivePath.curves) streamPath.add(piece);
-    const driveStream = new WaterStream(guidedPath(streamPath, {speed: 1, samples: 64}),
+    // Carry the current through the bored end wall to the inner pool.
+    streamPath.add(new THREE.LineCurve3(new THREE.Vector3(bodyX0, pipeY, 0),
+      new THREE.Vector3(bodyX0 + t + .009, pipeY, 0)));
+    const driveStream = new WaterStream(guidedPath(streamPath, {speed: 1, samples: 112}),
       {...flow, width: .135, thickness: .135});
     driveStream.userData.role = 'water-current-in-drive-pipe';
     // Cut on the drawing plane with the pipes that carry them.
@@ -1144,9 +1124,21 @@ function hydraulicRam(movement) {
       const around = polygonClipping.difference(tankRect,
         poly([[bodyX0 - gap, tankFloorTop - 1], [bodyX1 + gap, tankFloorTop - 1], [bodyX1 + gap, bodyY1 + gap], [bodyX0 - gap, bodyY1 + gap]]),
         poly([[chamberCenter.x - .30 - gap, bodyY1 - .01], [chamberCenter.x + .30 + gap, bodyY1 - .01], [chamberCenter.x + .30 + gap, tankWaterLevel + 1], [chamberCenter.x - .30 - gap, tankWaterLevel + 1]]));
+      // The tail pool is outside the drive pipe. Offset both sides
+      // of its quarter-circle elbow and run that relief only as far
+      // back as the pipe. Its own moving water alone occupies the bore.
+      const radius = .19 + gap;
+      const turn = r => Array.from({length: 33}, (_, i) => {
+        const a = i * Math.PI / 64;
+        return [pipeX + elbowR - r * Math.cos(a), pipeY + elbowR - r * Math.sin(a)];
+      });
+      const pipe = poly([[pipeX - radius, tankWaterLevel + gap], ...turn(elbowR + radius),
+        [bodyX0, pipeY - radius], [bodyX0, pipeY + radius], ...turn(elbowR - radius).reverse(),
+        [pipeX + radius, tankWaterLevel + gap]]);
       // Stacked along depth: plan (x, y), level = -z, turned into place.
       tankWater.geometry = stackedFluidGeometry([
-        {region: around, y0: gap, y1: bodyZ + gap},
+        {region: polygonClipping.difference(around, pipe), y0: gap, y1: radius},
+        {region: around, y0: radius, y1: bodyZ + gap},
         {region: tankRect, y0: bodyZ + gap, y1: 0.9 - gap},
       ]).rotateX(-Math.PI / 2);
     }
@@ -1172,6 +1164,7 @@ function hydraulicRam(movement) {
       setVesselLevel(state.chamberWaterVolume / chamberTotalInternalVolume);
       riserWater.update(time);
       for (const jet of fountainJets) jet.update(time);
+      spray.update(time);
       supply.update(time);
       driveStream.update(driveTravel(time));
       efflux.update(time);

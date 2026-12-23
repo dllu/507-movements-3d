@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {finishPumpWater} from './pump-check-water.js';
 import {correctLiftPumpParts} from './lift-pump-working-parts.js';
 import {
   PALETTE,
@@ -34,13 +35,6 @@ function setCylinderBetween(mesh, start, end) {
   mesh.scale.set(1, delta.length(), 1);
 }
 
-function setVerticalExtent(mesh, bottom, top) {
-  const height = Math.max(0.001, top - bottom);
-  mesh.position.y = (bottom + top) / 2;
-  mesh.scale.y = height;
-  mesh.visible = top > bottom;
-}
-
 function positiveC2Lobe(value) {
   return Math.max(0, value) ** 3;
 }
@@ -61,7 +55,7 @@ function commonLiftPump(movement) {
   const barrelWaterRadius = 0.61;
   const barrelArea = Math.PI * barrelWaterRadius ** 2;
   const footValveSeatY = -1.27;
-  const spoutWaterLevelY = 2.23;
+  const spoutWaterLevelY = 2.38;
   const maximumValveLift = 0.16;
   // Brown draws both checks as clack flaps: the lower one hinged at its
   // right edge (its knuckle shows there), the bucket's at its left edge.
@@ -407,7 +401,9 @@ function commonLiftPump(movement) {
 
   // Pass 70: the spout leaves the wall of Brown's wider pump head.
   const spoutCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.98, 2.18, 0),
+    // Straight through the round hole in the head before turning down.
+    new THREE.Vector3(-0.97, 2.225, 0),
+    new THREE.Vector3(-1.12, 2.225, 0),
     new THREE.Vector3(-1.30, 2.12, 0),
     new THREE.Vector3(-1.62, 1.92, 0),
     new THREE.Vector3(-2.12, 1.78, 0),
@@ -472,16 +468,6 @@ function commonLiftPump(movement) {
       pumpRod,
       new THREE.Vector3(0, state.pistonTopY, 0),
       state.pistonRodJoint,
-    );
-    setVerticalExtent(
-      lowerChamberWater,
-      footValveSeatY + 0.11,
-      state.pistonBottomY - 0.04,
-    );
-    setVerticalExtent(
-      upperChamberWater,
-      state.pistonTopY + 0.04,
-      spoutWaterLevelY,
     );
     const maximumNominalFlow = barrelArea * 0.30;
     const dischargeFraction = THREE.MathUtils.clamp(
@@ -713,7 +699,7 @@ function modernLiftingPump(movement) {
   const barrelWaterRadius = 0.61;
   const barrelArea = Math.PI * barrelWaterRadius ** 2;
   const footValveSeatY = -1.31;
-  const upperChamberTopY = 1.63;
+  const upperChamberTopY = 1.924;
   const stuffingBoxY = 1.98;
   const deliveryFlapY = 2.73;
   const maximumValveLift = 0.16;
@@ -1066,16 +1052,6 @@ function modernLiftingPump(movement) {
     footFlapPivot.rotation.z = state.footFlapAngle;
     pumpRod.position.y = (state.rodBottomY + state.rodTopY) / 2;
     deliveryFlapPivot.rotation.z = state.deliveryFlapAngle;
-    setVerticalExtent(
-      lowerChamberWater,
-      footValveSeatY + 0.11,
-      state.pistonBottomY - 0.04,
-    );
-    setVerticalExtent(
-      upperChamberWater,
-      state.pistonTopY + 0.04,
-      upperChamberTopY,
-    );
     root.userData.updateSolids?.(state);
   };
 
@@ -1237,7 +1213,7 @@ function modernLiftingPump(movement) {
 }
 
 export function createAuthoredLiftPumpMovement(movement) {
-  if (movement.id === 448) return commonLiftPump(movement);
-  if (movement.id === 449) return modernLiftingPump(movement);
+  if (movement.id === 448) return finishPumpWater(commonLiftPump(movement));
+  if (movement.id === 449) return finishPumpWater(modernLiftingPump(movement));
   return null;
 }

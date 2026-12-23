@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { ring, plate, poly } from './finite-plate-geometry.js';
-import { makeCellWaterGeometry, updateClippedCell } from './clipped-fluid-cell.js';
-import { waterVolume } from './water-volume.js';
+import { waterVolume, waterVolumeMaterial } from './water-volume.js';
 import { flowingStreamSurface } from './flowing-stream-surface.js';
 import { WaterStream, collectWaterStreams, guidedPath } from './water-stream.js';
 import {
@@ -279,12 +278,7 @@ function eisachPotWheel(movement) {
     metalness: 0.15,
     roughness: 0.47,
   });
-  const waterMaterial = matte(PALETTE.fluid, {
-    opacity: 0.64,
-    roughness: 0.27,
-    side: THREE.DoubleSide,
-    transparent: true,
-  });
+  const waterMaterial = waterVolumeMaterial({ opacity: 0.55 });
   const paleWaterMaterial = matte(0x8ad9e5, {
     opacity: 0.67,
     roughness: 0.24,
@@ -364,16 +358,12 @@ function eisachPotWheel(movement) {
     potMaterial);
     shell.userData.role = `lozenge-pot-${index + 1}-with-inward-facing-mouth`;
     pot.add(shell);
-    const potWater = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        potTangentialWidth - 0.15,
-        1,
-        potAxialWidth - 0.16,
-      ),
-      waterMaterial,
-    );
-    potWater.geometry.dispose();
-    potWater.geometry = makeCellWaterGeometry();
+    // The spindle is circular about z. A level cut through an inscribed
+    // ellipsoid therefore fits at every wheel angle. Reuse one buffer per pot.
+    const load = new THREE.BufferGeometry();
+    load.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 10 * 6 * 3), 3));
+    load.setDrawRange(0, 0);
+    const potWater = new THREE.Mesh(load, waterMaterial);
     potWater.userData.role = `water-carried-in-rigid-pot-${index + 1}`;
     pot.add(potWater);
     potWaters.push(potWater);
@@ -473,8 +463,8 @@ function eisachPotWheel(movement) {
     halfWidth: 1.24,
     depth: 0.48,
     thickness: 0.42,
-    opacity: 0.5,
-    normalScale: 1.0,
+    opacity: .25,
+    streakLength: 1.8,
     speed: streamVelocityX,
     cyclePeriod: cycleDuration,
     role: 'rightward-river-current-surface-driving-pots',
@@ -555,10 +545,40 @@ function eisachPotWheel(movement) {
     return support;
   });
 
+  const ringA = Array.from({length: 24}, () => new THREE.Vector3());
+  const ringB = ringA.map(() => new THREE.Vector3());
   const updatePotWater = (water, potState) => {
-    const x = .10;
-    updateClippedCell(water, [[-x,potLozengeCenterY-.17],[x,potLozengeCenterY-.17],[x,potLozengeCenterY+.05],[-x,potLozengeCenterY+.05]], potState.potWorldRotation, potState.potFill, .22, .56);
-    water.visible = potState.potFill > .01;
+    const {potFill: fill, potWorldRotation: angle} = potState;
+    water.visible = fill > 0.01;
+    water.rotation.z = -angle;
+    water.position.set(0, potLozengeCenterY, 0);
+    if (!water.visible || water.userData.fill === fill) return;
+    water.userData.fill = fill;
+    const geometry = water.geometry, p = geometry.attributes.position;
+    let count = 0, previous = ringA, next = ringB;
+    const put = v => p.setXYZ(count++, v.x, v.y, v.z);
+    const arc = Math.acos(1 - 1.82 * fill);
+    for (let j = 0; j <= 10; j++) {
+      const latitude = arc * j / 10;
+      const r = Math.sin(latitude), y = -0.205 * Math.cos(latitude);
+      for (let i = 0; i < next.length; i++) {
+        const a = FULL_TURN * i / next.length;
+        next[i].set(0.205 * r * Math.cos(a), y, 0.51 * r * Math.sin(a));
+      }
+      if (j) for (let i = 0; i < next.length; i++) {
+        const k = (i + 1) % next.length;
+        if (j > 1) { put(previous[i]); put(next[i]); put(previous[k]); }
+        put(previous[k]); put(next[i]); put(next[k]);
+      }
+      const swap = previous; previous = next; next = swap;
+    }
+    for (let i = 1; i + 1 < previous.length; i++) {
+      put(previous[0]); put(previous[i + 1]); put(previous[i]);
+    }
+    geometry.setDrawRange(0, count);
+    p.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
   };
 
   const updateDischarge = (stream, potState) => {
@@ -569,18 +589,25 @@ function eisachPotWheel(movement) {
     // freely onto the trough water.
     const mouth = potState.pivotPosition;
     const path = stream.userData.dischargePath;
-    const vx = -inputAngularSpeed * (mouth.y - wheelCenter.y);
-    const vy = inputAngularSpeed * (mouth.x - wheelCenter.x);
-    const x0 = mouth.x, y0 = mouth.y - 0.08, z0 = 0;
+    // Follow the actual slot in the spindle. The old start point hung
+    // below it, leaving daylight between each pot and its stream.
+    const mouthY = potLozengeCenterY + (potLozengeRadius - 0.035) * Math.cos(potMouthHalfAngle);
+    const x0 = mouth.x - mouthY * Math.sin(potState.potWorldRotation);
+    const y0 = mouth.y + mouthY * Math.cos(potState.potWorldRotation);
+    const vx = -inputAngularSpeed * (y0 - wheelCenter.y);
+    const vy = inputAngularSpeed * (x0 - wheelCenter.x);
     const landY = dischargeTroughY + troughWaterTop;
     const g = 9.81;
     // Time to fall to the trough water: y0 + vy t - g t^2 / 2 = landY.
     const tEnd = (vy + Math.sqrt(vy * vy + 2 * g * (y0 - landY))) / g;
+    // Bound the lateral component at the edges of the fan so even the
+    // last trickle clears the inboard face of the receiving wall.
+    const vxOut = Math.max(vx, (dischargeTroughX - 0.35 - x0) / tEnd);
     const n = path.points.length - 1;
     for (let k = 0; k <= n; k += 1) {
       const t = tEnd * k / n;
-      path.points[k].set(x0 + vx * t, y0 + vy * t - 0.5 * g * t * t, z0);
-      path.speeds[k] = Math.hypot(vx, vy - g * t);
+      path.points[k].set(x0 + vxOut * t, y0 + vy * t - 0.5 * g * t * t, 0);
+      path.speeds[k] = Math.hypot(vxOut, vy - g * t);
       path.times[k] = t;
     }
     stream.flow = 0.35 + 0.65 * potState.dischargeFlow;

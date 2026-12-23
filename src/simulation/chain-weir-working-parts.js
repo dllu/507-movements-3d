@@ -77,11 +77,8 @@ export function correctWeir(root){
  // Separate schematic head volumes from the finite moving leaves.
  replace(b.upstreamWater,new THREE.BoxGeometry(2.61,1,3.08));b.upstreamWater.position.x=-1.925;
  replace(b.downstreamWater,new THREE.BoxGeometry(1.70,1,3.08));b.downstreamWater.position.x=2.25;
- const y=g.notchBottomY,curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.4,y+.24,0),new THREE.Vector3(.16,y+.23,0),new THREE.Vector3(.48,y-.10,0),new THREE.Vector3(1.6,g.downstreamWaterLevel+.15,0)]);
- replace(b.notchFlow,new THREE.TubeGeometry(curve,64,.10,12,false));
  replace(b.bedFlow,new THREE.CylinderGeometry(1,1,3,24).rotateZ(Math.PI/2));
  d.updateWorkingParts=state=>{
-  b.notchFlow.visible=state.contactDrive<1e-8;
   const lowest=state.lowerBottomCenter.y-g.lowerThickness/2*Math.abs(Math.sin(state.lowerAngle)),gap=lowest-g.channelFloorY;
   b.bedFlow.position.set(0,g.channelFloorY+gap/2,0);b.bedFlow.scale.set(1,Math.max(.001,gap*.25),Math.max(.001,gap*.25));// The scour passage fills from nothing as the leaf lifts off the bed.
   b.bedFlow.visible=state.contactDrive>1e-4&&gap>1e-4;

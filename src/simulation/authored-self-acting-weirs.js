@@ -1,8 +1,8 @@
 import {correctWeir} from './chain-weir-working-parts.js';
 import * as THREE from 'three';
 import { plate, poly, circle, polygonClipping } from './finite-plate-geometry.js';
-import { waterJetGeometry, waterVolumeGeometry, waterVolumeMaterial } from './water-volume.js';
-import { waterStreamMaterial } from './water-stream.js';
+import { waterVolumeMaterial } from './water-volume.js';
+import { WaterStream, WaterSpray, STREAM_GRAVITY } from './water-stream.js';
 import {
   PALETTE,
   markShadows,
@@ -274,14 +274,13 @@ function selfActingWeir(movement) {
     transparent: true,
   });
   waterMaterial.depthWrite = false;
-  const notchFlowMaterial = matte(PALETTE.fluid, {
+  const bedFlowMaterial = matte(PALETTE.fluid, {
     opacity: 0.58,
     roughness: 0.24,
     side: THREE.DoubleSide,
     transparent: true,
   });
-  notchFlowMaterial.depthWrite = false;
-  const bedFlowMaterial = notchFlowMaterial.clone();
+  bedFlowMaterial.depthWrite = false;
   const sedimentMaterial = matte(PALETTE.brass, {
     roughness: 0.88,
   });
@@ -410,18 +409,36 @@ function selfActingWeir(movement) {
   downstreamWater.scale.y = downstreamWaterLevel - channelFloorY;
   root.add(downstreamWater);
 
-  const notchFlowCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.32, notchBottomY + 0.14, 0),
-    new THREE.Vector3(0.04, notchBottomY + 0.08, 0),
-    new THREE.Vector3(0.48, notchBottomY - 0.32, 0),
-    new THREE.Vector3(0.95, notchBottomY - 1.12, 0),
-    new THREE.Vector3(1.35, downstreamWaterLevel + 0.15, 0),
-  ]);
-  const notchFlow = addRole(new THREE.Mesh(
-    new THREE.TubeGeometry(notchFlowCurve, 56, 0.13, 12, false),
-    notchFlowMaterial,
-  ), 'ordinary-overflow-stream-through-upper-leaf-notch');
-  root.add(notchFlow);
+  // A single capped sheet across the sill and down to the tail pool.
+  // Retain its buffers through the flood instead of rebuilding a sweep
+  // and its Frenet frames at every update.
+  const overSill = 6, freeFall = 48, samples = overSill + freeFall + 1;
+  const nappe = {
+    points: Array.from({length: samples}, (_, i) => new THREE.Vector3(i / samples, 0, 0)),
+    speeds: Array(samples).fill(1), times: Array(samples).fill(0),
+  };
+  const notchHalfWidth = notchWidth / 2 - .012;
+  const notchFlow = addRole(new WaterStream(nappe, {
+    width: notchHalfWidth, thickness: ordinaryCrestHead / 2, widthExponent: .12,
+    radialSegments: 24, cyclePeriod: cycleDuration, streakRate: 3.3, streakAcross: 3,
+    opacity: .52, fadeIn: 1 / (samples - 1), fadeOut: .045,
+    foam: {start: .83, amount: .54},
+    spread: {start: .68, width: 1.1, thickness: 1.35},
+  }), 'ordinary-overflow-stream-through-upper-leaf-notch');
+  const splash = addRole(new WaterSpray({
+    origin: new THREE.Vector3(),
+    velocity: new THREE.Vector3(.38, 1, 0), spread: .32, lifetime: .21,
+    count: 18, radius: .016, cyclePeriod: cycleDuration, seed: 463,
+  }), 'spray-at-overflow-impact-in-tail-water');
+  // Spread the origins over the impact line. Each droplet has a
+  // separate strip so neighbouring drops cannot overlap in flight.
+  splash.drops.forEach((drop, i, all) => {
+    const strip = 2 * notchHalfWidth / all.length;
+    drop.jitter.z = strip * (i + .5) - notchHalfWidth + .10 * drop.jitter.z;
+    drop.v.z *= .06;
+  });
+  notchFlow.geometry.userData.deforming = true;
+  root.add(notchFlow, splash);
 
   const bedFlowCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-1.45, 0.16, 0),
@@ -459,8 +476,6 @@ function selfActingWeir(movement) {
     const state = stateAtTime(time);
     upperLeaf.rotation.z = state.upperAngle;
     lowerLeaf.rotation.z = state.lowerAngle;
-    notchFlow.visible = state.notchFlowFraction > 1e-4;
-    notchFlowMaterial.opacity = 0.18 + 0.44 * state.notchFlowFraction;
     bedFlow.visible = state.bedFlowFraction > 1e-4;
     bedFlowMaterial.opacity = 0.16 + 0.46 * state.bedFlowFraction;
     sedimentBank.scale.x = 1.45 * state.sedimentRemainingFraction;
@@ -685,6 +700,11 @@ function selfActingWeir(movement) {
     upstreamWater.geometry.dispose();
     upstreamWater.geometry = sectionBody();
     upstreamWater.material = water;
+    // The head and tail share one skin even after the sluice opens.
+    upstreamWater.userData.waterSurface = {
+      levels: new THREE.Vector2(ordinaryWaterLevel, downstreamWaterLevel),
+      head: 'p.x < 0.0 || p.y > waterLevel.y + .1 ? waterLevel.x : waterLevel.y',
+    };
     upstreamWater.renderOrder = 1;
     upstreamWater.position.set(0, 0, 0);
     // The tail water and the scour flow are drawn by the one water mesh
@@ -753,6 +773,7 @@ function selfActingWeir(movement) {
     };
     const bedPoint = (x) => new THREE.Vector2(x, channelFloorY);
     const updateHeadWater = (state) => {
+      upstreamWater.userData.waterSurface.levels.x = state.waterLevel;
       const ua = state.upperAngle, la = state.lowerAngle;
       const lowerAxis = new THREE.Vector2(-Math.sin(la), Math.cos(la));
       const upperAxis = new THREE.Vector2(-Math.sin(ua), Math.cos(ua));
@@ -833,102 +854,42 @@ function selfActingWeir(movement) {
           [true, true, ...headWet]), insetOutline(tailSection, tailWet)]);
       }
     };
-    // Falling sheet over the notch crest, the notch wide. Its depth over the
-    // crest follows the notch discharge (depth ~ q^(2/3), with q the scheduled
-    // notch flow, the ordinary flow giving the ordinary head), it thins as it
-    // accelerates down a parabolic nappe, throws farther the deeper it runs,
-    // and breaks into spray where it lands in the tail water. It starts on
-    // the notch crest of the (possibly turning) upper leaf and dwindles to
-    // nothing as the flow stops, rather than switching off.
-    const ordinaryNotchFraction = 0.48;
-    const ordinarySheetHalfDepth = (ordinaryWaterLevel - notchBottomY) / 2;
-    const sheetHalfWidth = notchWidth / 2 - 0.02;
-    const nappe = Array.from({ length: 12 }, () => new THREE.Vector3());
-    const nappeCurve = new THREE.CatmullRomCurve3(nappe);
-    const nappeOptions = (flow) => {
-      const halfDepth = Math.max(1e-4, ordinarySheetHalfDepth * flow ** (2 / 3));
-      return {
-        radius: halfDepth, endRadius: halfDepth * 0.5,
-        // At a trickle the sheet draws in to a thin thread and vanishes.
-        width: sheetHalfWidth * Math.min(1, flow / 0.35),
-        // The spray flares the sheet; it stays inside the channel width.
-        endWidth: sheetHalfWidth / 1.35 * Math.min(1, flow / 0.35),
-        widthAxis: new THREE.Vector3(0, 0, 1), segments: 80, radialSegments: 24,
-        fadeStart: 0.86, flare: 1.35,
-      };
-    };
-    const layNappe = (state, flow) => {
-      const ua = state.upperAngle;
-      const halfDepth = ordinarySheetHalfDepth * flow ** (2 / 3);
-      const lift = halfDepth + 0.004;
-      const approach = onLeaf(upperPivot, ua, -upperThickness / 2 - 0.12, notchBottomLocal + lift);
-      const up = onLeaf(upperPivot, ua, -upperThickness / 2, notchBottomLocal + lift);
-      const crest = onLeaf(upperPivot, ua, 0, notchBottomLocal + lift);
-      const down = onLeaf(upperPivot, ua, upperThickness / 2, notchBottomLocal + lift);
-      const landY = downstreamWaterLevel - 0.10;
-      // A turned leaf leans its downstream face out under the sheet; the
-      // water leaving its sloping crest is thrown at least clear of it.
-      // The sheet lands inside the drawn tail water, short of its end.
-      const throwX = Math.min(3.05 - down.x, Math.max(1.26 * Math.max(0.12, flow ** (1 / 3)),
-        (down.y - landY) * Math.tan(Math.abs(ua)) + 0.30));
-      nappe[0].set(approach.x, approach.y, 0);
-      nappe[1].set(up.x, up.y, 0);
-      nappe[2].set(crest.x, crest.y, 0);
-      // The sheet leaves the crest along its slope and falls on a parabola.
-      const slope = Math.max(Math.tan(ua), -(down.y - landY) / throwX);
-      const drop = down.y + slope * throwX - landY;
-      for (let i = 0; i <= 8; i += 1) {
-        const u = i / 8;
-        nappe[3 + i].set(down.x + throwX * u, down.y + slope * throwX * u - drop * u * u, 0);
-      }
-      nappeCurve.updateArcLengths();
-    };
-    layNappe(stateAtPhase(0), 1);
-    notchFlow.geometry.dispose();
-    notchFlow.geometry = waterJetGeometry(nappeCurve, nappeOptions(1));
-    notchFlow.geometry.userData.deforming = true;
-    // Pass 106: the nappe wears the shared WaterStream streak look (431,
-    // 441-443), its streaks running over the crest and down the fall (it was
-    // a still glass sheet whose only motion was its edge as the head moved).
-    // The jet's vertex colours are white with the fade in alpha, so the tint
-    // goes on the material.
-    const nappeMaterial = waterStreamMaterial({ opacity: 0.42 });
-    nappeMaterial.color.copy(nappeMaterial.userData.tint);
-    notchFlow.material = nappeMaterial;
-    notchFlow.renderOrder = 1;
-    const NAPPE_SEGMENTS = 80, NAPPE_RADIAL = 24;
-    // Streak tiles per unit of sheet length and around its section, and
-    // whole tiles per cycle (about 1.3 per second) so the loop is seamless.
-    const nappeTilesPerUnit = 0.9, nappeTilesAround = 3, nappeTilesPerCycle = 16;
-    const writeNappeUv = () => {
-      const uv = notchFlow.geometry.attributes.uv;
-      const length = nappeCurve.getLength() * nappeTilesPerUnit;
-      for (let i = 0, k = 0; i <= NAPPE_SEGMENTS; i += 1) {
-        for (let j = 0; j <= NAPPE_RADIAL; j += 1, k += 2) {
-          uv.array[k] = j / NAPPE_RADIAL * nappeTilesAround;
-          uv.array[k + 1] = i / NAPPE_SEGMENTS * length;
-        }
-      }
-      uv.needsUpdate = true;
-    };
-    writeNappeUv();
-    const updateNappe = (state) => {
-      const flow = state.notchFlowFraction / ordinaryNotchFraction;
-      notchFlow.visible = flow > 1e-3;
+    const updateNappe = state => {
+      const time = state.phase * cycleDuration;
+      const relativeFlow = state.notchFlowFraction / ordinaryNotchFlowFraction;
+      splash.visible = notchFlow.visible = relativeFlow > .001;
       if (!notchFlow.visible) return;
-      layNappe(state, flow);
-      const next = waterJetGeometry(nappeCurve, nappeOptions(flow));
-      for (const name of ['position', 'normal', 'color']) {
-        notchFlow.geometry.attributes[name].array.set(next.attributes[name].array);
-        notchFlow.geometry.attributes[name].needsUpdate = true;
+      const c = Math.cos(state.upperAngle), s = Math.sin(state.upperAngle);
+      // Measure the head along the tilted plank. The upstream edge of the
+      // sheet meets the actual waterline and its underside clears the sill.
+      const depth = state.notchHead / c;
+      const lift = (depth + .006) / 2;
+      const lip = onLeaf(upperPivot, state.upperAngle, upperThickness / 2, notchBottomLocal + lift);
+      notchFlow.options.width = notchHalfWidth * Math.min(1, relativeFlow / .35);
+      notchFlow.options.thickness = Math.max(.001, depth - lift);
+      const g = STREAM_GRAVITY;
+      const drop = lip.y - downstreamWaterLevel + .09;
+      const speed = Math.sqrt(2 * g * state.notchHead);
+      const vx = speed * c, vy = speed * s;
+      const duration = (vy + Math.sqrt(vy * vy + 2 * g * drop)) / g;
+      const {points, speeds, times} = nappe;
+      for (let i = 0; i < overSill; i++) {
+        const d = upperThickness * (1 - i / overSill);
+        points[i].set(lip.x - c * d, lip.y - s * d, 0);
+        speeds[i] = speed;
+        times[i] = -d / speed;
       }
-      next.dispose();
-      writeNappeUv();
-      const offset = -THREE.MathUtils.euclideanModulo(nappeTilesPerCycle * state.phase, 1);
-      notchFlow.material.map.offset.y = offset;
-      notchFlow.material.normalMap.offset.y = offset;
-      notchFlow.geometry.computeBoundingBox();
-      notchFlow.geometry.computeBoundingSphere();
+      for (let i = 0; i <= freeFall; i++) {
+        const k = overSill + i, t = duration * i / freeFall;
+        points[k].set(lip.x + vx * t, lip.y + vy * t - .5 * g * t * t, 0);
+        speeds[k] = Math.hypot(vx, vy - g * t);
+        times[k] = t;
+      }
+      notchFlow.setPath(nappe);
+      notchFlow.update(time);
+      const impactTime = (vy + Math.sqrt(vy * vy + 2 * g * (lip.y - downstreamWaterLevel))) / g;
+      splash.origin.set(lip.x + vx * impactTime, downstreamWaterLevel, 0);
+      splash.update(time);
     };
     const shared = root.userData.updateWorkingParts;
     root.userData.updateWorkingParts = (state) => {
