@@ -4,7 +4,9 @@ import test from 'node:test';
 import * as THREE from 'three';
 import polygonClipping from 'polygon-clipping';
 import { createAuthoredHeronsFountainMovement } from '../src/simulation/authored-herons-fountains.js';
+import { ogee } from '../src/simulation/herons-fountain-casting.js';
 import { createMovementModel } from '../src/simulation/registry.js';
+import { solidSurface } from './helpers/solid-surface.mjs';
 
 const catalog = JSON.parse(await readFile(new URL('../src/data/movements.json', import.meta.url), 'utf8'));
 const ARCHETYPE = 'herons-three-vessel-fountain-with-water-drain-shared-air-line-and-pressure-driven-central-jet';
@@ -64,6 +66,25 @@ test('movement 464 passages follow Brown’s section: open trough, water tube, a
   // One connected cavity region per purpose: the trough, tube and foot join;
   // the left leg joins the foot to the chamber; the bowl is part of the chamber.
   assert.equal(polygonClipping.intersection(cavity, [[[[-3, 0], [3, 0], [3, 6], [-3, 6], [-3, 0]]]]).length, 1, 'one connected hollow');
+});
+
+test('movement 464 keeps a full wall around both shoulders of the pressurized foot', () => {
+  const { geometry: g, blocks } = model464().root.userData;
+  const { leg, foot, wall } = g;
+  const casting = solidSurface(blocks.casting.geometry);
+  // A watertight triangle mesh can still have a slot through the casing.
+  // Follow the centre of each curved wall and probe its thickness in 3D.
+  const centre = ogee(leg.outer, foot.half, foot.ogeeTop, foot.ogeeBottom, wall / 2, 96);
+  for (const side of [-1, 1]) {
+    for (const [x, y] of centre) {
+      const p = new THREE.Vector3(side * x, y, -g.depth / 4);
+      assert.ok(casting.signedDistance(p) <= -wall / 2 + .001, `thin or missing shoulder at ${p.x}, ${y}`);
+    }
+    for (const y of [foot.floor + .05, g.footLevel, foot.ceiling, foot.ogeeTop]) {
+      const p = new THREE.Vector3(side * (leg.hollowInner + leg.hollowOuter) / 2, y, -g.depth / 4);
+      assert.ok(!casting.inside(p), 'both leg passages stay open');
+    }
+  }
 });
 
 test('movement 464 hydrostatics: sealed tube foot, submerged pipe foot, positive jet head', () => {

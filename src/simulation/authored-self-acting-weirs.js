@@ -701,9 +701,10 @@ function selfActingWeir(movement) {
     upstreamWater.geometry = sectionBody();
     upstreamWater.material = water;
     // The head and tail share one skin even after the sluice opens.
+    const gate = new THREE.Vector4();
     upstreamWater.userData.waterSurface = {
       levels: new THREE.Vector2(ordinaryWaterLevel, downstreamWaterLevel),
-      head: 'p.x < 0.0 || p.y > waterLevel.y + .1 ? waterLevel.x : waterLevel.y',
+      gate,
     };
     upstreamWater.renderOrder = 1;
     upstreamWater.position.set(0, 0, 0);
@@ -774,6 +775,8 @@ function selfActingWeir(movement) {
     const bedPoint = (x) => new THREE.Vector2(x, channelFloorY);
     const updateHeadWater = (state) => {
       upstreamWater.userData.waterSurface.levels.x = state.waterLevel;
+      const normal = state.lowerNormal;
+      gate.set(normal.x, normal.y, normal.dot(lowerPivot) + lowerCentreOffset, lowerThickness / 2);
       const ua = state.upperAngle, la = state.lowerAngle;
       const lowerAxis = new THREE.Vector2(-Math.sin(la), Math.cos(la));
       const upperAxis = new THREE.Vector2(-Math.sin(ua), Math.cos(ua));

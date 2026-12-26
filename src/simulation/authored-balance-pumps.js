@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {correctBalancePumps} from './fountain-balance-working-parts.js';
-import { waterVolumeGeometry, waterVolumeMaterial } from './water-volume.js';
+import { waterVolumeMaterial } from './water-volume.js';
+import { circle, poly } from './finite-plate-geometry.js';
+import { stackedFluidGeometry } from './stacked-fluid-volume.js';
 import { WaterStream, ballisticPath, collectWaterStreams } from './water-stream.js';
 import { curvedPipeWall } from './finite-fluid-passages.js';
 import { horizontalTurned } from './horizontal-turbine-solids.js';
@@ -786,7 +788,6 @@ function balancePumps(movement) {
     // The well between the banks holds a translucent body of water from its
     // surface to the well floor, into which both pump inlets dip.
     reservoir.geometry.dispose();
-    reservoir.geometry = waterVolumeGeometry({ xMin: -1.95, xMax: 1.95, surfaceY: 0, bottomY: groundY - reservoirSurfaceY, zMin: -1.2, zMax: 1.2 });
     reservoir.material = waterVolumeMaterial();
     reservoir.renderOrder = 1;
     reservoir.position.set(0, reservoirSurfaceY, 0);
@@ -842,8 +843,13 @@ function balancePumps(movement) {
     const mouth = new THREE.Vector3(0, 0.975, -0.121);
     const discharge = addRole(new WaterStream(ballisticPath({
       origin: mouth, velocity: new THREE.Vector3(0, -0.9, 0), endY: reservoirSurfaceY, samples: 24,
-    }), { width: 0.06, thickness: 0.06, cyclePeriod: cycleDuration, streakRate: 2, opacity: 0.5 }),
+    }), { width: 0.06, thickness: 0.06, capEnd: false, cyclePeriod: cycleDuration, streakRate: 2, opacity: 0.5 }),
     'delivered-water-falling-back-into-well');
+    const [radius] = discharge.sectionAt(discharge.path.points.length - 1);
+    const pool = poly([[-1.95, -1.2], [1.95, -1.2], [1.95, 1.2], [-1.95, 1.2]]);
+    reservoir.geometry = stackedFluidGeometry([{region: pool, y0: groundY - reservoirSurfaceY, y1: 0}], {
+      openTop: poly(circle([mouth.x, mouth.z], radius, discharge.options.radialSegments)),
+    });
     root.add(discharge);
     b.deliveryDischarge = discharge;
     root.userData.updateStreams = collectWaterStreams(root);

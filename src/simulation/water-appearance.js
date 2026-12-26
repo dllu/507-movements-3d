@@ -4,12 +4,36 @@ import {PALETTE} from './primitives.js';
 // Sectioned water needs to read on the face of the cut, even in a front
 // elevation where the actual top is only a pixel wide. Shade the existing
 // skin. No second surface, displaced vertices, scene copy or reflection pass.
-// The optional expression picks the local head for communicating vessels.
-function shadeWater(material, phase, level, head) {
-  material.customProgramCacheKey = () => 'section-water-' + head;
+// In communicating vessels the water below a submerged divider has a
+// single depth tint. Introduce the other level only INSIDE the column,
+// starting at the lip. The two lateral limits lie within the solid walls.
+function depthShader(surface, track) {
+  if (surface?.column) {
+    // The rectangular drain opens into a full-width trough above the foot.
+    const extent = surface.rectangular ? 'p.y > waterColumn.w || ' : '';
+    return `
+      float coord = ${surface.rectangular ? 'p.x' : 'length(p.xz)'};
+      bool insideColumn = ${extent}(coord >= waterColumn.x && coord < waterColumn.y);
+      float fraction = insideColumn ? smoothstep(waterColumn.z, waterColumn.w, p.y) : 0.;
+      float depth = mix(waterLevel.y, waterLevel.x, fraction) - p.y;`;
+  }
+  if (surface?.gate) return `
+    // Across the leaf thickness, including the open passage below its toe.
+    float offset = dot(p.xy, waterGate.xy) - waterGate.z;
+    float tail = smoothstep(-waterGate.w, waterGate.w, offset);
+    tail *= 1. - smoothstep(waterLevel.y, waterLevel.y + waterGate.w, p.y);
+    float depth = mix(waterLevel.x, waterLevel.y, tail) - p.y;`;
+  return track || surface ? 'float depth = waterLevel.x - p.y;' : 'float depth = .75;';
+}
+
+function shadeWater(material, phase, level, surface, track) {
+  const depth = depthShader(surface, track);
+  material.customProgramCacheKey = () => 'section-water-' + depth;
   material.onBeforeCompile = shader => {
     shader.uniforms.waterPhase = phase;
     shader.uniforms.waterLevel = level;
+    if (surface?.column) shader.uniforms.waterColumn = {value: surface.column};
+    if (surface?.gate) shader.uniforms.waterGate = {value: surface.gate};
     shader.vertexShader = 'varying vec3 waterPoint;\n' + shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>
@@ -18,11 +42,13 @@ function shadeWater(material, phase, level, head) {
     shader.fragmentShader = `
       uniform float waterPhase;
       uniform vec2 waterLevel;
+      uniform vec4 waterColumn;
+      uniform vec4 waterGate;
       varying vec3 waterPoint;
     ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
       {
         vec3 p = waterPoint;
-        float depth = (${head}) - p.y;
+        ${depth}
         float top = smoothstep(0.88, 0.995, inverseTransformDirection(normal, viewMatrix).y);
         float rim = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
         float px = clamp(fwidth(p.y), .003, .025);
@@ -125,7 +151,7 @@ export function applyWaterAppearance(model, id, period) {
     const level = {value: surface?.levels ?? new Vector2()};
     if (track) mesh.onBeforeRender = levelTracker(mesh, level.value);
     mesh.material.depthWrite = false;
-    shadeWater(mesh.material, phase, level, surface?.head ?? (track || surface ? 'waterLevel.x' : 'p.y + .75'));
+    shadeWater(mesh.material, phase, level, surface, track);
     active ||= Boolean(track || surface);
   });
   if (active) {

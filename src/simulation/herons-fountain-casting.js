@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {polygonClipping as clip, poly} from './finite-plate-geometry.js';
-import {stackedFluidGeometry} from './stacked-fluid-volume.js';
+import {closeTJunctions, stackedFluidGeometry} from './stacked-fluid-volume.js';
 
 // Pass 90: geometry for Hero's fountain (464), Brown's plate read as a
 // section through one hollow casting on the plane z = 0 (the default camera
@@ -56,8 +56,13 @@ export function fountainOutlines() {
   const window = clip.intersection(poly([[-leg.inner, foot.windowBottom], [leg.inner, foot.windowBottom],
     ...arc(0, bowl.centerY, bowl.outer, 0, -Math.PI, 96)]), rect(-leg.inner, foot.windowBottom - 1, leg.inner, bowl.centerY - 0.3));
   const innerShoulder = ogee(leg.outer, foot.half, foot.ogeeTop, foot.ogeeBottom, wall);
-  const footCavity = clip.union(rect(-foot.innerHalf, foot.floor, foot.innerHalf, foot.ceiling),
-    ...[innerShoulder, mirrorX(innerShoulder)].map((c) => poly([...c, [Math.sign(c[0][0]) * leg.hollowOuter, foot.ogeeBottom]])));
+  // Only the flat part of the ceiling spans the space between the legs.
+  // Extending it to the full foot width cuts a vent through each shoulder.
+  const footCavity = poly([
+    [-leg.hollowOuter, foot.ceiling], ...mirrorX(innerShoulder),
+    [-foot.innerHalf, foot.floor], [foot.innerHalf, foot.floor],
+    ...innerShoulder.reverse(), [leg.hollowOuter, foot.ceiling],
+  ]);
   const cavities = clip.union(
     rect(-t.innerHalf, t.floor, t.innerHalf, t.rim + 0.5), // open trough
     rect(leg.hollowInner, F.tubeEnd - 0.1, leg.hollowOuter, t.floor + 0.05), // right water tube
@@ -70,56 +75,6 @@ export function fountainOutlines() {
   const body = clip.difference(solid, window);
   const walls = clip.difference(body, cavity);
   return {solid, window, cavity, body, walls};
-}
-
-
-// Close T-junctions: where one face's edge runs past a vertex of the faces
-// beside it (layers and caps triangulated separately), split that face at
-// the vertex so every edge is shared by exactly two triangles.
-export function closeTJunctions(geometry, tolerance = 1e-6) {
-  const g = geometry.index ? geometry.toNonIndexed() : geometry;
-  const p = g.attributes.position, n = g.attributes.normal;
-  const key = (v) => v.toArray().map((x) => Math.round(x * 1e5)).join(',');
-  const V = (i) => new THREE.Vector3().fromBufferAttribute(p, i);
-  const count = new Map();
-  for (let t = 0; t < p.count; t += 3) for (let k = 0; k < 3; k += 1) {
-    const a = key(V(t + k)), b = key(V(t + (k + 1) % 3)), e = a < b ? a + '|' + b : b + '|' + a;
-    count.set(e, (count.get(e) ?? 0) + 1);
-  }
-  const loose = new Map();
-  for (let t = 0; t < p.count; t += 3) for (let k = 0; k < 3; k += 1) {
-    const a = V(t + k), b = V(t + (k + 1) % 3), ka = key(a), kb = key(b);
-    if (count.get(ka < kb ? ka + '|' + kb : kb + '|' + ka) !== 2) {loose.set(ka, a);loose.set(kb, b);}
-  }
-  const candidates = [...loose.values()];
-  if (!candidates.length) return g;
-  const positions = [], normals = [];
-  for (let t = 0; t < p.count; t += 3) {
-    const corners = [0, 1, 2].map((k) => ({v: V(t + k), n: new THREE.Vector3().fromBufferAttribute(n, t + k)}));
-    const ring = [];
-    for (let k = 0; k < 3; k += 1) {
-      const a = corners[k], b = corners[(k + 1) % 3], ab = b.v.clone().sub(a.v), len2 = ab.lengthSq();
-      ring.push(a);
-      const inner = [];
-      for (const c of candidates) {
-        const s = c.clone().sub(a.v).dot(ab) / len2;
-        if (s <= 1e-6 || s >= 1 - 1e-6) continue;
-        if (a.v.clone().addScaledVector(ab, s).distanceToSquared(c) > tolerance * tolerance) continue;
-        inner.push({s, v: c.clone(), n: a.n.clone().lerp(b.n, s).normalize()});
-      }
-      inner.sort((x, y) => x.s - y.s);
-      ring.push(...inner);
-    }
-    if (ring.length === 3) {for (const c of ring) {positions.push(...c.v.toArray());normals.push(...c.n.toArray());}continue;}
-    // Fan from the centroid keeps every piece inside the original triangle.
-    const centre = {v: corners[0].v.clone().add(corners[1].v).add(corners[2].v).divideScalar(3),
-      n: corners[0].n.clone().add(corners[1].n).add(corners[2].n).normalize()};
-    for (let k = 0; k < ring.length; k += 1) for (const c of [centre, ring[k], ring[(k + 1) % ring.length]]) {positions.push(...c.v.toArray());normals.push(...c.n.toArray());}
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  return out;
 }
 
 // Split a non-indexed geometry's triangles lying on z = 0 facing +z into

@@ -186,11 +186,22 @@ function layeredWater(regions) {
 
 // Brown's water: outside the bell at the free level, inside it at the level
 // held down by the gas pressure, joined under the bell's rim.
-function buildWater(root, material, {floorY, regions, role}) {
+function buildWater(root, material, {floorY, regions, role, bellRadius, bellWall, sleeveRadius = 0}) {
   const {geometry, setLevels} = layeredWater(regions);
   const body = addMesh(root, geometry, material, role);
+  const levels = new THREE.Vector2();
+  const column = new THREE.Vector4(sleeveRadius, bellRadius - bellWall / 2);
+  body.userData.waterSurface = {levels, column};
   let heights = null;
-  const set = (next) => {heights = next;setLevels(next);};
+  const set = (next) => {
+    heights = next;
+    setLevels(next);
+    levels.set(next.at(-2), next.at(-1));
+    // The first layer ends just under the moving skirt. Finish the
+    // transition below the meniscus at the lower (inside) surface.
+    column.z = next[1];
+    column.w = levels.x - .08;
+  };
   return {body, floorY, get heights() {return heights;}, set};
 }
 
@@ -302,7 +313,7 @@ function singleLiftCounterweightedGasometer(movement) {
   const gap = 0.004;
   const pipeHoles = pipeXs.map((x) => planCircle([x, 0], pipeOuter + gap, 64));
   const outerWater = annulus(bellRadius + gap, pitRadius - gap);
-  const water = buildWater(root, waterMaterial, {floorY, role: 'one-connected-water-column-in-tank-B-inside-and-outside-A', regions: [
+  const water = buildWater(root, waterMaterial, {floorY, bellRadius, bellWall, role: 'one-connected-water-column-in-tank-B-inside-and-outside-A', regions: [
     annulus(0, pitRadius - gap, pipeHoles),
     clip.union(annulus(0, bellRadius - bellWall - gap, pipeHoles), outerWater),
     outerWater,
@@ -396,10 +407,6 @@ function singleLiftCounterweightedGasometer(movement) {
   presentSection(root);
   fitBounds(root, update, cycleDuration);
   markShadows(root);
-  water.body.userData.waterSurface = {
-    levels: new THREE.Vector2(innerWaterY, waterY),
-    head: `length(p.xz) < ${bellRadius.toFixed(6)} ? waterLevel.x : waterLevel.y`,
-  };
   water.body.castShadow = false;water.body.receiveShadow = false;
   return {cameraDirection: root.userData.cameraDirection, root, update};
 }
@@ -510,7 +517,8 @@ function centerGuidedGasometer(movement) {
   const outerWater = annulus(bellRadius + gap, pitRadius - gap);
   const sleeveGapWater = annulus(tubeOuter + gap, sleeveInner - gap);
   const clearanceWater = clip.union(...pipeXs.map((x) => clip.difference(planCircle([x, 0], pipeOuter + pipeClearance - gap, 64), planCircle([x, 0], pipeOuter + gap, 64))));
-  const water = buildWater(root, waterMaterial, {floorY, role: 'one-connected-water-column-in-tank-B-round-b-and-inside-and-outside-A', regions: [
+  const water = buildWater(root, waterMaterial, {floorY, bellRadius, bellWall, sleeveRadius: (sleeveOuter + sleeveInner) / 2,
+    role: 'one-connected-water-column-in-tank-B-round-b-and-inside-and-outside-A', regions: [
     annulus(tubeOuter + gap, pitRadius - gap, pipeHoles),
     clip.union(outerWater, sleeveGapWater, clearanceWater),
     clip.union(annulus(sleeveOuter + gap, bellRadius - bellWall - gap, pipeHoles), outerWater, sleeveGapWater),
@@ -546,11 +554,6 @@ function centerGuidedGasometer(movement) {
   presentSection(root);
   fitBounds(root, update, cycleDuration);
   markShadows(root);
-  water.body.userData.waterSurface = {
-    levels: new THREE.Vector2(innerWaterY, waterY),
-    head: `length(p.xz) < ${bellRadius.toFixed(6)} && length(p.xz) > ${sleeveOuter.toFixed(6)}
-      ? waterLevel.x : waterLevel.y`,
-  };
   water.body.castShadow = false;water.body.receiveShadow = false;
   return {cameraDirection: root.userData.cameraDirection, root, update};
 }

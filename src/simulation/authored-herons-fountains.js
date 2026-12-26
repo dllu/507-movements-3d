@@ -76,6 +76,7 @@ function heronsFountain(movement) {
 
   const castMaterial = matte(PALETTE.frame, {metalness: 0.16, roughness: 0.66});
   const cutMaterial = cutFaceMaterial(castMaterial);
+  castMaterial.color.multiplyScalar(.75);
   const pipeMaterial = matte(PALETTE.brass, {metalness: 0.18, roughness: 0.50});
   const pipeCutMaterial = cutFaceMaterial(pipeMaterial);
   const waterMaterial = waterVolumeMaterial();
@@ -105,13 +106,15 @@ function heronsFountain(movement) {
   root.add(rightWater, bowlWater);
   // The right leg is full. Only its trough and the air space in the
   // foot have free surfaces. The jet pipe is also full through the bowl.
+  const {leg, wall, tubeEnd, gap} = FOUNTAIN;
   rightWater.userData.waterSurface = {
     levels: new THREE.Vector2(troughLevel, footLevel),
-    head: 'p.y > 1.0 || (p.x > 1.31 && p.x < 1.75) ? waterLevel.x : waterLevel.y',
+    rectangular: true,
+    column: new THREE.Vector4(leg.inner + wall / 2, leg.outer - wall / 2, tubeEnd, footLevel + gap),
   };
   bowlWater.userData.waterSurface = {
-    levels: new THREE.Vector2(bowlLevel, pipe.tip),
-    head: 'length(p.xz) < .2 ? waterLevel.y : waterLevel.x',
+    levels: new THREE.Vector2(pipe.tip, bowlLevel),
+    column: new THREE.Vector4(0, (pipe.bore + pipe.outer) / 2, pipe.bottom, bowlLevel),
   };
 
   // The spire is a half-bore in section. Start inside its mouth, fan
@@ -199,6 +202,10 @@ function heronsFountain(movement) {
   root.userData.hideGround = true;
   root.userData.minimumDisplayCycleSeconds = 8;
   markShadows(root);
+  // A sharp pipe shadow on the backing reads as an extension of the
+  // pipe through the pool. Keep the recess darker than the cut instead.
+  casting.userData.noShadow = true;
+  casting.receiveShadow = false;
   for (const object of [rightWater, bowlWater, spray, ...jets]) object.castShadow = false;
   update(0);
   const bounds = new THREE.Box3().setFromObject(root);

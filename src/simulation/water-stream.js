@@ -337,6 +337,8 @@ export class WaterStream extends THREE.Mesh {
     fadeOut = 0,
     foam = null,
     radialSegments = 12,
+    capStart = true,
+    capEnd = true,
     cyclePeriod = null,
     streakRate = 2,
     streakAcross = 2,
@@ -348,7 +350,11 @@ export class WaterStream extends THREE.Mesh {
   } = {}) {
     const n = path.points.length;
     const ring = radialSegments + 1;
-    const capVertices = 2 * (ring + 1);
+    // Leave a ring open where a joined vessel continues this stream.
+    const caps = [];
+    if (capStart) caps.push([0, -1]);
+    if (capEnd) caps.push([n - 1, 1]);
+    const capVertices = caps.length * (ring + 1);
     const count = n * ring + capVertices;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
@@ -363,7 +369,7 @@ export class WaterStream extends THREE.Mesh {
         indices.push(a, a + 1, b, b, a + 1, b + 1);
       }
     }
-    for (const [cap, sign] of [[0, -1], [1, 1]]) {
+    for (const [cap, [, sign]] of caps.entries()) {
       const centre = n * ring + cap * (ring + 1);
       for (let j = 0; j < radialSegments; j += 1) {
         const a = centre + 1 + j;
@@ -374,6 +380,7 @@ export class WaterStream extends THREE.Mesh {
     super(geometry, material ?? waterStreamMaterial({color, opacity}));
     this.renderOrder = 2;
     this.userData.waterStream = true;
+    this.caps = caps;
     this.options = {width, thickness, widthAxis, widthExponent, spread, fadeIn, fadeOut, foam,
       radialSegments, minThickness, streakAcross, section};
     this.flow = flow;
@@ -479,7 +486,7 @@ export class WaterStream extends THREE.Mesh {
     };
     for (let i = 0; i < n; i += 1) writeRing(i, i * ring, 0);
     // End caps: a centre vertex and a copy of the end ring facing along the path.
-    for (const [cap, i, sign] of [[0, 0, -1], [1, n - 1, 1]]) {
+    for (const [cap, [i, sign]] of this.caps.entries()) {
       const centre = n * ring + cap * (ring + 1);
       const alpha = writeRing(i, centre + 1, sign);
       const p = points[i];

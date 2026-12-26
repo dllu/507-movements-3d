@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { plate, poly, circle, capsule, polygonClipping as clip } from './finite-plate-geometry.js';
 import { waterVolumeMaterial } from './water-volume.js';
+import { stackedFluidGeometry } from './stacked-fluid-volume.js';
 import { STREAM_GRAVITY, waterStreamMaterial } from './water-stream.js';
 import { PALETTE, markShadows, matte } from './primitives.js';
 
@@ -73,11 +74,11 @@ function parcelProfile(u, start = PARCEL_START, span = PARCEL_SPAN) {
   return { d1: smootherStepDerivative(x) / span, value: smootherStep(x) };
 }
 
-function inverseParcelProfile(fraction) {
-  let low = PARCEL_START, high = PARCEL_START + PARCEL_SPAN;
+function inverseParcelProfile(fraction, span) {
+  let low = PARCEL_START, high = PARCEL_START + span;
   for (let i = 0; i < 60; i += 1) {
     const mid = (low + high) / 2;
-    if (parcelProfile(mid).value < fraction) low = mid; else high = mid;
+    if (parcelProfile(mid, PARCEL_START, span).value < fraction) low = mid; else high = mid;
   }
   return (low + high) / 2;
 }
@@ -309,17 +310,20 @@ function swingingGutterPump(movement) {
       [rest[0], rest[1]], [rest[2], rest[3]], pathIndex === 1 ? [rest[4], wait] : [from, dest], [0, scoopRest, ...intake],
     ];
     const transfer = [[rest[1], rest[2]], [rest[3], rest[4]], [scoopRest, rest[0]]];
-    if (pathIndex === 1) transfer.push([wait, dest]);
+    // The parcel waiting beyond the junction has a shorter run. Clear
+    // the outlet before the other parcel arrives along the same pipe.
+    const pourSpan = pathIndex === 1 ? .60 : PARCEL_SPAN;
+    if (pathIndex === 1) transfer.push([wait, dest, PARCEL_START, pourSpan]);
     const exchangeHalf = pathIndex === 0 ? 0 : 1;
     // Both serpentines pour on the left-down swing (half 0): the odd one on
     // its exchange move 2, the even one on its transfer move 3.
     const pourHalf = 0;
     const pourMove = pathIndex === 0 ? 2 : 3;
     const window = [
-      inverseParcelProfile((path.total - from) / (dest - from)),
-      inverseParcelProfile(exitSpeedFractions[pathIndex]),
+      inverseParcelProfile((path.total - from) / (dest - from), pourSpan),
+      inverseParcelProfile(exitSpeedFractions[pathIndex], pourSpan),
     ].map((u) => (pourHalf + u) * cycleDuration / 2);
-    return { dest, exchange, exchangeHalf, from, pourHalf, pourMove, rest, scoopRest, transfer, wait, window };
+    return { dest, exchange, exchangeHalf, from, pourHalf, pourMove, pourSpan, rest, scoopRest, transfer, wait, window };
   });
   flapFrames.forEach((frame) => {
     const order = flapFrames.filter((other) => other.path === frame.path).indexOf(frame);
@@ -463,9 +467,14 @@ function swingingGutterPump(movement) {
   const pinMaterial = matte(PALETTE.ink, { metalness: 0.3, roughness: 0.45 });
 
   // The pool, ruled across the whole plate, from its surface to the bed.
-  const reservoir = addRole(new THREE.Mesh(new THREE.BoxGeometry(8.1, reservoirSurfaceY - bedY, 2.4), waterVolumeMaterial()),
+  const postZ = -0.66, postXs = [-0.44, 0.14];
+  const pool = poly([[-3.9, -1.4], [4.2, -1.4], [4.2, 1], [-3.9, 1]]);
+  const sockets = postXs.map(x => poly([[-1, -1], [1, -1], [1, 1], [-1, 1]]
+    .map(([dx, dz]) => [x + .054 * dx, postZ + .054 * dz])));
+  const reservoir = addRole(new THREE.Mesh(stackedFluidGeometry([
+    {region: clip.difference(pool, ...sockets), y0: bedY, y1: reservoirSurfaceY},
+  ]), waterVolumeMaterial()),
     'lower-reservoir-entered-by-both-scoops');
-  reservoir.position.set(0.15, (reservoirSurfaceY + bedY) / 2, -0.2);
   reservoir.renderOrder = 1;
   root.add(reservoir);
 
@@ -473,8 +482,7 @@ function swingingGutterPump(movement) {
   // down into the water; a short cross-head between them carries the axle.
   const support = addRole(new THREE.Group(), 'fixed-posts-carrying-central-pendulum-axis');
   root.add(support);
-  const postZ = -0.66;
-  const posts = [-0.44, 0.14].map((x) => {
+  const posts = postXs.map((x) => {
     const height = gutterPivot.y + 0.14 - bedY;
     const post = addRole(new THREE.Mesh(new THREE.BoxGeometry(0.1, height, 0.1), frameMaterial), 'fixed-post-dotted-behind-lattice');
     post.position.set(x, bedY + height / 2, postZ);
@@ -703,9 +711,8 @@ function swingingGutterPump(movement) {
   // Poured streams. Brown's rows are about a foot apart (0.9 units), so a
   // unit is about a third of a metre and gravity about three times the
   // helper's unit-metre value. The top jet breaks into the spray Brown draws
-  // and is spent within the plate. Both serpentines pour through it, on
-  // alternate half-swings (pass 70; the even one used to throw its water from
-  // the free diagonal back over the right boxes into the pool).
+  // and is spent within the plate. Both serpentines pour through it in
+  // sequence on the left-down swing.
   const gravity = v2(0, -3 * STREAM_GRAVITY);
   const outlets = [
     { direction: v2(-1, 0), point: topOutlet, sprayLife: 0.3, zCentre: (layers.front.z0 + layers.front.z1) / 2 },
@@ -730,7 +737,7 @@ function swingingGutterPump(movement) {
     target.origin.copy(radius).add(gutterPivot);
     target.origin.z = outlet.zCentre;
     const u = THREE.MathUtils.clamp(angle / Math.PI - register.pourHalf, 0, 1);
-    const outflow = (register.dest - register.from) * parcelProfile(u).d1 * inputAngularSpeed / Math.PI;
+    const outflow = (register.dest - register.from) * parcelProfile(u, PARCEL_START, register.pourSpan).d1 * inputAngularSpeed / Math.PI;
     target.velocity.set(-radius.y * omega, radius.x * omega, 0)
       .addScaledVector(rotateLocal(outlet.direction, theta), outflow);
     target.outflow = outflow;
@@ -921,7 +928,7 @@ function swingingGutterPump(movement) {
     fidelity: 'authored',
     geometry,
     mechanism:
-      'One rigid lattice swings on a fixed central axis carried by two posts. Six horizontal pipes (front layer) and six parallel diagonal pipes (back layer) meet in eleven boxes and form two interleaved serpentines. The first rises from an open pipe end under water through the odd rows and pours from the open left end of the top pipe; the second starts at the scoop box on the right of the lowest row, climbs the even rows and pours from the free top of the last diagonal. Every box has a one-way flap hinged on the upper wall of the pipe that enters it, closing the whole bore against a seat rib; alternate half-swings open alternate flap sets so the water advances one compartment per half-swing.',
+      'One rigid lattice swings on a fixed central axis carried by two posts. Six horizontal pipes (front layer) and six parallel diagonal pipes (back layer) meet in eleven boxes and form two interleaved serpentines. The first rises from an open pipe end under water through the odd rows and pours from the open left end of the top pipe; the second starts at the scoop box on the right of the lowest row, climbs the even rows and joins the same outlet through the port in the highest diagonal. Every box has a one-way flap hinged on the upper wall of the pipe that enters it, closing the whole bore against a seat rib; alternate half-swings open alternate flap sets so the water advances one compartment per half-swing.',
     motion: {
       cycleDuration,
       inputAngularSpeed,
