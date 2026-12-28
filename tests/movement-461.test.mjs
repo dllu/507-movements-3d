@@ -63,16 +63,12 @@ test('movement 461 is Brown\'s lattice: six horizontals, six parallel diagonals,
   const lowest = geometry.rightBoxes[1].clone().sub(geometry.lowerMouth);
   near(lowest.x, geometry.diagonal.x, 1e-12, 'lowest diagonal rises from the pool at the same slant');
   near(Math.atan2(geometry.diagonal.y, geometry.diagonal.x) * 180 / Math.PI, 35.6, 0.5, 'diagonal slant');
-  // The two serpentines use disjoint boxes and rows; both pour from the open
-  // top pipe (Brown's one jet): the even one joins it through a port where the
-  // highest diagonal crosses behind it, below that diagonal's open vent.
+  // Like every other crossing, the last two runs remain in separate layers.
   const [odd, even] = geometry.paths;
   assert.ok(odd.points.at(-1).equals(geometry.topOutlet));
-  assert.ok(even.points.at(-1).equals(geometry.topOutlet));
-  assert.ok(even.points.at(-2).equals(geometry.topJunction));
-  near(geometry.topJunction.y, geometry.rowLevels[5], 1e-12, 'port on the top pipe');
-  const vent = geometry.freeTop.clone().sub(geometry.topJunction);
-  near(Math.atan2(vent.y, vent.x), Math.atan2(geometry.diagonal.y, geometry.diagonal.x), 1e-12, 'vent stub continues the diagonal');
+  assert.ok(even.points.at(-1).equals(geometry.freeTop));
+  assert.equal(odd.layers.at(-1), 'front');
+  assert.equal(even.layers.at(-1), 'back');
   assert.ok(odd.points[0].equals(geometry.lowerMouth));
   assert.ok(even.points[0].equals(geometry.scoopMouth));
   for (const path of geometry.paths) {
@@ -124,114 +120,157 @@ test('movement 461 flaps close the whole bore against a seat rib and pocketed hi
   }
   for (const angle of [0, Math.PI, FULL_TURN]) {
     const state = data.stateAtInputAngle(angle);
-    assert.ok(state.valveOpenAmounts.every((amount) => amount === 0), 'all flaps seated at each reversal');
+    assert.ok(state.valveOpenAmounts.every((amount) => amount === 0), 'all flaps seated at each neutral crossing');
     assert.ok(state.valveOpenRates.every((rate) => rate === 0));
   }
 }));
 
-test('movement 461 conserves water: what each serpentine pours is what it scooped', () => withModel((model, data) => {
-  const { geometry } = data;
-  for (let sample = 0; sample <= 1200; sample += 1) {
-    const state = data.stateAtTime(geometry.cycleDuration * sample / 1200);
-    state.serpentines.forEach((serpentine, pathIndex) => {
-      // Water in the pipes at the start of the half (the even serpentine also
-      // holds its parcel waiting in the top pipe through the left-down swing).
-      const held = pathIndex === 1 && state.half === 0 ? 4 : 3;
-      near(serpentine.conduitLength + serpentine.poured - serpentine.scooped, held * geometry.parcelLength, 1e-9,
-        `serpentine ${pathIndex} inventory at ${sample}`);
+test('movement 461 scoops under water and conserves the charge in each path including the water in transit', () => withModel((model, data) => {
+  const { cycleDuration, charge, channels, boxes } = data.geometry;
+  const initial = data.stateAtTime(0);
+  let last = initial;
+  for (let i = 1; i < 2400; i++) {
+    const state = data.stateAtTime(cycleDuration * i / 2400);
+    state.serpentines.forEach(({inventory, poured, scooped}, path) => {
+      near(inventory + poured - scooped, initial.serpentines[path].inventory, 1e-10, 'path inventory');
+      const previous = last.serpentines[path];
+      if (scooped > previous.scooped) {
+        assert.ok((path ? state.scoopImmersion : state.lowerMouthImmersion) > 0, 'wet intake');
+      }
+      if (poured > previous.poured) assert.equal(path, state.half, 'discharge stroke');
     });
-    // Parcels never overlap one another and never cross a closed flap.
-    for (const pathIndex of [0, 1]) {
-      const parcels = state.parcels.filter((parcel) => parcel.path === pathIndex).sort((a, b) => a.tail - b.tail);
-      for (let i = 1; i < parcels.length; i += 1) assert.ok(parcels[i].tail >= parcels[i - 1].head - 1e-9, `parcels overlap at ${sample}`);
-      geometry.flapFrames.forEach((frame, index) => {
-        if (frame.path !== pathIndex || state.valveOpenAmounts[index] > 0) return;
-        const half = geometry.flapThickness / 2;
-        for (const parcel of parcels) {
-          assert.ok(!(parcel.tail < frame.station + half - 1e-9 && parcel.head > frame.station - half + 1e-9),
-            `parcel crosses closed flap ${index} at ${sample}`);
-        }
-      });
-    }
+    state.boxVolumes.forEach((v, k) => {
+      assert.ok(v >= boxes[k].sump - 1e-10 && v < boxes[k].capacity, 'neither a dry nor overfull box');
+    });
+    state.transfers.forEach(({ volume, delivered, released }, k) => {
+      const run = channels[k];
+      if (run.from !== null) near(volume, released - delivered, 1e-12, 'run balance');
+      assert.ok(volume >= -1e-12 && volume <= charge + 1e-12);
+    });
+    last = state;
   }
-  // The odd serpentine scoops and pours on the left-down swing; the even one
-  // pours then too (through the top jet) and scoops on the right-down swing.
-  const endA = data.stateAtInputAngle(Math.PI - 1e-9);
-  const endB = data.stateAtInputAngle(FULL_TURN - 1e-9);
-  near(endA.serpentines[0].poured, geometry.parcelLength, 1e-6, 'odd serpentine pours one parcel on the left-down swing');
-  near(endA.serpentines[0].scooped, geometry.parcelLength, 1e-6, 'odd serpentine scoops one parcel on the left-down swing');
-  near(endA.serpentines[1].poured, geometry.parcelLength, 1e-6, 'even serpentine pours on the left-down swing');
-  near(endB.serpentines[1].poured, 0, 0, 'even serpentine does not pour on the right-down swing');
-  near(endB.serpentines[1].scooped, geometry.parcelLength, 1e-6, 'even serpentine scoops on the right-down swing');
-}));
-
-test('movement 461 scoops take water only below the pool surface, and horizontals are crossed while they slope toward their left box', () => withModel((model, data) => {
-  const { geometry } = data;
-  for (let sample = 0; sample <= 600; sample += 1) {
-    const state = data.stateAtTime(geometry.cycleDuration * sample / 600);
-    assert.ok(state.lowerMouthImmersion > 0.3, 'the lowest diagonal stays under water');
-    const scooping = state.parcels.find((parcel) => parcel.path === 1 && parcel.from === 0);
-    if (scooping && scooping.speed > 1e-9) assert.ok(state.scoopImmersion > 0, `right scoop slot submerged while filling at ${sample}`);
-    // A parcel that runs the length of a horizontal does so on the swing
-    // that lowers the horizontal's left (box) end.
-    for (const parcel of state.parcels) {
-      if (Math.abs(parcel.speed) < 1e-9) continue;
-      const path = geometry.paths[parcel.path];
-      path.lengths.forEach((length, i) => {
-        const a = path.points[i], b = path.points[i + 1];
-        if (!(Math.abs(a.y - b.y) < 1e-12 && b.x < a.x && length > 1)) return;
-        if (parcel.from - geometry.parcelLength < path.stations[i] && parcel.to > path.stations[i + 1] - 0.3) {
-          assert.ok(state.swingAngle >= 0, `horizontal crossed while sloping down-left at ${sample}`);
-        }
-      });
-    }
+  for (const { poured, scooped } of last.serpentines) {
+    near(poured, charge, 1e-12, 'one full discharge');
+    near(scooped, charge, 1e-12, 'one full pickup');
   }
 }));
 
-test('movement 461 water is drawn per compartment, one parcel at most in each, closing exactly after one swing cycle', () => withModel((model, data) => {
-  const { blocks, geometry } = data;
-  assert.equal(blocks.waterSlugs.length, geometry.compartments.length);
-  const snapshot = () => blocks.waterSlugs.map((mesh) => (mesh.visible ? Array.from(mesh.geometry.attributes.position.array) : null));
-  for (let sample = 0; sample <= 400; sample += 1) {
-    const state = data.stateAtTime(geometry.cycleDuration * sample / 400);
-    for (const compartment of geometry.compartments) {
-      const inside = state.parcels.filter((parcel) => parcel.path === compartment.path
-        && parcel.head > compartment.low + 1e-9 && parcel.tail < compartment.high - 1e-9);
-      assert.ok(inside.length <= 1, `compartment holds one parcel at ${sample}`);
-    }
+test('movement 461 all twelve runs carry water downhill and only past lifted checks', () => withModel((model, data) => {
+  const { channels, flapFrames } = data.geometry;
+  assert.equal(channels.length, 12);
+  const seen = new Set();
+  for (let i = 0; i <= 1200; i++) {
+    const state = data.stateAtInputAngle(FULL_TURN * i / 1200);
+    const up = new THREE.Vector3(Math.sin(state.swingAngle), Math.cos(state.swingAngle), 0);
+    state.valveOpenAmounts.forEach((amount, k) => {
+      if (amount > 0) assert.ok(flapFrames[k].direction.dot(up) < 0, 'inlet tips down before check lifts');
+    });
+    state.transfers.forEach(({volume, head}, k) => {
+      const run = channels[k];
+      if (volume < 1e-9 || head <= run.initial || run.half !== state.half) return;
+      seen.add(k);
+      assert.ok(run.direction.dot(up) < -0.1, 'gravity drives the run, including the rear diagonals');
+      flapFrames.forEach((frame, j) => {
+        if (frame.path === run.path && frame.openHalf === run.half) {
+          near(state.valveOpenAmounts[j], 1, 1e-10, 'fully open check');
+        }
+      });
+    });
   }
+  assert.equal(seen.size, 12);
+}));
+
+// Integrate z times the signed projected area of the two cut faces. This
+// includes the falling water in the receiver. Open ports need no caps.
+function waterVolume(mesh) {
+  const {attributes: {position}, drawRange} = mesh.geometry;
+  const a = new THREE.Vector3(), b = a.clone(), c = a.clone();
+  let volume = 0;
+  for (let i = 0; i < drawRange.count; i += 3) {
+    a.fromBufferAttribute(position, i);
+    b.fromBufferAttribute(position, i + 1).sub(a);
+    c.fromBufferAttribute(position, i + 2).sub(a);
+    volume += a.z * (b.x * c.y - b.y * c.x) / 2;
+  }
+  return volume;
+}
+
+test('movement 461 the eleven actual box meshes fill and drain with horizontal surfaces', () => withModel((model, data) => {
+  const { blocks: b, geometry: g } = data;
+  assert.equal(b.boxWater.length, 11);
+  assert.equal(b.channelWater.length, 12);
+  const wet = [...b.boxWater, ...b.channelWater];
+  const snapshot = () => wet.map(({geometry: geo}) => geo.attributes.position.array.slice(0, 3 * geo.drawRange.count));
   model.update(0);
   const start = snapshot();
-  model.update(geometry.cycleDuration);
-  const end = snapshot();
-  start.forEach((positions, index) => {
-    assert.equal(end[index] === null, positions === null, `compartment ${index} visibility closes`);
-    if (positions) positions.forEach((value, k) => near(end[index][k], value, 1e-9, `compartment ${index} vertex ${k}`));
-  });
+  const v = new THREE.Vector3();
+  for (let sample = 0; sample <= 480; sample++) {
+    const time = g.cycleDuration * sample / 480;
+    const state = data.stateAtTime(time);
+    model.update(time);
+    model.root.updateMatrixWorld(true);
+    b.boxWater.forEach((mesh, i) => {
+      const volume = waterVolume(mesh), box = g.boxes[i];
+      near(volume, state.boxVolumes[i], 5e-7, 'drawn receiver volume');
+      if (sample % 240 === 0) {
+        const full = (i < 6) === (sample !== 240);
+        assert.ok(full ? volume > 0.7 * box.capacity : volume < 0.3 * box.capacity, 'box actually fills and drains');
+      }
+      const {attributes: {position, normal}, drawRange} = mesh.geometry;
+      const level = mesh.userData.waterSurface.levels.x;
+      let surface = false;
+      for (let j = 0; j < drawRange.count; j++) {
+        v.fromBufferAttribute(position, j);
+        assert.ok(Math.abs(v.x) <= box.hx + 1e-6 && Math.abs(v.y) <= box.hy + 1e-6, 'inside walls');
+        if (Math.abs(v.applyMatrix4(mesh.matrixWorld).y - level) < 1e-6 &&
+            v.fromBufferAttribute(normal, j).transformDirection(mesh.matrixWorld).y > 0.999999) surface = true;
+      }
+      assert.ok(surface, 'exposed level surface on the rendered box');
+    });
+    b.channelWater.forEach((mesh, i) => {
+      near(waterVolume(mesh), state.transfers[i].volume, 0.007 * g.charge, 'tapered run within 0.7% of a charge');
+    });
+  }
+  assert.deepEqual(snapshot(), start, 'all active surfaces repeat after one cycle');
 }));
 
-test('movement 461 both serpentines pour through Brown\'s one top jet, clear of the lattice', () => withModel((model, data) => {
-  const { blocks, geometry } = data;
-  const jets = blocks.dischargeJets;
+test('movement 461 both moving outlets pour outwards and the wet rims match the rectangular jets', () => withModel((model, data) => {
+  const { blocks, geometry: g } = data;
   const seen = [0, 0];
-  for (let sample = 0; sample <= 400; sample += 1) {
-    const time = geometry.cycleDuration * sample / 400;
+  for (let sample = 0; sample <= 480; sample++) {
+    const time = g.cycleDuration * sample / 480;
     model.update(time);
-    jets.forEach((jet, index) => {
+    blocks.dischargeJets.forEach((jet, index) => {
       if (!jet.visible) return;
-      seen[index] += 1;
-      // Brown's spray: only on the left-down swing, and left of the lattice.
-      assert.ok(time < geometry.cycleDuration / 2 + 0.4, `jet ${index} pours on the left-down swing at ${sample}`);
-      const P = jet.geometry.attributes.position.array;
+      seen[index]++;
+      const run = g.channels[index ? 11 : 5];
+      const p = jet.geometry.attributes.position;
       const theta = blocks.swingingGutter.rotation.z;
-      for (let k = 0; k < P.length; k += 3) {
-        const local = new THREE.Vector3(P[k] - geometry.gutterPivot.x, P[k + 1] - geometry.gutterPivot.y, 0)
+      const mouth = index ? g.freeTop : g.topOutlet;
+      const tip = run.stations.at(-1);
+      const normal = tip.high.clone().sub(tip.low).normalize();
+      const [start, end] = g.dischargeWindows[index];
+      assert.ok(time >= start && time <= end + 0.30);
+      let min = Infinity, max = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let k = 0; k < p.count; k++) {
+        const v = new THREE.Vector3().fromBufferAttribute(p, k).sub(g.gutterPivot)
           .applyAxisAngle(new THREE.Vector3(0, 0, 1), -theta);
-        assert.ok(local.x < geometry.topOutlet.x + 0.05, `jet ${index} leaves the open left end at ${sample}`);
+        const distance = v.clone().sub(mouth).dot(run.direction);
+        assert.ok(distance > -1e-5, 'spray stays beyond the moving lip');
+        if (Math.abs(distance) > 1e-5) continue;
+        const height = v.sub(tip.low).dot(normal);
+        min = Math.min(min, height); max = Math.max(max, height);
+        z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z);
+      }
+      if (time <= end) {
+        near(min, 0, 1e-5, 'jet reaches the pipe floor');
+        assert.ok(max <= tip.high.distanceTo(tip.low) + 1e-5);
+        near(z0, run.z0, 1e-5, 'back lip');
+        near(z1, run.z1, 1e-5, 'front lip');
       }
     });
   }
-  assert.ok(seen[0] > 0 && seen[1] > 0);
+  assert.ok(seen.every(n => n > 0));
 }));
 
 test('movement 461 lattice is one rigid pendulum about the fixed axis', () => withModel((model, data) => {

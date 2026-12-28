@@ -199,10 +199,6 @@ export const CUTAWAY_SPECS = {
     cut: ['transparent-well-shaft-containing-two-opposed-buckets'],
     water: ['well-water-at-bottom-of-two-bucket-shaft'],
   },
-  462: {
-    cut: ['water-tight-rising-cylinder-fitted-to-moving-disks'],
-    water: ['water-column-lifted-between-successive-chain-disks'],
-  },
   465: {
     // Brown draws the two barrels, covers and check chambers as exteriors.
     solid: [/transparent-single-acting-pump-cylinder$/, 'bored-pump-rod-cover', 'finite-delivery-check-chamber'],

@@ -2,7 +2,8 @@ import {correctWeir} from './chain-weir-working-parts.js';
 import * as THREE from 'three';
 import { plate, poly, circle, polygonClipping } from './finite-plate-geometry.js';
 import { waterVolumeMaterial } from './water-volume.js';
-import { WaterStream, WaterSpray, STREAM_GRAVITY } from './water-stream.js';
+import { WaterSpray, STREAM_GRAVITY } from './water-stream.js';
+import { WeirOverflow } from './weir-overflow.js';
 import {
   PALETTE,
   markShadows,
@@ -409,22 +410,10 @@ function selfActingWeir(movement) {
   downstreamWater.scale.y = downstreamWaterLevel - channelFloorY;
   root.add(downstreamWater);
 
-  // A single capped sheet across the sill and down to the tail pool.
-  // Retain its buffers through the flood instead of rebuilding a sweep
-  // and its Frenet frames at every update.
-  const overSill = 6, freeFall = 48, samples = overSill + freeFall + 1;
-  const nappe = {
-    points: Array.from({length: samples}, (_, i) => new THREE.Vector3(i / samples, 0, 0)),
-    speeds: Array(samples).fill(1), times: Array(samples).fill(0),
-  };
-  const notchHalfWidth = notchWidth / 2 - .012;
-  const notchFlow = addRole(new WaterStream(nappe, {
-    width: notchHalfWidth, thickness: ordinaryCrestHead / 2, widthExponent: .12,
-    radialSegments: 24, cyclePeriod: cycleDuration, streakRate: 3.3, streakAcross: 3,
-    opacity: .52, fadeIn: 1 / (samples - 1), fadeOut: .045,
-    foam: {start: .83, amount: .54},
-    spread: {start: .68, width: 1.1, thickness: 1.35},
-  }), 'ordinary-overflow-stream-through-upper-leaf-notch');
+  const wet = 0.008;
+  const notchHalfWidth = notchWidth / 2 - wet;
+  const notchFlow = addRole(new WeirOverflow(notchHalfWidth, downstreamWaterLevel, cycleDuration),
+    'ordinary-overflow-stream-through-upper-leaf-notch');
   const splash = addRole(new WaterSpray({
     origin: new THREE.Vector3(),
     velocity: new THREE.Vector3(.38, 1, 0), spread: .32, lifetime: .21,
@@ -432,12 +421,10 @@ function selfActingWeir(movement) {
   }), 'spray-at-overflow-impact-in-tail-water');
   // Spread the origins over the impact line. Each droplet has a
   // separate strip so neighbouring drops cannot overlap in flight.
-  splash.drops.forEach((drop, i, all) => {
-    const strip = 2 * notchHalfWidth / all.length;
-    drop.jitter.z = strip * (i + .5) - notchHalfWidth + .10 * drop.jitter.z;
+  const sprayOffsets = splash.drops.map((drop, i, all) => {
     drop.v.z *= .06;
+    return 2 * (i + .5) / all.length - 1 + .10 * drop.jitter.z;
   });
-  notchFlow.geometry.userData.deforming = true;
   root.add(notchFlow, splash);
 
   const bedFlowCurve = new THREE.CatmullRomCurve3([
@@ -685,16 +672,20 @@ function selfActingWeir(movement) {
   // (no separate scour volume sharing faces with them).
   // (Every piece keeps its geometry object; only vertices and transforms move.)
   {
-    const water = waterVolumeMaterial();
-    const wet = 0.008;
+    // Through the open rims, the far skin of the pool supplies the water
+    // tint over the bed. Share the opacity between near and far skins.
+    const water = waterVolumeMaterial({opacity: .32});
+    water.side = THREE.DoubleSide;
     const halfWidth = gateWidth / 2 - wet;
     const onLeaf = (pivot, angle, x, y) => new THREE.Vector2(
       pivot.x + x * Math.cos(angle) - y * Math.sin(angle),
       pivot.y + x * Math.sin(angle) + y * Math.cos(angle));
-    const maxSection = 13;
+    // At most 12 section corners and 12 extra triangles around the two
+    // open rims (4 at the sill, 2 on the head surface and 6 in the tail).
+    const maxTriangles = 4 * 12 - 4 + 12;
     const sectionBody = () => {
       const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array((4 * maxSection - 4) * 9), 3));
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxTriangles * 9), 3));
       return geometry;
     };
     upstreamWater.geometry.dispose();
@@ -719,8 +710,7 @@ function selfActingWeir(movement) {
     // solid) moves `wet` into the water, and each corner becomes the meeting
     // of its neighbouring (moved) edges; zero-length edges are skipped. Where
     // the neighbouring edges are so nearly parallel that their meeting runs
-    // off (a leaf a hair off upright beside the vertical rise to the surface,
-    // not a fold-back wedge), the corner just moves by both edges' offsets.
+    // off, the corner just moves by both edges' offsets.
     const insetOutline = (points, wetEdges) => {
       const n = points.length, lines = [];
       for (let i = 0; i < n; i += 1) {
@@ -743,11 +733,26 @@ function selfActingWeir(movement) {
         return p.clone().addScaledVector(before.normal, before.offset).addScaledVector(after.normal, after.offset);
       });
     };
-    // Fills one mesh with the closed prisms of one or more disjoint sections.
-    const fillSection = (mesh, sections) => {
+    // Join the rectangular sheet to both pools edge for edge. No faces
+    // cross the mouths, even while the lower leaf separates the pools.
+    const fillSection = (mesh, sections, sill) => {
+      const surface = sections[0].at(-2);
+      const tailRight = sections.at(-1)[2];
       const positions = mesh.geometry.attributes.position.array;
       let k = 0;
       const put = (point, z) => { positions[k++] = point.x; positions[k++] = point.y; positions[k++] = z; };
+      const quad = (a, za, b, zb, c, zc, d, zd) => {
+        put(a, za); put(b, zb); put(c, zc);
+        put(a, za); put(c, zc); put(d, zd);
+      };
+      // Along m -> n leave a -> b open across [-w, w]. At the notch
+      // the opening extends all the way to the free surface (b = n).
+      const opening = (m, n, a, b, w) => {
+        quad(m, -halfWidth, n, -halfWidth, b, -w, a, -w);
+        if (b !== n) quad(n, -halfWidth, n, halfWidth, b, w, b, -w);
+        quad(n, halfWidth, m, halfWidth, a, w, b, w);
+        quad(m, halfWidth, m, -halfWidth, a, -w, a, w);
+      };
       for (const section of sections) {
         let triangles = THREE.ShapeUtils.triangulateShape(section, []);
         const ccw = !THREE.ShapeUtils.isClockWise(section);
@@ -759,8 +764,19 @@ function selfActingWeir(movement) {
         for (let i = 0; i < section.length; i += 1) {
           const p = section[i], q = section[(i + 1) % section.length];
           const [m, n] = ccw ? [p, q] : [q, p];
-          put(m, -halfWidth); put(n, -halfWidth); put(n, halfWidth);
-          put(m, -halfWidth); put(n, halfWidth); put(m, halfWidth);
+          if (n === surface) {
+            opening(m, n, sill, surface, notchHalfWidth);
+          } else if (m === surface) {
+            // Split this end of the head surface at both shoulders.
+            put(m, -halfWidth); put(n, -halfWidth); put(m, -notchHalfWidth);
+            quad(m, -notchHalfWidth, n, -halfWidth, n, halfWidth, m, notchHalfWidth);
+            put(m, notchHalfWidth); put(n, halfWidth); put(m, halfWidth);
+          } else if (m === tailRight) {
+            const impact = notchFlow.impact;
+            opening(m, n, impact.right, impact.left, impact.halfWidth);
+          } else {
+            quad(m, -halfWidth, n, -halfWidth, n, halfWidth, m, halfWidth);
+          }
         }
       }
       const used = k;
@@ -785,33 +801,24 @@ function selfActingWeir(movement) {
       const lowerBottomUp = onLeaf(lowerPivot, la, lowerCentreOffset - lowerThickness / 2, -lowerPivotFromBottom);
       const lowerBottomDown = onLeaf(lowerPivot, la, lowerCentreOffset + lowerThickness / 2, -lowerPivotFromBottom);
       const upperBottomUp = onLeaf(upperPivot, ua, -upperThickness / 2, -upperPivotFromBottom);
-      // Where the upper leaf's upstream face meets the lower leaf's
-      // downstream face (the bearing contact); when the two faces are
-      // parallel (closed), the corner is the lower leaf's top.
-      let corner = lowerTopDown.clone();
-      const det = lowerAxis.x * upperAxis.y - lowerAxis.y * upperAxis.x;
-      if (Math.abs(det) > 1e-6) {
-        const d = upperBottomUp.clone().sub(lowerTopDown);
-        const t = (d.x * upperAxis.y - d.y * upperAxis.x) / det;
-        if (t < 0) corner = lowerTopDown.clone().addScaledVector(lowerAxis, t);
-        // A wedge between the leaves too thin to hold water once both faces
-        // are inset (its inset apex would rise past the lower leaf's top) is
-        // left dry: the water crosses its mouth at the lower leaf's top level
-        // to the upper leaf's face, and the wedge fills from the mouth down
-        // as it opens.
-        const halfAngle = Math.acos(THREE.MathUtils.clamp(lowerAxis.dot(upperAxis), -1, 1)) / 2;
-        if (wet / Math.max(Math.tan(halfAngle), 1e-12) >= corner.distanceTo(lowerTopDown)) corner = lineAtY(corner, upperAxis, lowerTopDown.y);
+      // The contact at upperBottomUp is on the lower leaf's downstream
+      // face. Its inset wedge starts wet/tan(half angle) up that face.
+      // Until it fits below the inset top, extend the lower leaf's top
+      // straight to the upper face. A separate short horizontal edge
+      // would fold back over that top as soon as the leaves start to turn.
+      const head = [lowerTopUp];
+      const overlap = upperBottomUp.clone().sub(lowerTopDown);
+      if ((overlap.length() + wet) * Math.tan((la - ua) / 2) > wet) {
+        head.push(lowerTopDown, upperBottomUp);
+      } else {
+        const run = overlap.dot(state.upperNormal) / state.lowerNormal.dot(state.upperNormal);
+        head.push(lowerTopDown.clone().addScaledVector(state.lowerNormal, run));
       }
-      // Up the upper leaf's upstream face to its crest, then straight up to
-      // the free surface standing over the crest (the head that spills);
-      // the water never overhangs the turned leaf's downstream side.
-      const upperTopUp = onLeaf(upperPivot, ua, -upperThickness / 2, upperTopLocal);
-      const faceTop = lineAtY(corner, upperAxis, Math.min(upperTopUp.y, state.waterLevel - 0.002 - 2 * wet));
-      const surface = new THREE.Vector2(faceTop.x, state.waterLevel);
-      const head = [lowerTopUp, lowerTopDown, corner, faceTop, surface, new THREE.Vector2(headLeftX, state.waterLevel)];
-      // The short rise from the crest face to the surface lies on the upper
-      // leaf's face plane while that leaf stands upright, so it is wet too.
-      const headWet = [true, true, true, true, false, false];
+      // Neither shoulder is overtopped. The upstream face stays inclined
+      // right up to the waterline, including the sheet's inlet plane.
+      const surface = lineAtY(upperBottomUp, upperAxis, state.waterLevel);
+      head.push(surface, new THREE.Vector2(headLeftX, state.waterLevel));
+      const headWet = head.map((_, i) => i < head.length - 2);
       const tailTop = lineAtY(lowerTopDown, lowerAxis, downstreamWaterLevel);
       const tail = [new THREE.Vector2(tailRightX, downstreamWaterLevel), tailTop];
       const passage = Math.min(lowerBottomUp.y, lowerBottomDown.y) - channelFloorY;
@@ -822,8 +829,9 @@ function selfActingWeir(movement) {
       const joined = passage > 2 * wet + 1e-4 ? insetOutline(
         [bedPoint(headLeftX), bedPoint(tailRightX), ...tail, lowerBottomDown, lowerBottomUp, ...head],
         [true, false, false, true, true, true, ...headWet]) : null;
+      let sections;
       if (joined && Math.min(joined[4].y, joined[5].y) > channelFloorY + wet + 1e-4) {
-        fillSection(upstreamWater, [joined]);
+        sections = [joined];
       } else {
         // Head and tail are two bodies parted by the seated lower leaf, drawn
         // in the same mesh, so the water does not switch meshes (or pop) as
@@ -852,53 +860,26 @@ function selfActingWeir(movement) {
           tailSection = [contact, bedPoint(tailRightX), ...tail, lowerBottomDown];
           tailWet = [true, false, false, true, true];
         }
-        fillSection(upstreamWater, [insetOutline(
+        sections = [insetOutline(
           [bedPoint(headLeftX), lineAtY(lowerTopUp, lowerAxis, channelFloorY), ...head],
-          [true, true, ...headWet]), insetOutline(tailSection, tailWet)]);
+          [true, true, ...headWet]), insetOutline(tailSection, tailWet)];
       }
-    };
-    const updateNappe = state => {
+      const sill = onLeaf(upperPivot, ua, -upperThickness / 2 - wet, notchBottomLocal + wet);
+      const speed = Math.sqrt(2 * STREAM_GRAVITY * state.notchHead);
+      notchFlow.setPath(sill, sections[0].at(-2), state.upperNormal, upperThickness + wet, speed);
+      fillSection(upstreamWater, sections, sill);
       const time = state.phase * cycleDuration;
-      const relativeFlow = state.notchFlowFraction / ordinaryNotchFlowFraction;
-      splash.visible = notchFlow.visible = relativeFlow > .001;
-      if (!notchFlow.visible) return;
-      const c = Math.cos(state.upperAngle), s = Math.sin(state.upperAngle);
-      // Measure the head along the tilted plank. The upstream edge of the
-      // sheet meets the actual waterline and its underside clears the sill.
-      const depth = state.notchHead / c;
-      const lift = (depth + .006) / 2;
-      const lip = onLeaf(upperPivot, state.upperAngle, upperThickness / 2, notchBottomLocal + lift);
-      notchFlow.options.width = notchHalfWidth * Math.min(1, relativeFlow / .35);
-      notchFlow.options.thickness = Math.max(.001, depth - lift);
-      const g = STREAM_GRAVITY;
-      const drop = lip.y - downstreamWaterLevel + .09;
-      const speed = Math.sqrt(2 * g * state.notchHead);
-      const vx = speed * c, vy = speed * s;
-      const duration = (vy + Math.sqrt(vy * vy + 2 * g * drop)) / g;
-      const {points, speeds, times} = nappe;
-      for (let i = 0; i < overSill; i++) {
-        const d = upperThickness * (1 - i / overSill);
-        points[i].set(lip.x - c * d, lip.y - s * d, 0);
-        speeds[i] = speed;
-        times[i] = -d / speed;
-      }
-      for (let i = 0; i <= freeFall; i++) {
-        const k = overSill + i, t = duration * i / freeFall;
-        points[k].set(lip.x + vx * t, lip.y + vy * t - .5 * g * t * t, 0);
-        speeds[k] = Math.hypot(vx, vy - g * t);
-        times[k] = t;
-      }
-      notchFlow.setPath(nappe);
       notchFlow.update(time);
-      const impactTime = (vy + Math.sqrt(vy * vy + 2 * g * (lip.y - downstreamWaterLevel))) / g;
-      splash.origin.set(lip.x + vx * impactTime, downstreamWaterLevel, 0);
+      splash.origin.copy(notchFlow.path.points.at(-1));
+      for (let i = 0; i < splash.drops.length; i++) {
+        splash.drops[i].jitter.z = sprayOffsets[i] * notchFlow.impact.halfWidth;
+      }
       splash.update(time);
     };
     const shared = root.userData.updateWorkingParts;
     root.userData.updateWorkingParts = (state) => {
       shared?.(state);
       updateHeadWater(state);
-      updateNappe(state);
     };
     // The bed's top is the channel floor the water and the closed lower
     // leaf stand on.
@@ -922,6 +903,7 @@ function selfActingWeir(movement) {
   // The translucent head and tail water cast no opaque shadow (their
   // shadow striped the bed beneath them with acne).
   upstreamWater.castShadow = false;
+  notchFlow.castShadow = notchFlow.receiveShadow = false;
   foundation.receiveShadow = true;
   update(0);
   return {

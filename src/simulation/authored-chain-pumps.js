@@ -1,8 +1,8 @@
 import {correctChainPump} from './chain-weir-working-parts.js';
 import * as THREE from 'three';
-import {applyCutawayFor} from './cutaway-presentations.js';
+import { latheSectionMesh } from './cutaway-section.js';
 import { waterVolumeMaterial } from './water-volume.js';
-import { WaterStream, ballisticPath, collectWaterStreams, guidedPath, joinPaths } from './water-stream.js';
+import { deliverySheet, intakePool, openPorts, plugSection } from './chain-pump-water.js';
 import { plate, poly, circle, polygonClipping as clip } from './finite-plate-geometry.js';
 import {
   PALETTE,
@@ -60,7 +60,7 @@ function chainPump(movement) {
   const diskRadius = 0.270;
   const radialSealClearance = cylinderInnerRadius - diskRadius;
   const diskThickness = 0.085;
-  const cylinderTopY = 1.70;
+  const cylinderTopY = 1.635; // Flush with the discharge floor underside.
   const cylinderBottomY = bottomWheelCenter.y + 0.75;
   const cylinderHeight = cylinderTopY - cylinderBottomY;
   const cylinderCenterY = (cylinderTopY + cylinderBottomY) / 2;
@@ -216,13 +216,7 @@ function chainPump(movement) {
     metalness: 0.12,
     roughness: 0.57,
   });
-  const pipeMaterial = matte(PALETTE.muted, {
-    opacity: 0.30,
-    roughness: 0.68,
-    side: THREE.DoubleSide,
-    transparent: true,
-  });
-  pipeMaterial.depthWrite = false;
+  const pipeMaterial = matte(PALETTE.muted, { roughness: 0.68 });
   const waterMaterial = matte(PALETTE.fluid, {
     opacity: 0.42,
     roughness: 0.30,
@@ -357,17 +351,12 @@ function chainPump(movement) {
   ), 'one-continuous-endless-chain-around-two-equal-wheels');
   root.add(endlessChain);
 
-  const cylinder = addRole(new THREE.Mesh(
-    new THREE.CylinderGeometry(
-      cylinderInnerRadius + 0.06,
-      cylinderInnerRadius + 0.06,
-      cylinderHeight,
-      40,
-      1,
-      true,
-    ),
-    pipeMaterial,
-  ), 'water-tight-rising-cylinder-fitted-to-moving-disks');
+  // The half-cylinder and cut faces of all the plugs share z = 0.
+  // Use the exact meridian instead of offsetting a cut through a full tube.
+  const r = cylinderInnerRadius, h = cylinderHeight / 2;
+  const cylinder = addRole(latheSectionMesh([
+    [r, -h], [r + 0.06, -h], [r + 0.06, h], [r, h],
+  ], pipeMaterial, {segments: 64}), 'water-tight-rising-cylinder-fitted-to-moving-disks');
   cylinder.position.set(leftLegX, cylinderCenterY, 0);
   root.add(cylinder);
   const cylinderWater = addRole(new THREE.Mesh(
@@ -389,7 +378,7 @@ function chainPump(movement) {
     new THREE.BoxGeometry(2.35, 0.09, 0.72),
     frameMaterial,
   );
-  troughFloor.position.set(leftLegX - 1.05, cylinderTopY - 0.02, 0);
+  troughFloor.position.set(leftLegX - 1.05, cylinderTopY + 0.045, 0);
   troughFloor.rotation.z = THREE.MathUtils.degToRad(-4);
   dischargeTrough.add(troughFloor);
   for (const z of [-0.39, 0.39]) {
@@ -427,7 +416,7 @@ function chainPump(movement) {
           diskRadius,
           diskRadius,
           diskThickness,
-          30,
+          64,
         ),
         diskMaterial,
       ), `water-sealing-chain-disk-${index / diskEveryCarriers + 1}`);
@@ -590,17 +579,17 @@ function chainPump(movement) {
     // Delivery, as Brown draws it: the short spout on the riser head ends in
     // a lip at the left, and the lifted water pours from it on to the flume
     // below and to the left, carrying the water away across the bank.
-    // The pump lifts theoreticalFlowRate continuously, so the spout sheet,
-    // the pour and the flume sheet run steadily (streaks moving with the
-    // water); there is no standing water left in the spout.
+    // Carry the ideal displacement rate in a steady sheet. The lip profile
+    // and spread are inferred, with no pressure or free-surface solve.
     const b = root.userData.blocks, g = root.userData.geometry;
     const lipX = -1.92, spoutRight = g.leftLegX + g.cylinderInnerRadius + 0.075;
     const spoutLength = spoutRight - lipX, spoutCentre = (spoutRight + lipX) / 2;
     const floor = b.dischargeTrough.children[0];
     const floorTop = floor.position.y + 0.045;
+    const halfWidth = 0.36, endX = spoutRight - 0.055;
     const floorShape = clip.difference(
-      poly([[-spoutLength / 2, -0.36], [spoutLength / 2, -0.36], [spoutLength / 2, 0.36], [-spoutLength / 2, 0.36]]),
-      poly(circle([g.leftLegX - spoutCentre, 0], g.cylinderInnerRadius, 96)),
+      poly([[-spoutLength / 2, -halfWidth], [spoutLength / 2, -halfWidth], [spoutLength / 2, halfWidth], [-spoutLength / 2, halfWidth]]),
+      poly(circle([g.leftLegX - spoutCentre, 0], g.cylinderInnerRadius, 64)),
     );
     floor.geometry.dispose();
     floor.geometry = plate(floorShape, -0.045, 0.045).rotateX(Math.PI / 2);
@@ -608,24 +597,50 @@ function chainPump(movement) {
     for (const rail of b.dischargeTrough.children.slice(1)) {
       if (rail === b.dischargeWater) continue;
       rail.geometry.dispose();
-      rail.geometry = new THREE.BoxGeometry(spoutLength, 0.24, 0.055);
-      rail.position.x = spoutCentre;
+      rail.geometry = new THREE.BoxGeometry(endX - lipX, 0.24, 0.055);
+      rail.position.set((endX + lipX) / 2, floor.position.y + 0.075,
+        Math.sign(rail.position.z) * (halfWidth + 0.0275));
     }
-    const endWall = addRole(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.835), floor.material), 'closed-right-end-of-riser-spout');
-    endWall.position.set(spoutRight - 0.0275, floor.position.y + 0.075, 0);
+    const endWall = addRole(new THREE.Mesh(
+      new THREE.BoxGeometry(0.055, 0.15, 2 * halfWidth + 0.11), floor.material,
+    ), 'closed-right-end-of-riser-spout');
+    endWall.position.set(spoutRight - 0.0275, floorTop + 0.075, 0);
     b.dischargeTrough.add(endWall);
-    // Each plug spans the space between two disk faces. Intersect that
-    // interval with the fixed intake and outlet, including the two partial
-    // plugs as disks enter and leave the riser. All share one cylinder.
-    const columnBottom = g.cylinderBottomY, columnTop = floorTop + 0.07;
-    const radius = g.cylinderInnerRadius - 0.006;
+    b.dischargeWater.visible = false;
+    b.dischargeWater.material = b.dischargeWater.material.clone();
+    b.dischargeWater.material.visible = false;
+    // Brown's bank supports the lip and takes the flow away to the left.
+    const bankLeft = -3.50, bankTop = cylinderTopY;
+    const flume = addRole(new THREE.Group(), 'bank-under-spout-lip');
+    // Its foot runs 0.01 below the pool floor (no coincident face with the
+    // water volume's bottom).
+    const bankFoot = groundY - 0.01;
+    const bank = new THREE.Mesh(plate(poly([[-bankHalfWidth, bankFoot], [bankHalfWidth, bankFoot], [bankHalfWidth, bankTop], [-bankHalfWidth, bankTop]]),
+      bankLeft, bankRight).rotateY(Math.PI / 2), floor.material);
+    bank.userData.role = 'solid-bank-carrying-the-delivery-trough';
+    flume.add(bank);
+    root.add(flume);
+    b.flume = flume;
+    const stream = addRole(deliverySheet(g, {
+      right: endX, halfWidth, lip: lipX, floor: floorTop, bankTop, bankLeft,
+    }), 'continuous-delivery-sheet-over-spout-lip');
+    root.add(stream);
+    b.deliveryStreams = [stream];
+    root.userData.updateStreams = stream.update;
+
+    // Each plug spans the space between disk faces, trimmed at both ends
+    // of the exposed riser. All have the same section and material.
+    // Below pool level the intake is part of the immersed reservoir. At
+    // the top, the full round throat belongs to the sheet above the cut.
+    const columnBottom = reservoirSurfaceY, columnTop = cylinderTopY;
     b.cylinderWater.geometry.dispose();
-    b.cylinderWater.geometry = new THREE.CylinderGeometry(radius, radius, 1, 48);
+    b.cylinderWater.geometry = plugSection(g.cylinderInnerRadius);
     b.cylinderWater.material = waterVolumeMaterial({opacity: 0.49});
     const plugs = [b.cylinderWater];
     const count = Math.ceil((columnTop - columnBottom) / diskSpacing) + 1;
     while (plugs.length < count) {
       const plug = b.cylinderWater.clone();
+      plug.geometry = b.cylinderWater.geometry.clone();
       plug.userData.role = 'inter-disk-water-plug-' + plugs.length;
       plugs.push(plug);
       root.add(plug);
@@ -641,59 +656,27 @@ function chainPump(movement) {
         plug.visible = high > low;
         plug.position.y = (low + high) / 2;
         plug.scale.y = Math.max(1e-6, high - low);
+        // Only moving disk faces close a plug. There are no internal
+        // transparent end faces at the pool or discharge junction.
+        openPorts(plug.geometry, low === columnBottom, high === columnTop);
       }
+      // A disk breaks the pool surface at the intake, then passes through
+      // the underside and free surface of the full round discharge throat.
+      const occupied = y => Math.abs(positiveModulo(y - first + diskSpacing / 2, diskSpacing)
+        - diskSpacing / 2) <= diskThickness / 2;
+      openPorts(reservoir.geometry, false, occupied(columnBottom));
+      openPorts(stream.geometry, occupied(columnTop), occupied(stream.userData.level));
     };
-    b.dischargeWater.visible = false;
-    b.dischargeWater.material = b.dischargeWater.material.clone();
-    b.dischargeWater.material.visible = false;
-    // Pass 93: Brown runs the spout level out over the bank: the bank is one
-    // solid standing on the pool floor, its flat top 0.01 above the spout
-    // floor's underside so the spout's open end rests on it (no coincident
-    // face). The lifted water spills over the lip on to the bank and runs
-    // away left over it to Brown's crop of the land; none returns to the
-    // pool. (It poured across a gap into a lower open box, which spilled
-    // back into the pool; the box's old end wall lay buried in the bank.)
-    const bankLeft = -3.50, bankTop = floorTop - 0.08;
-    const flume = addRole(new THREE.Group(), 'bank-under-spout-lip');
-    // Its foot runs 0.01 below the pool floor (no coincident face with the
-    // water volume's bottom).
-    const bankFoot = groundY - 0.01;
-    const bank = new THREE.Mesh(plate(poly([[-bankHalfWidth, bankFoot], [bankHalfWidth, bankFoot], [bankHalfWidth, bankTop], [-bankHalfWidth, bankTop]]),
-      bankLeft, bankRight).rotateY(Math.PI / 2), floor.material);
-    bank.userData.role = 'solid-bank-carrying-the-delivery-trough';
-    flume.add(bank);
-    root.add(flume);
-    b.flume = flume;
-    // Pass 101: denser and a little deeper, so the delivery over the lip and
-    // across the bank reads from the level default view (it was a faint
-    // pale line and the spout read empty).
-    const sheet = { width: 0.30, widthAxis: new THREE.Vector3(0, 0, 1), cyclePeriod: g.cycleDuration, opacity: 0.58, color: 0x3f98b6 };
-    const spoutY = floorTop + 0.05;
-    const lip = new THREE.Vector3(lipX, spoutY, 0);
-    const landY = bankTop + 0.058;
-    const spoutStream = addRole(new WaterStream(joinPaths(
-      guidedPath([new THREE.Vector3(g.leftLegX - 0.1, spoutY, 0), lip], { speed: 1.2, samples: 12 }),
-      ballisticPath({ origin: lip, velocity: new THREE.Vector3(-1.2, 0, 0), endY: landY, samples: 16 }),
-    ), { ...sheet, thickness: 0.045, widthExponent: 0.3, streakRate: 1.5 }), 'continuous-delivery-sheet-over-spout-lip');
-    root.add(spoutStream);
-    const landing = spoutStream.path.points.at(-1);
-    const flumeStream = addRole(new WaterStream(
-      guidedPath([new THREE.Vector3(landing.x + 0.08, landY, 0), new THREE.Vector3(bankLeft, landY, 0)], { speed: 1.0, samples: 16 }),
-      { ...sheet, width: 0.44, thickness: 0.055, widthExponent: 0.3, streakRate: 1.5 }), 'delivered-water-running-away-over-the-bank');
-    root.add(flumeStream);
-    b.deliveryStreams = [spoutStream, flumeStream];
-    root.userData.updateStreams = collectWaterStreams(root);
   }
   // Brown rules water round the lower wheel: the pump stands in a body of
   // water that submerges the return wheel and the chain intake.
   reservoir.visible = true;
   reservoir.geometry.dispose();
   // In plan the pool wraps round both sides of the projecting bank.
-  // Extrude in -z so rotation about X puts this footprint on the bed.
   const shore = bankRight + 0.002, edge = bankHalfWidth + 0.002;
-  const pool = poly([[-3.45, -0.58], [1.6, -0.58], [1.6, 0.7], [-3.45, 0.7],
-    [-3.45, edge], [shore, edge], [shore, -edge], [-3.45, -edge]]);
-  reservoir.geometry = plate(pool, groundY - reservoirSurfaceY, 0).rotateX(-Math.PI / 2);
+  const pool = [[-3.45, -0.7], [1.6, -0.7], [1.6, 0.58], [-3.45, 0.58],
+    [-3.45, edge], [shore, edge], [shore, -edge], [-3.45, -edge]];
+  reservoir.geometry = intakePool(pool, geometry);
   reservoir.position.set(0, reservoirSurfaceY, 0);
   reservoir.material = waterVolumeMaterial();
   reservoir.renderOrder = 1;
@@ -705,8 +688,13 @@ function chainPump(movement) {
   root.userData.cameraDirection = new THREE.Vector3(.6, .8, 15.0);
   root.userData.groundFloorY = groundY;
   markShadows(root);
+  const {waterPlugs, deliveryStreams} = root.userData.blocks;
+  for (const mesh of [reservoir, ...waterPlugs, ...deliveryStreams]) {
+    mesh.castShadow = mesh.receiveShadow = false;
+  }
   base.receiveShadow = true;
   update(0);
+  root.updateMatrixWorld(true);
   return {
     cameraDirection: root.userData.cameraDirection,
     root,
@@ -716,5 +704,5 @@ function chainPump(movement) {
 
 export function createAuthoredChainPumpMovement(movement) {
   if (movement.id !== 462) return null;
-  return applyCutawayFor(chainPump(movement), movement.id);
+  return chainPump(movement);
 }

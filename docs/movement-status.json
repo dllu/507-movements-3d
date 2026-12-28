@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedOn": "2026-12-26",
+  "updatedOn": "2026-12-28",
   "evidencePolicy": "Historical source inspections without attributable reviewer identity remain unverified. Scoped nonpenetration is not global clearance. MuJoCo follows installed production routes; rejected studies are separate.",
   "movements": [
     {
@@ -19203,20 +19203,21 @@
       "id": 461,
       "visual": {
         "status": "yes",
-        "reviewer": "GPT-6.3 Astra — water continuity, pass 117",
-        "reviewPass": 117,
-        "reviewedOn": "2026-12-26",
-        "evidence": "docs/p117-water-seals.md",
-        "note": "The two deliveries now leave the common top pipe in sequence. The pool clears the post feet."
+        "reviewer": "GPT-6.3 Astra — hydraulic transfers, pass 118",
+        "reviewPass": 118,
+        "reviewedOn": "2026-12-28",
+        "evidence": "docs/p118-hydraulic-transfers.md",
+        "note": "Both runs tip downhill on alternate strokes. Eleven gravity-level box loads drain and refill, with separate open outlets and visible inflow to the waterline."
       },
       "intersections": {
         "status": "sampled-clear",
         "evidence": [
           "docs/well-scoop-gutter-review.md",
           "docs/p116-lifts.md",
-          "docs/p117-water-seals.md"
+          "docs/p117-water-seals.md",
+          "docs/p118-hydraulic-transfers.md"
         ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. The scoped regressions check stable object/geometry identities; exact rope tangent directions; finite rope/groove, hub/axle and bucket/receiver clearances; 65-pose bidirectional scoop/ground/journal and gutter/flap/support interfaces; actual notch openings; and a separate 129-pose test that refreshes the changing water surface before checking the scoop floor and sides. These… Pass 116. Visual water review only. Earlier clearance scope retained. Pass 117. Checked common outlet occupancy over 721 poses and the post openings and parcel seams at eight poses."
+        "note": "Pass 118. Selected flaps, walls, pins and supports sampled at 65 poses. Run vertices checked against conduit and moving flaps at 321 poses. Box loads, levels and outlet clearance checked at 481 poses. The 48-pose screen found no visible conflicts or fluid seams. Continuous clearance remains unverified."
       },
       "references": [
         "docs/well-scoop-gutter-review.md",
@@ -19236,35 +19237,37 @@
         "docs/p73-audit-review.md",
         "docs/p116-lifts.md",
         "docs/p116-water.md",
-        "docs/p117-water-seals.md"
+        "docs/p117-water-seals.md",
+        "docs/p118-hydraulic-transfers.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-swinging-gutter-pumps.js",
-        "note": "Scripted production motion. Water geometry and shading follow the prescribed cycle."
+        "note": "Prescribed asymmetric swing and checks. Finite volumes advance downhill between level box loads. Jets launch from the moving frame."
       },
-      "updatedOn": "2026-12-26",
+      "updatedOn": "2026-12-28",
       "visibleFlaws": "",
-      "limits": "Rebuilt on the plate's lattice of two interleaved serpentines; every flap spans its pipe and seats on a rib; water is a prescribed conserved shift register of equal parcels, not solved flow; pipes are cut open along their front walls; the posts' cross-head is inferred. The second serpentine joins the top pipe through a hidden port and pours through the one jet; its parcel waits in the top pipe during the other half-swing. p117. The shorter transit time of the waiting parcel is inferred.",
+      "limits": "Two interleaved paths are inferred from the drawing. Only the left jet is pictured. Separate outlet strokes, the scoop rim, valve timing, residual loads, 28° and 55° excursions and 9.6-second period are inferred. The cutaway assumes a primed machine and fixed pool level. Drive torque, sloshing, leakage, pool displacement and valve forces remain unsolved.",
       "assessment": "reasonable"
     },
     {
       "id": 462,
       "visual": {
         "status": "yes",
-        "reviewer": "GPT-6.3 Astra — lifts review, pass 116",
-        "reviewPass": 116,
-        "reviewedOn": "2026-12-23",
-        "evidence": "docs/p116-lifts.md",
-        "note": "Separate water plugs fit between the moving disks. The pool wraps around the bank."
+        "reviewer": "GPT-6.3 Astra — hydraulic transfers, pass 118",
+        "reviewPass": 118,
+        "reviewedOn": "2026-12-28",
+        "evidence": "docs/p118-hydraulic-transfers.md",
+        "note": "The riser keeps the same cut face and colour as plugs change index. One uninterrupted sheet runs from the outlet across the trough and over the bank."
       },
       "intersections": {
         "status": "sampled-clear",
         "evidence": [
           "docs/chain-weir-family-review.md",
-          "docs/p116-lifts.md"
+          "docs/p116-lifts.md",
+          "docs/p118-hydraulic-transfers.md"
         ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. 25 tests pass. Across 65 full-cycle poses offset from the generator sample grid, selected rendered-surface checks evaluate 57,696,600 chain-pump and 536,400 weir point/solid pairs, with penetration tolerance 1e-5. Cross-shaft samples include the actual cheek depth planes, not only shaft endcaps. Covered pairs include shaft/hub/bearing bores, carrier shaft/wheel pockets,… Pass-49 relative-motion screen reports 0.0398 solid overlap (one-continuous-endless-chain-around-two-equal-wheels x chain-carrier-cross-shaft); unclassified, may be intended contact. Pass 116. Checked the water plugs against disk faces and the pool against the bank."
+        "note": "Pass 118. Selected carrier, disk, wheel, riser and trough contacts sampled across the cycle. Checked the pool and delivery openings at 129 poses and three tracks along the sheet. The 48-pose screen found no visible conflicts or fluid seams. The earlier chain and cross-shaft overlap report remains unclassified. No global clearance claim."
       },
       "references": [
         "docs/chain-weir-family-review.md",
@@ -19286,36 +19289,38 @@
         "docs/p102-b-review.md",
         "docs/p109-f3-review.md",
         "docs/p116-lifts.md",
-        "docs/p116-water.md"
+        "docs/p116-water.md",
+        "docs/p118-hydraulic-transfers.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-chain-pumps.js",
-        "note": "Scripted motion in production. Water appearance and transport use geometry and playback time."
+        "note": "Scripted chain and wheel motion. Plug positions follow disk faces and the steady outlet uses ideal displacement."
       },
-      "updatedOn": "2026-12-23",
+      "updatedOn": "2026-12-28",
       "visibleFlaws": "",
-      "limits": "Delivery runs along the bank out of view; shafts end as plain stubs. p90: each wheel cheek is one plate, a hub with 8 arms between the chain pockets and a thin rim; the arms reach 1.32× the chain radius (Brown about 1.6×), limited by clearance to the riser foot and spout; the flume is the top of a solid bank standing on the pool floor. p93: the bank reaches up under the spout, which rests on it; water spills onto the bank and runs away; the return stream and dead box are gone. p101: denser, bluer delivery sheets. p102: default camera raised about 20° from Brown's straight elevation so the delivery sheet on the bank reads as water. p109: pinned chain (227's construction: alternating outer and inner plates, the carrier cross-shafts as pins); links take up a 2.6% chord change on the wheels. Water displacement by thin chain links is omitted.",
+      "limits": "The raised camera reveals the runout along the bank. The arms reach 1.32 times the chain radius, limited by clearance. Links take up a 2.6% chord change. The sheet carries the steady ideal displacement rate with inferred spread and depth. Pressure, disk leakage, splash and thin-link displacement are omitted.",
       "assessment": "reasonable"
     },
     {
       "id": 463,
       "visual": {
         "status": "yes",
-        "reviewer": "GPT-6.3 Astra — water continuity, pass 117",
-        "reviewPass": 117,
-        "reviewedOn": "2026-12-26",
-        "evidence": "docs/p117-water-seals.md",
-        "note": "The water tint follows the inclined lower leaf through opening and seating."
+        "reviewer": "GPT-6.3 Astra — hydraulic transfers, pass 118",
+        "reviewPass": 118,
+        "reviewedOn": "2026-12-28",
+        "evidence": "docs/p118-hydraulic-transfers.md",
+        "note": "The rectangular sheet meets the tilted notch and both pools edge to edge. The water at the leaf overlap stays unfolded as the gate begins to open."
       },
       "intersections": {
         "status": "sampled-clear",
         "evidence": [
           "docs/w2h-401-507-review.md",
           "docs/p116-water.md",
-          "docs/p117-water-seals.md"
+          "docs/p117-water-seals.md",
+          "docs/p118-hydraulic-transfers.md"
         ],
-        "note": "Pass-51 screen: 0.0174 coaxial → clear. Pass 116. Sampled the sheet against the sill and shoulders and checked the impact over 129 poses. Pass 117. Compared the transition with both moving leaf faces at 65 poses. The eight-pose scan found no coincident water faces."
+        "note": "Pass 118. Selected gate and channel contacts sampled. Matched open water rims at 257 poses and checked the tilted opening, sheet and fall at 129 poses. The 48-pose screen found no visible conflicts or fluid seams. The earlier coaxial check remains scoped."
       },
       "references": [
         "docs/chain-weir-family-review.md",
@@ -19340,16 +19345,17 @@
         "docs/p88-w-review.md",
         "docs/p106-f3-review.md",
         "docs/p116-water.md",
-        "docs/p117-water-seals.md"
+        "docs/p117-water-seals.md",
+        "docs/p118-hydraulic-transfers.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-self-acting-weirs.js",
-        "note": "Scripted production motion. Water geometry and shading follow the prescribed cycle."
+        "note": "Scripted leaves and water level. The sheet follows the moving sill and a ballistic fall to the downstream pool."
       },
-      "updatedOn": "2026-12-26",
+      "updatedOn": "2026-12-28",
       "visibleFlaws": "",
-      "limits": "The ordinary flow leaves through a 1.20-wide, 1.20-deep notch in the middle of the upper leaf, with the head 0.94 below its top as on the plate; the notch passes the flood too (about 4.9× the ordinary flow), so nothing overtops the shoulders. The pivot pins end at the channel-wall planes, which the section cuts away; head water and flow are scheduled. Pass 88: head, scour and tail water are one mesh (two bodies while the seated leaf parts them, one once the passage opens), inset 0.008 from the bed, leaves and channel-wall planes; thin wedges fill from the mouth once they can hold water; the brass strip is let into a rebate in the upper leaf. p106: the nappe wears the streak material and scrolls. The discharge and gate motion are prescribed. Impact spray is illustrative. p117. The change in colour under the leaf approximates mixing.",
+      "limits": "Gate motion and head are scheduled. The notch carries the flood without overtopping either shoulder. The cutaway ends at the channel walls. A 0.008 clearance remains at wet solid faces. Sheet shape follows instantaneous head without transit delay. Spray, mixing and breakup are illustrative. The pool and sheet can differ in shading.",
       "assessment": "reasonable"
     },
     {

@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {Vector3} from 'three';
 import {createMovementModel} from '../src/simulation/registry.js';
+import {solidSurface} from './helpers/solid-surface.mjs';
 import {applyShadowPolicy} from '../src/simulation/shadow-policy.js';
 import {disposeObject3D} from '../src/simulation/dispose-model.js';
 
@@ -67,17 +68,19 @@ for (const id of [455, 465]) check(id, 'pipe water shares an open rim with the r
   }
 });
 
-check(461, 'water from the two paths never occupies the same part of the common outlet', ({geometry: g, stateAtTime}) => {
+check(461, 'a continuous back plate separates the two top runs, each with its own wet exit', ({geometry: g, blocks: b, stateAtTime}) => {
   const [odd, even] = g.dischargeWindows;
-  assert.ok(even[1] < odd[0]);
-  const shared = g.paths[1].lengths.at(-1);
+  assert.ok(odd[1] < even[0]);
+  const back = solidSurface(b.conduit.frontBack.geometry);
+  const left = g.leftBoxes[4], top = g.topOutlet.y;
+  const crossing = left.clone().addScaledVector(g.diagonal, (top - left.y) / g.diagonal.y);
+  for (const x of [-0.05, 0, 0.05]) for (const y of [-0.05, 0, 0.05]) {
+    assert.ok(back.inside(crossing.clone().add(new Vector3(x, y, -0.02))), 'no port at crossing');
+  }
   for (let i = 0; i <= 720; i++) {
-    const state = stateAtTime(i * g.cycleDuration / 720);
-    const wet = state.parcels.map(p => {
-      const end = g.paths[p.path].total;
-      return [Math.max(0, end - p.head), Math.min(shared, end - p.tail)];
-    }).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
-    for (let j = 1; j < wet.length; j++) assert.ok(wet[j][0] >= wet[j - 1][1]);
+    const {transfers} = stateAtTime(i * g.cycleDuration / 720);
+    const wet = g.channels.filter((run, k) => run.to === null && transfers[k].volume > 1e-9);
+    assert.ok(wet.length <= 1);
   }
 });
 

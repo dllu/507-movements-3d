@@ -10,7 +10,6 @@ function finish(root,seconds){root.userData.hideGround=true;root.userData.minimu
 export function correctChainPump(root){
  const d=root.userData,b=d.blocks,g=d.geometry;
  b.base.visible=false;b.reservoirRim.visible=false;b.reservoir.visible=false;b.reservoirOpening.visible=false;
- replace(b.cylinder,tube(g.cylinderInnerRadius+.06,g.cylinderHeight,g.cylinderInnerRadius));
  for(const wheel of[b.topWheel,b.bottomWheel]){
   replace(wheel.hub,tube(.17,.76,.107));replace(wheel.axle,new THREE.CylinderGeometry(.105,.105,1.08,32));
   wheel.rim.visible=false;wheel.spokes.forEach(o=>o.visible=false);wheel.workingParts=[];
