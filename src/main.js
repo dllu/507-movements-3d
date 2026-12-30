@@ -121,6 +121,11 @@ function pagination(currentPage, totalPages, query, category) {
     </nav>`;
 }
 
+function arrowIcon(previous) {
+  const head = previous ? 'M10 5 3 12 10 19' : 'M14 5 21 12 14 19';
+  return `<svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21 ${head}" /></svg>`;
+}
+
 function catalogView(parameters) {
   const query = (parameters.get('q') ?? '').trim();
   const category = parameters.get('category') ?? '';
@@ -152,8 +157,7 @@ function catalogView(parameters) {
   }).join('');
   const arrow = (target) => {
     const previous = target < page;
-    const head = previous ? 'M10 5 3 12 10 19' : 'M14 5 21 12 14 19';
-    const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21 ${head}" /></svg>`;
+    const icon = arrowIcon(previous);
     return target >= 1 && target <= plates.length
       ? `<a class="plate-arrow" href="${plateHref(target)}" aria-label="${previous ? 'Previous' : 'Next'} plate">${icon}</a>`
       : `<span class="plate-arrow is-disabled" aria-hidden="true">${icon}</span>`;
@@ -293,6 +297,15 @@ function searchView(parameters, query, category) {
   });
 }
 
+function sequenceLink(movement, rel) {
+  if (!movement) return '<span class="sequence-link is-disabled" aria-hidden="true"></span>';
+  const previous = rel === 'prev';
+  const label = `${previous ? 'Previous' : 'Next'} movement, ${movement.id}: ${escapeHtml(movement.title)}`;
+  const icon = arrowIcon(previous);
+  const number = `<span class="sequence-number">${movement.id}</span>`;
+  return `<a class="sequence-link" href="${movementHref(movement)}" rel="${rel}" aria-label="${label}">${previous ? icon + number : number + icon}</a>`;
+}
+
 async function detailView(movement) {
   const previous = movementById.get(movement.id - 1);
   const next = movementById.get(movement.id + 1);
@@ -305,8 +318,8 @@ async function detailView(movement) {
             <h1 title="${escapeHtml(movement.title)}">${escapeHtml(movement.title)}</h1>
           </div>
           <nav class="detail-sequence" aria-label="Movement navigation">
-            ${previous ? `<a class="sequence-link" href="${movementHref(previous)}" rel="prev" aria-label="Previous movement, ${previous.id}: ${escapeHtml(previous.title)}"><span class="sequence-arrow" aria-hidden="true">←</span><span class="sequence-number">${previous.id}</span></a>` : '<span class="sequence-link is-disabled" aria-hidden="true"><span class="sequence-arrow">←</span></span>'}
-            ${next ? `<a class="sequence-link" href="${movementHref(next)}" rel="next" aria-label="Next movement, ${next.id}: ${escapeHtml(next.title)}"><span class="sequence-number">${next.id}</span><span class="sequence-arrow" aria-hidden="true">→</span></a>` : '<span class="sequence-link is-disabled" aria-hidden="true"><span class="sequence-arrow">→</span></span>'}
+            ${sequenceLink(previous, 'prev')}
+            ${sequenceLink(next, 'next')}
           </nav>
         </div>
         <div class="detail-workspace">
