@@ -150,19 +150,24 @@ function catalogView(parameters) {
         <img src="${sourceImagePath(members[0])}" alt="" decoding="async" />${links}
       </div>`;
   }).join('');
-  const arrow = (target, label, glyph) => (target >= 1 && target <= plates.length
-    ? `<a class="plate-arrow" href="${plateHref(target)}" aria-label="${label} plate">${glyph}</a>`
-    : `<span class="plate-arrow is-disabled" aria-hidden="true">${glyph}</span>`);
+  const arrow = (target) => {
+    const previous = target < page;
+    const head = previous ? 'M10 5 3 12 10 19' : 'M14 5 21 12 14 19';
+    const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21 ${head}" /></svg>`;
+    return target >= 1 && target <= plates.length
+      ? `<a class="plate-arrow" href="${plateHref(target)}" aria-label="${previous ? 'Previous' : 'Next'} plate">${icon}</a>`
+      : `<span class="plate-arrow is-disabled" aria-hidden="true">${icon}</span>`;
+  };
   const content = `
     <section class="plate-view" aria-labelledby="plate-title">
       <div class="plate-inner">
         <div class="plate-bar">
-          ${arrow(page - 1, 'Previous', '←')}
+          ${arrow(page - 1)}
           <h1 class="plate-title" id="plate-title">
             <span class="plate-range">Nos. ${first}–${last}</span>
             <span class="plate-meta">Plate ${page} of ${plates.length}</span>
           </h1>
-          ${arrow(page + 1, 'Next', '→')}
+          ${arrow(page + 1)}
           <form class="plate-search" id="catalog-filters" role="search">
             <label>
               <span class="visually-hidden">Search movements</span>
