@@ -6,7 +6,7 @@ import { horizontalRing } from './horizontal-turbine-solids.js';
 import { ring } from './finite-plate-geometry.js';
 import { waterVolume, waterVolumeMaterial } from './water-volume.js';
 import { flowingStreamSurface } from './flowing-stream-surface.js';
-import {WaterStream,collectWaterStreams,ballisticPath,solveBallisticSpeed} from './water-stream.js';
+import {WaterStream,collectWaterStreams,guidedPath,ballisticPath,solveBallisticSpeed} from './water-stream.js';
 import { makeSeeThrough } from './see-through-part.js';
 import {
   PALETTE,
@@ -133,7 +133,9 @@ function streamDrivenArchimedesScrew(movement) {
   const representativeStreamForce = 6.1;
   const streamDriveTorque = waterWheelRadius
     * representativeStreamForce;
-  const dischargeTroughY = 1.82;
+  // The receiving end sits below the rotating casing ring. Carry the
+  // water downhill toward the open end beside the bracket.
+  const dischargeTroughY = 1.685;
   const groundY = -3.60;
 
   const worldFromAssemblyLocal = (localPoint) => localPoint.clone()
@@ -533,7 +535,7 @@ function streamDrivenArchimedesScrew(movement) {
   // Trough frame (same transform as the trough built below).
   const troughFrame = new THREE.Object3D();
   troughFrame.position.set(upperEnd.x - 2.02, dischargeTroughY, 0);
-  troughFrame.rotation.z = -0.05;
+  troughFrame.rotation.z = .025;
   troughFrame.updateMatrixWorld(true);
   const strapY = bossCenter.y + 0.50;
   // Clear of the trough's open left end (x -5.41).
@@ -598,21 +600,16 @@ function streamDrivenArchimedesScrew(movement) {
   streamWater.userData.role =
     'stream-immersing-lower-screw-inlet-and-driving-wheel';
   root.add(streamWater);
-  // Pass 104: the current itself, a streaked sheet just under the surface
-  // running along +z past the dipping paddles at the stream speed (about
-  // 1.5 times the paddle-tip speed).
-  root.add(flowingStreamSurface({
+  // Paint the current onto the free face of the actual river.
+  flowingStreamSurface({
+    body: streamWater,
     start: new THREE.Vector3(lowerEnd.x + 0.20 - 1.9, streamSurfaceY, -3.05),
     end: new THREE.Vector3(lowerEnd.x + 0.20 - 1.9, streamSurfaceY, 3.25),
     halfWidth: 5.4,
-    depth: 0.75,
-    thickness: 0.68,
-    opacity: .25,
     streakLength: 1.8,
     speed: streamVelocityZ,
     cyclePeriod: shaftRevolutionDuration,
-    role: 'axial-stream-current-surface-driving-paddles',
-  }));
+  });
   const streamMarkers = [];
   for (let index = 0; index < 12; index += 1) {
     const marker = new THREE.Mesh(
@@ -626,7 +623,8 @@ function streamDrivenArchimedesScrew(movement) {
 
   const dischargeTrough = new THREE.Group();
   dischargeTrough.position.set(upperEnd.x - 2.02, dischargeTroughY, 0);
-  dischargeTrough.rotation.z = -0.05;
+  dischargeTrough.rotation.z = troughFrame.rotation.z;
+  dischargeTrough.updateMatrix();
   dischargeTrough.userData.role =
     'fixed-upper-trough-receiving-continuous-screw-discharge';
   root.add(dischargeTrough);
@@ -647,31 +645,50 @@ function streamDrivenArchimedesScrew(movement) {
     dischargeTrough.add(side);
     return side;
   });
-  const troughWater = new THREE.Mesh(
-    new THREE.BoxGeometry(3.16, 0.09, 1.06),
-    waterMaterial,
-  );
-  troughWater.position.y = 0.11;
+  const troughWater = new WaterStream(guidedPath([
+    new THREE.Vector3(1.668, .116, 0),
+    new THREE.Vector3(-1.868, .116, 0),
+  ], {speed: .62, samples: 16}), {
+    rectangular: true, width: .543, thickness: .044,
+    cyclePeriod: shaftRevolutionDuration, streakRate: 1.35, opacity: .5,
+  });
   troughWater.userData.role = 'raised-water-leaving-upper-trough';
   dischargeTrough.add(troughWater);
   // The lifted water leaves the open top of the passage as one continuous
   // stream falling on a projectile path into the trough.
   // Start in the annulus at the actual open end, clear of shaft and lip.
-  const dischargeOrigin = worldFromAssemblyLocal(new THREE.Vector3(-0.43, screwLength / 2, 0));
-  const dischargeTarget = new THREE.Vector3(upperEnd.x - 0.75, dischargeTroughY + 0.13, 0);
-  const dischargeDirection = new THREE.Vector3(-1, 0.15, 0).normalize();
+  const dischargeOrigin = worldFromAssemblyLocal(new THREE.Vector3(-.473, screwLength / 2, 0));
+  const dischargeTarget = new THREE.Vector3(.86, .15, 0).applyMatrix4(dischargeTrough.matrix);
+  const dischargeDirection = new THREE.Vector3(-1, -.04, 0).normalize();
   const dischargeSpeed = solveBallisticSpeed({origin: dischargeOrigin, direction: dischargeDirection, target: dischargeTarget}) ?? 1;
   const upperDischarge = new WaterStream(ballisticPath({
     origin: dischargeOrigin, velocity: dischargeDirection.clone().multiplyScalar(dischargeSpeed),
     endY: dischargeTarget.y, samples: 24,
   }), {
-    width: 0.22, thickness: 0.07, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.4,
+    width: .205, thickness: .055, capStart: false, capEnd: false, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.4,
     foam: {start: 0.85, amount: 0.45}, cyclePeriod: shaftRevolutionDuration, streakRate: 1.5, opacity: 0.5,
   });
+  // The leaving section is flush with the bore. Let it turn normal
+  // to the falling stream over the next few rings so the moving flight
+  // cannot scythe through a corner of the jet.
+  {
+    const positions = upperDischarge.geometry.attributes.position;
+    const point = new THREE.Vector3();
+    for (let ring = 0; ring < 5; ring++) {
+      const centre = upperDischarge.path.points[ring];
+      for (let j = 0; j < upperDischarge.ringSize; j++) {
+        const index = ring * upperDischarge.ringSize + j;
+        point.fromBufferAttribute(positions, index).sub(centre);
+        point.addScaledVector(axisDirection, -(1 - ring/5) * axisDirection.dot(point)).add(centre);
+        positions.setXYZ(index, point.x, point.y, point.z);
+      }
+    }
+    upperDischarge.geometry.computeVertexNormals();
+    upperDischarge.geometry.computeBoundingSphere();
+  }
   upperDischarge.userData.role =
     'continuous-water-discharge-from-top-of-spiral-passage';
   root.add(upperDischarge);
-  troughWater.material = waterVolumeMaterial({opacity: 0.45});
   const updateStreams = collectWaterStreams(root);
 
   const update = (time) => {

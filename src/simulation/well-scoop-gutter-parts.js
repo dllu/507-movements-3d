@@ -98,7 +98,44 @@ export function correctWaterLiftParts(root,id) {
       const pedestal=add(root,new THREE.BoxGeometry(.32,height,.16),material,'fixed-trunnion-standard');pedestal.position.copy(journal.position);pedestal.position.y-=shaftRadius+.03+height/2;b.journals.push(pedestal);
     }
     replace(b.scoopWater,makeCellWaterGeometry());
-    d.updateSolids=state=>updateClippedCell(b.scoopWater,[[1.82,-.82],[2.56,-1.14],[3.18,-.88],[3.26,-.60],[1.65,-.60]],state.scoopAngle,state.waterFraction,.42,.66);
+    // The load has a fixed cross-sectional area on the lift. Rotate
+    // the inner planks, then solve for a horizontal surface containing
+    // that much water. Integrate the submerged trapezoids along each
+    // edge, including fractional ones at the two surface crossings.
+    const wetSection = [[1.21,-.54],[1.804,-.795],[2.56,-1.113],[3.17,-.863],[3.339,-.14],[2.82,-.32],[1.8,-.17]];
+    const fullArea = .665;
+    const profile = wetSection.map(() => new THREE.Vector2());
+    const areaAt = level => {
+      let area = 0;
+      for (let i = 0; i < profile.length; i++) {
+        const a = profile[i], b = profile[(i+1) % profile.length];
+        const h0 = Math.max(0, level-a.y), h1 = Math.max(0, level-b.y);
+        let depth = (h0+h1) / 2;
+        if ((a.y-level)*(b.y-level) < 0) depth *= (h0+h1) / Math.abs(b.y-a.y);
+        area += (b.x-a.x)*depth;
+      }
+      return area;
+    };
+    d.updateSolids = state => {
+      const {scoopAngle: angle, waterFraction: fill} = state;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      let low = Infinity, high = -Infinity;
+      for (let i = 0; i < wetSection.length; i++) {
+        const [x, y] = wetSection[i];
+        profile[i].set(x*c-y*s, x*s+y*c);
+        low = Math.min(low, profile[i].y);
+        high = Math.max(high, profile[i].y);
+      }
+      const bottom = low;
+      for (let i = 0; i < 24; ++i) {
+        const mid = (low + high)/2;
+        if (areaAt(mid) < fullArea * fill) low = mid;
+        else high = mid;
+      }
+      const depth = (low + high)/2 - bottom;
+      updateClippedCell(b.scoopWater, wetSection, angle, 1, depth, .692);
+      b.scoopWater.visible = fill > 1e-5;
+    };
     d.solidReview={status:'qualified-geometry',residual:'Exact four-bar law retained; adjustment is assembly selection, and engine forcing and fluid volumes remain prescribed.'};
   }
   d.minimumDisplayCycleSeconds=g.cycleDuration;

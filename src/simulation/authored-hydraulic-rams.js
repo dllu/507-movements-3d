@@ -1,5 +1,6 @@
 import {fountainJet, fountainSpray} from './fountain-spray.js';
 import * as THREE from 'three';
+import {flattenFlumeLanding} from './wheel-flume-water.js';
 import {stackedFluidGeometry} from './stacked-fluid-volume.js';
 import {horizontalRing,horizontalPlate} from './horizontal-turbine-solids.js';
 import {poly,circle,plate,polygonClipping} from './finite-plate-geometry.js';
@@ -16,14 +17,15 @@ import {latheSectionGeometry, sectionMeshInPlace} from './cutaway-section.js';
 // Water in the back half of a sphere of radius R (section plane z = 0) up
 // to a level y: curved wall, level surface and the flat cut face. Fixed
 // vertex count, rewritten in place by setLevel.
-function sectionedSphereWater(R, material, SEG = 32, PROFILE = 32) {
-  const tris = SEG * PROFILE * 2 + SEG + 2 * PROFILE + 1;
+function sectionedSphereWater(R, mouth, material, SEG = 32, PROFILE = 32) {
+  const tris = SEG * PROFILE * 2 + SEG + 2 * PROFILE + 2;
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tris * 9), 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(tris * 9), 3));
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = 1;
   const P = geometry.attributes.position.array;
+  const start = Math.asin(mouth / R);
   const ring = [], cut = [];
   mesh.setLevel = (level) => {
     const y = THREE.MathUtils.clamp(level, -R + 1e-4, R - 1e-4);
@@ -31,7 +33,7 @@ function sectionedSphereWater(R, material, SEG = 32, PROFILE = 32) {
     let k = 0;
     const put = (a, b, c) => { for (const v of [a, b, c]) { P[k++] = v[0]; P[k++] = v[1]; P[k++] = v[2]; } };
     const at = (j, i) => {
-      const t = stop * j / PROFILE, r = R * Math.sin(t), h = -R * Math.cos(t);
+      const t = start + (stop - start) * j / PROFILE, r = R * Math.sin(t), h = -R * Math.cos(t);
       const phi = Math.PI / 2 + Math.PI * i / SEG;
       return [r * Math.sin(phi), h, r * Math.cos(phi)];
     };
@@ -46,8 +48,8 @@ function sectionedSphereWater(R, material, SEG = 32, PROFILE = 32) {
     cut.length = 0;
     for (let j = 0; j <= PROFILE; j += 1) cut.push(at(j, 0));
     for (let j = PROFILE; j >= 0; j -= 1) cut.push(at(j, SEG));
-    const middle = [0, (-R + y) / 2, 0];
-    for (let q = 0; q < cut.length - 1; q += 1) put(middle, cut[q], cut[q + 1]);
+    const middle = [0, (cut[0][1] + y) / 2, 0];
+    for (let q = 0; q < cut.length; q += 1) put(middle, cut[q], cut[(q + 1) % cut.length]);
     geometry.attributes.position.needsUpdate = true;
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
@@ -426,11 +428,7 @@ function hydraulicRam(movement) {
     reservoir.add(wall);
     reservoirWalls.push(wall);
   }
-  const reservoirWater = new THREE.Mesh(
-    new THREE.BoxGeometry(1.22, 0.64, 1.24),
-    waterMaterial,
-  );
-  reservoirWater.position.y = 0.36;
+  const reservoirWater = new THREE.Mesh(new THREE.BufferGeometry(), waterVolumeMaterial({opacity: .4}));
   reservoirWater.userData.role = 'small-head-supply-water';
   reservoir.add(reservoirWater);
 
@@ -920,7 +918,8 @@ function hydraulicRam(movement) {
     const vesselWaterGap = 0.006;
     root.userData.geometry.vesselWaterGap = vesselWaterGap;
     const R = chamberRadius - 0.04 - vesselWaterGap;
-    const vesselWater = sectionedSphereWater(R, waterVolumeMaterial({opacity: 0.42}));
+    const throat = .253;
+    const vesselWater = sectionedSphereWater(R, throat, waterVolumeMaterial({opacity: 0.42}));
     vesselWater.userData.role = 'water-in-globular-air-vessel-below-the-air';
     vesselWater.position.copy(chamberCenter);
     vesselWater.userData.waterSurface = {levels: new THREE.Vector2()};
@@ -993,9 +992,17 @@ function hydraulicRam(movement) {
     chamberNeck.position.set(chamberCenter.x, 0, 0);
     deliverySeat.geometry.dispose();
     deliverySeat.geometry = horizontalRing(.17, .258, -.06, 0);
-    const neckWater = new THREE.Mesh(latheSectionGeometry([[0, bodyY1 - t - .009], [.255, bodyY1 - t - .009], [.255, -0.46], [0, -0.46]], {segments: 48}),
-      waterVolumeMaterial({opacity: 0.4}));
-    neckWater.position.set(chamberCenter.x, 0, 0);
+    // A single continuous cut face from the body through the throat into
+    // the globe. Both water joins have exactly the same open half-ring.
+    const gap = vesselWaterGap, driveR = .133;
+    const halfBore = (x, r) => poly(Array.from({length: 33}, (_, i) =>
+      [x + r * Math.cos(Math.PI * i / 32), -gap - r * Math.sin(Math.PI * i / 32)]));
+    const neckPlan = halfBore(chamberCenter.x, throat);
+    const ceiling = bodyY1 - t - gap;
+    const neckWater = new THREE.Mesh(stackedFluidGeometry([{
+      region: neckPlan, y0: ceiling, y1: chamberCenter.y - Math.sqrt(R * R - throat * throat),
+    }], {openBottom: neckPlan, openTop: neckPlan}), waterVolumeMaterial({opacity: .42}));
+    neckWater.userData.waterSurface = vesselWater.userData.waterSurface;
     neckWater.userData.role = 'water-filling-neck-under-and-over-delivery-check';
     neckWater.renderOrder = 1;
     root.add(neckWater);
@@ -1039,9 +1046,26 @@ function hydraulicRam(movement) {
     // The head box and tank are cut on the same plane (their walls and water
     // used to run on in front of it with no front wall to hold the water).
     for (const mesh of [ramBody, drivePipe, shoulder, wasteCollar, wasteSeat, outputPipe, ...tankParts, reservoirBottom, ...reservoirWalls]) sectionMeshInPlace(mesh, root);
-    // Pass 88: 0.006 inside the body's walls and behind the drawing plane.
-    const bodyWater = new THREE.Mesh(new THREE.BoxGeometry(bodyX1 - bodyX0 - 2 * t - 0.012, bodyY1 - bodyY0 - 2 * t - 0.012, bodyZ - t - 0.012)
-      .translate((bodyX0 + bodyX1) / 2, (bodyY0 + bodyY1) / 2, -(bodyZ - t) / 2), waterVolumeMaterial({opacity: 0.4}));
+    // Leave the actual drive inlet clear in the upstream wall as well as
+    // the delivery opening in the roof. The rotating stack uses (-y,z).
+    const inlet = Math.fround(bodyX0 + t + gap), floor = bodyY0 + t + gap;
+    const back = -bodyZ + t + gap, end = bodyX1 - t - gap;
+    const plan = poly([[inlet, back], [end, back], [end, -gap], [inlet, -gap]]);
+    const casing = stackedFluidGeometry([{region: plan, y0: floor, y1: ceiling}], {openTop: neckPlan});
+    const section = poly([[-ceiling, back], [-floor, back], [-floor, -gap], [-ceiling, -gap]]);
+    const wall = stackedFluidGeometry([], {caps: [{
+      region: polygonClipping.difference(section, halfBore(-pipeY, driveR)), y: inlet, up: false,
+    }]}).rotateZ(-Math.PI / 2);
+    const bodyShape = new THREE.BufferGeometry();
+    for (const key of ['position', 'normal']) {
+      const data = [...wall.attributes[key].array];
+      const xyz = casing.attributes[key].array;
+      for (let i = 0; i < xyz.length; i += 9) {
+        if (casing.attributes.normal.getX(i / 3) > -.99) data.push(...xyz.subarray(i, i + 9));
+      }
+      bodyShape.setAttribute(key, new THREE.Float32BufferAttribute(data, 3));
+    }
+    const bodyWater = new THREE.Mesh(bodyShape, waterVolumeMaterial({opacity: .4}));
     bodyWater.userData.role = 'water-filling-ram-body';
     bodyWater.renderOrder = 1;
     root.add(bodyWater);
@@ -1055,19 +1079,19 @@ function hydraulicRam(movement) {
     riserWater.userData.role = 'water-driven-up-riser-by-air-cushion';
     root.add(riserWater);
     const streamPath = new THREE.CurvePath();
-    streamPath.add(new THREE.LineCurve3(new THREE.Vector3(pipeX, reservoir.position.y + 0.07, 0), new THREE.Vector3(pipeX, shoulderLow, 0)));
+    streamPath.add(new THREE.LineCurve3(new THREE.Vector3(pipeX, reservoir.position.y + .07 + gap, 0), new THREE.Vector3(pipeX, shoulderLow, 0)));
     for (const piece of drivePath.curves) streamPath.add(piece);
     // Carry the current through the bored end wall to the inner pool.
     streamPath.add(new THREE.LineCurve3(new THREE.Vector3(bodyX0, pipeY, 0),
-      new THREE.Vector3(bodyX0 + t + .009, pipeY, 0)));
+      new THREE.Vector3(inlet, pipeY, 0)));
     const driveStream = new WaterStream(guidedPath(streamPath, {speed: 1, samples: 112}),
-      {...flow, width: .135, thickness: .135});
+      {...flow, width: driveR, thickness: driveR, radialSegments: 64, capStart: false, capEnd: false});
+    driveStream.position.z = -gap;
     driveStream.userData.role = 'water-current-in-drive-pipe';
     // Cut on the drawing plane with the pipes that carry them.
     const sectionPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
-    for (const stream of [driveStream, riserWater]) stream.material.clippingPlanes = [sectionPlane];
-    reservoirWater.material = reservoirWater.material.clone();
-    reservoirWater.material.clippingPlanes = [sectionPlane];reservoirWater.material.side = THREE.DoubleSide;
+    riserWater.material.clippingPlanes = [sectionPlane];
+    driveStream.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, -1), -gap)];
     root.userData.localClippingEnabled = true;
     root.add(driveStream);
     // Head supply: Brown's trough pours into the head box from the left.
@@ -1079,8 +1103,8 @@ function hydraulicRam(movement) {
     {
       const side = poly([[-0.5, -0.025], [0.5, -0.025], [0.5, 0.02], [0.36, 0.16], [-0.5, 0.16]]);
       const part = new THREE.Mesh(mergePassageParts([
-        new THREE.BoxGeometry(1.0, 0.05, 0.36),
-        plate(side, 0.18, 0.22), plate(side, -0.22, -0.18),
+        new THREE.BoxGeometry(1, .05, .18).translate(0, 0, -.09),
+        plate(side, -.22, -.18),
       ]), frameMaterial);
       part.userData.role = 'fixed-u-section-supply-trough';
       chute.add(part);
@@ -1088,13 +1112,19 @@ function hydraulicRam(movement) {
     chute.rotation.z = -slope;
     chute.position.set(-3.86, 2.50, 0);
     root.add(chute);
-    const lip = new THREE.Vector3(-3.86 + 0.5 * Math.cos(slope), 2.50 - 0.5 * Math.sin(slope) + .06, 0);
-    const along = guidedPath([new THREE.Vector3(-3.86 - 0.5 * Math.cos(slope), 2.50 + 0.5 * Math.sin(slope) + .06, 0), lip], {speed: 0.9, samples: 8});
-    const velocity = new THREE.Vector3(Math.cos(slope), -Math.sin(slope), 0).multiplyScalar(0.9);
-    const surface = reservoir.position.y + reservoirWater.position.y + 0.32;
-    const pour = ballisticPath({origin: lip, velocity, endY: surface - 0.05, samples: 16});
-    const supply = new WaterStream(joinPaths(along, pour), {...flow, width: .16, thickness: .05,
-      widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.2, foam: {start: 0.85, amount: 0.3}});
+    const point = x => new THREE.Vector3(x, .067, -.092).applyQuaternion(chute.quaternion).add(chute.position);
+    const lip = point(.5);
+    const along = guidedPath([point(-.5), lip], {speed: .9, samples: 8});
+    const velocity = new THREE.Vector3(.9, 0, 0).applyQuaternion(chute.quaternion);
+    const surface = reservoir.position.y + .68;
+    const pour = ballisticPath({origin: lip, velocity, endY: surface, samples: 20});
+    const supply = new WaterStream(joinPaths(along, pour), {...flow, width: .086, thickness: .04,
+      rectangular: true, capEnd: false, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0,
+      foam: {start: .85, amount: .3}});
+    const hit = flattenFlumeLanding(supply, surface).map(([x, z]) => [x - pipeX, z]);
+    const head = poly([[-.636, -.636], [.636, -.636], [.636, -gap], [-.636, -gap]]);
+    reservoirWater.geometry = stackedFluidGeometry([{region: head, y0: .07 + gap, y1: .68}],
+      {openTop: poly(hit), openBottom: halfBore(0, driveR)});
     supply.userData.role = 'supply-water-pouring-from-trough-into-head-box';
     root.add(supply);
     // Waste efflux: leaves under the lifted disk into the tail water, its

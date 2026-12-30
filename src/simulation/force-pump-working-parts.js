@@ -4,8 +4,9 @@ import {addDome,clackHinge,roundPortedBarrel} from './lift-pump-working-parts.js
 import {horizontalRing,horizontalTurned} from './horizontal-turbine-solids.js';
 import {curvedPipeWall,mergePassageParts} from './finite-fluid-passages.js';
 import {capsule,circle,poly,plate,polygonClipping} from './finite-plate-geometry.js';
-import {CHECK_GAP, checkWater, movingColumn, pumpFlow, suctionCheckWater} from './pump-check-water.js';
+import {CHECK_GAP, checkWater, openBranch, movingColumn, pumpFlow, suctionCheckWater} from './pump-check-water.js';
 import {latheSectionGeometry} from './cutaway-section.js';
+import {withoutPlaneFaces} from './stacked-fluid-volume.js';
 import {creaseIndexedNormals} from './crease-normals.js';
 const replace=(mesh,geometry)=>{mesh.geometry.dispose();mesh.geometry=geometry;};
 
@@ -16,35 +17,97 @@ function risingElbow(startX,axisX,entryY,radius){
   return new THREE.CatmullRomCurve3(points);
 }
 
-// The chamber's piecewise-linear radius permits exact integration of each
-// frustum. The rendered liquid/air split uses the existing ideal volume ratio.
-function chamberContents(mesh,profile){
-  replace(mesh,new THREE.CylinderGeometry(1,1,1,64,32,false));
-  const position=mesh.geometry.attributes.position,unit=position.array.slice();
-  const radiusAt=y=>{
-    for(let i=1;i<profile.length;i++)if(y<=profile[i][0]){
-      const [a,r]=profile[i-1],[b,s]=profile[i];return THREE.MathUtils.lerp(r,s,(y-a)/(b-a));
-    }return profile.at(-1)[1];
-  };
-  const volumeTo=height=>{
-    let volume=0;
-    for(let i=1;i<profile.length;i++){
-      const [a,r]=profile[i-1],[b,s]=profile[i];if(height<=a)break;
-      const h=Math.min(height,b)-a,end=r+(s-r)*h/(b-a);
-      volume+=Math.PI*h*(r*r+r*end+end*end)/3;
-    }return volume;
-  };
-  const low=profile[0][0],high=profile.at(-1)[0],total=volumeTo(high);
-  const levelAt=fraction=>{let a=low,b=high;for(let i=0;i<40;i++){const m=(a+b)/2;if(volumeTo(m)<fraction*total)a=m;else b=m;}return(a+b)/2;};
-  const update=(bottom,top)=>{
-    for(let i=0;i<position.count;i++){
-      const y=THREE.MathUtils.lerp(bottom,top,unit[i*3+1]+.5),r=radiusAt(y);
-      position.setXYZ(i,unit[i*3]*r,y,unit[i*3+2]*r);
+// The liquid and air occupy the same vessel, excluding the central dip
+// tube. Use the frustum volumes for the exact level, sampling only the
+// curved part of the outline on the moving rings.
+const DIP_FOOT = 1.25 - CHECK_GAP, DIP_OUTER = .204, DIP_BORE = .139;
+function chamberContents(mesh, profile, branchY) {
+  const liquid = branchY != null;
+  const [low] = profile[0], [high] = profile.at(-1);
+  const radiusAt = y => {
+    for (let i = 1; i < profile.length; i++) if (y <= profile[i][0]) {
+      const [a, r] = profile[i - 1], [b, s] = profile[i];
+      return THREE.MathUtils.lerp(r, s, (y - a) / (b - a));
     }
-    mesh.scale.set(1,1,1);mesh.position.y=0;position.needsUpdate=true;
-    mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
+    return profile.at(-1)[1];
   };
-  return{update,levelAt,volumeTo,total,low,high,radiusAt};
+  const volumeTo = height => {
+    let volume = 0;
+    for (let i = 1; i < profile.length; i++) {
+      const [a, r] = profile[i - 1], [b, s] = profile[i];
+      if (height <= a) break;
+      const h = Math.min(height, b) - a, end = r + (s - r) * h / (b - a);
+      volume += Math.PI * h * (r * r + r * end + end * end) / 3;
+    }
+    return volume - Math.PI * DIP_OUTER ** 2 * Math.max(0, height - DIP_FOOT);
+  };
+  const total = volumeTo(high);
+  const levelAt = fraction => {
+    let a = low, b = high;
+    for (let i = 0; i < 40; i++) {
+      const m = (a + b) / 2;
+      if (volumeTo(m) < fraction * total) a = m;
+      else b = m;
+    }
+    return (a + b) / 2;
+  };
+  const neck = profile[1][0], start = liquid ? neck : 2.3, end = liquid ? 2.3 : high;
+  const setback = liquid ? CHECK_GAP : 0, slices = 32;
+  const wall = Array.from({length: slices + 1}, (_, i) => {
+    const y = THREE.MathUtils.lerp(start, end, i / slices);
+    return [radiusAt(y), y];
+  });
+  const outline = liquid
+    ? [[0, low], [.453, low], ...wall, [DIP_OUTER, end], [DIP_OUTER, DIP_FOOT],
+      [DIP_BORE, DIP_FOOT], [0, DIP_FOOT]]
+    : [...wall, [DIP_OUTER, end], [DIP_OUTER, start]];
+  const geometry = latheSectionGeometry(outline, {
+    segments: liquid ? 160 : 96, phiLength: liquid ? Math.PI : 2 * Math.PI,
+  }).translate(0, 0, -setback);
+  if (liquid) {
+    openBranch(geometry, {side: -1, y: branchY, radius: .156, bore: .453});
+    // The inner circle of the shoulder is the mouth of the dip tube.
+    const index = geometry.index.array, position = geometry.attributes.position;
+    const keep = [];
+    for (let i = 0; i < index.length; i += 3) {
+      const triangle = [index[i], index[i + 1], index[i + 2]];
+      if (!triangle.every(k => Math.abs(position.getY(k) - DIP_FOOT) < 1e-6
+        && Math.hypot(position.getX(k), position.getZ(k) + setback) <= DIP_BORE + 1e-6)) keep.push(...triangle);
+    }
+    geometry.setIndex(keep);
+    mesh.userData.cutawaySection = true;
+  }
+  replace(mesh, geometry);
+  const position = geometry.attributes.position;
+  const rings = Array.from({length: slices + 1}, () => []);
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i);
+    if (y < start - 1e-6) continue;
+    const x = position.getX(i), z = position.getZ(i) + setback, r = Math.hypot(x, z);
+    const j = Math.round(slices * (y - start) / (end - start));
+    rings[j].push({i, x: x / r, z: z / r, inner: r < DIP_OUTER + 1e-5});
+  }
+  // Reference the liquid mesh to the open dip-tube foot. The lip
+  // stays fixed as the gas/liquid interface moves up and down.
+  const datum = liquid ? DIP_FOOT : 0;
+  geometry.translate(0, -datum, 0);
+  const update = (bottom, top) => {
+    rings.forEach((ring, j) => {
+      const y = THREE.MathUtils.lerp(liquid ? neck : bottom, top, j / slices);
+      const r = radiusAt(y);
+      for (const {i, x, z, inner} of ring) {
+        const radius = inner ? DIP_OUTER : r;
+        position.setXYZ(i, x * radius, y - datum, z * radius - setback);
+      }
+    });
+    mesh.scale.set(1, 1, 1);
+    mesh.position.y = datum;
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+  };
+  return {update, levelAt, volumeTo, total, low, high, radiusAt};
 }
 
 // Closed pipe wall along curve from t0 to 1 (arc-length parameter) whose
@@ -98,7 +161,7 @@ export function correctForcePumpParts(root,id){
   const floor = g.suctionValveSeatY + .035 + CHECK_GAP;
   const lower = movingColumn(b.cylinderWater, [
     [0, floor], [.691, floor], [.691, -CHECK_GAP], [0, -CHECK_GAP],
-  ], y => y > -.1);
+  ], y => y > -.1, {side: -1, y: air ? -.15 : -.72, radius: air ? .201 : .221, bore: .691});
   const flow = pumpFlow(d);
   replace(b.suctionValveSeat,horizontalRing(.30,.704,-.065,.035));b.suctionValveSeat.rotation.set(0,0,0);
   // Pass 88: the piston's dark packing was a torus round the body's top
@@ -202,13 +265,11 @@ export function correctForcePumpParts(root,id){
     replace(b.deliveryValveSeat,horizontalRing(.24,.475,-.055,.035));b.deliveryValveSeat.rotation.set(0,0,0);
     // Only the water above the delivery check belongs to the air vessel.
     // The elbow and the seat bore below it are always primed.
-    const profile=[[seatTop + CHECK_GAP,.453],[1.30,.453],...vessel(.077).filter(([y])=>y>1.31)];
-    liquid=chamberContents(b.chamberWater,profile);gas=chamberContents(b.compressedAir,profile);
+    const profile=[[seatTop + CHECK_GAP,.453],[1.30,.453],...vessel(.077).filter(([y,r])=>y>1.31 && r>DIP_OUTER)];
     b.chamberWater.position.x=x;b.compressedAir.position.x=x;b.compressedAir.material.opacity=.14;
     b.chamberWater.userData.waterSurface = {levels: new THREE.Vector2()};
     b.alternativeOutletWater.userData.waterSurface = {levels: new THREE.Vector2(2.75, 0)};
     b.selectedOutletWater.userData.waterSurface = {levels: new THREE.Vector2(2.75, 0)};
-    d.chamberEnvelope={profile,...liquid};
     // Brown's side outlet leaves the neck, sweeps under the bulb's rounded
     // bottom and rises beside it. The dip is kept shallow enough that the
     // centreline radius stays above 0.32 everywhere (the pipe's outer radius
@@ -229,6 +290,9 @@ export function correctForcePumpParts(root,id){
     // The wetted reach begins inside the neck and follows its bored wall.
     // Sweep from the middle of the wall. Pulling the first ring back to
     // the neck makes a saddle without folding the inside of the bend.
+    liquid=chamberContents(b.chamberWater,profile,side.getPointAt(0).y);
+    gas=chamberContents(b.compressedAir,profile);
+    d.chamberEnvelope={profile,...liquid};
     checkWater(b.selectedOutletWater, [], {curve: side, radius: .156, steps: 96, mouth: {axis: x, radius: -.453}});
     output=side;
     const dip=new THREE.LineCurve3(new THREE.Vector3(x,1.25,0),new THREE.Vector3(x,4.10,0));
@@ -238,7 +302,13 @@ export function correctForcePumpParts(root,id){
     // chamber water; nothing rises above that level, so its open top is dry.
     // Pass 88: the column stands 0.006 inside the tube's bore (it lay on
     // the bore and on the tube's end face).
-    {const foot=1.25,top=2.75;replace(b.alternativeOutletWater,latheSectionGeometry([[0,foot],[.139,foot],[.139,top],[0,top]],{segments:64}).translate(0,0,-.004));b.alternativeOutletWater.position.set(x,0,0);d.dipTubeWaterTop=top;}
+    const top = 2.75;
+    replace(b.alternativeOutletWater, withoutPlaneFaces(latheSectionGeometry([
+      [0, DIP_FOOT], [DIP_BORE, DIP_FOOT], [DIP_BORE, top], [0, top],
+    ], {segments:160}).translate(0, 0, -CHECK_GAP), 'y', DIP_FOOT, -1));
+    b.alternativeOutletWater.userData.cutawaySection = true;
+    b.alternativeOutletWater.position.set(x, 0, 0);
+    d.dipTubeWaterTop = top;
     for(const o of root.children)if(o.geometry?.type==='TorusGeometry'&&o.position.x===x)o.visible=false;
   }
   // Pass 82: Brown draws both checks as clack flaps with a raised knob,

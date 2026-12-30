@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PALETTE, markShadows, matte } from './primitives.js';
 import { circle, plate, poly, polygonClipping as clip } from './finite-plate-geometry.js';
-import { stackedFluidGeometry } from './stacked-fluid-volume.js';
+import { portedPumpWater } from './rotary-pump-water.js';
 import { mergePassageParts } from './finite-fluid-passages.js';
 import { portedCasingGeometry, roundPortPipeGeometry } from './round-port-pipes.js';
 import { waterVolumeMaterial } from './water-volume.js';
@@ -362,19 +362,11 @@ function oldRotaryPump(movement) {
   const ported = clip.union(chamber, poly(tab.map(([a, b]) => [INLET_X + b, -a])),
     poly(tab.map(p => rot(p, OUTLET_ANGLE))));
   const depth = CASING_HALF_DEPTH - .002;
-  const water = stackedFluidGeometry([
-    {region: chamber, y0: -depth, y1: -half},
-    {region: ported, y0: -half, y1: half},
-    {region: chamber, y0: half, y1: depth},
-  ]).rotateX(-Math.PI / 2);
-  const square = poly([[-half, -half], [half, -half], [half, half], [-half, half]]);
-  const corners = clip.difference(square, poly(circle([0, 0], flowRadius, sides)));
-  const shoulder = () => stackedFluidGeometry([], {caps: [{region: corners, y: seat, up: true}]});
-  const annulusWater = named(new THREE.Mesh(mergePassageParts([
-    openChamber(water, r, seat, outletDir),
-    shoulder().rotateZ(Math.PI).translate(INLET_X, 0, 0),
-    shoulder().rotateZ(OUTLET_ANGLE - Math.PI / 2),
-  ]), waterMaterial), 'water-filling-annulus-between-drum-and-casing');
+  const annulusWater = named(new THREE.Mesh(portedPumpWater({
+    chamber, ported, depth, half, sides, pocketRadius: r,
+    inlet: {x: INLET_X, seat, radius: flowRadius},
+    outlet: {angle: OUTLET_ANGLE, seat, radius: flowRadius},
+  }), waterMaterial), 'water-filling-annulus-between-drum-and-casing');
   annulusWater.renderOrder = 1;
   root.add(annulusWater);
   const streamOptions = { width: flowRadius, radialSegments: sides, cyclePeriod: CYCLE, streakRate: 1, opacity: 0.34 };
@@ -440,6 +432,9 @@ function oldRotaryPump(movement) {
   // The shaft end, seen from behind, is featureless: it takes the shared
   // quadrant cue so its turning reads.
   applyRotationIndicator(shaft, { axis: 'auto' });
+  // The rotor shadow projected onto the backing reads as a second
+  // moving waterline through the transparent annulus.
+  rearCover.userData.noShadow = rotorRearWeb.userData.noShadow = true;
   for (const object of [rearCover, rotorRearWeb, annulusWater, inletWater, outletWater, ...pocketWater]) {
     object.receiveShadow = false;
     object.castShadow = false;
@@ -469,24 +464,6 @@ function heelSweep(valve, pivot, open, reach = 0.24) {
   }
   const toXY = ([d, t]) => [pivot[0] + d * Math.cos(t), pivot[1] + d * Math.sin(t)];
   return [...lower.map(toXY), ...upper.reverse().map(toXY)];
-}
-
-// Leave the drum interface open to the moving pockets, and both
-// square seats open to the round transitions and their pipe water.
-function openChamber(geometry, radius, seat, outlet) {
-  const p = geometry.attributes.position;
-  const indices = [];
-  for (let i = 0; i < p.count; i += 3) {
-    let drum = true, inletFace = true, outletFace = true;
-    for (let j = i; j < i + 3; j++) {
-      const x = p.getX(j), y = p.getY(j);
-      drum &&= Math.abs(Math.hypot(x, y) - radius) < .002;
-      inletFace &&= Math.abs(y + seat) < 1e-5;
-      outletFace &&= Math.abs(x * outlet.x + y * outlet.y - seat) < 1e-5;
-    }
-    if (!drum && !inletFace && !outletFace) indices.push(i, i + 1, i + 2);
-  }
-  return geometry.setIndex(indices);
 }
 
 // Water in one drum recess: the recess clipped by the open valve's straight

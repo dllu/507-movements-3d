@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {joinFlumeToPool} from './wheel-flume-water.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {horizontalRing,horizontalPlate,horizontalVane,horizontalTurned} from './horizontal-turbine-solids.js';
 import {poly,circle,polygonClipping,rotate} from './finite-plate-geometry.js';
@@ -219,10 +220,10 @@ function barkerReactionMill(movement) {
   runner.add(shaft);
   const shaftWater = new THREE.Mesh(
     new THREE.CylinderGeometry(
-      shaftRadius * 0.58,
-      shaftRadius * 0.58,
+      0.194,
+      0.194,
       shaftLength - 0.42,
-      32,
+      256, 1, true,
     ),
     waterMaterial,
   );
@@ -309,7 +310,7 @@ function barkerReactionMill(movement) {
   const columnY = shaftWater.position.y + shaftWater.geometry.parameters.height / 2 - inletHopper.position.y;
   const inletWaterBowl = new THREE.Mesh(
     horizontalTurned([
-      [columnY - 0.004, 0], [columnY - 0.004, 0.194], [rimY + 0.006, 0.194],
+      [columnY, 0], [columnY, 0.194], [rimY + 0.006, 0.194],
       [rimY + 0.006, shaftRadius + 0.006], [-0.36, shaftRadius + 0.006],
       [-0.36, funnelInnerRadiusAt(-0.36)], [funnelWaterTopY, funnelInnerRadiusAt(funnelWaterTopY)],
       [funnelWaterTopY, 0],
@@ -392,20 +393,22 @@ function barkerReactionMill(movement) {
   inletFlume.userData.role = 'fixed-elevated-flume-pouring-into-hopper';
   root.add(inletFlume);
   inletFlume.updateMatrix();
-  const onFlumeFloor = (along) => new THREE.Vector3(along, -0.05 + 0.045, 0).applyMatrix4(inletFlume.matrix);
+  const onFlumeFloor = (along) => new THREE.Vector3(along, -0.05 + 0.048, 0).applyMatrix4(inletFlume.matrix);
   const flumeSpeed = 1.1;
   const flumeLip = onFlumeFloor(flumeLength / 2);
   const inletStream = new WaterStream(joinPaths(
-    guidedPath([onFlumeFloor(-flumeLength / 2 + 0.05), flumeLip], {speed: flumeSpeed, samples: 20}),
+    guidedPath([onFlumeFloor(-flumeLength / 2), flumeLip], {speed: flumeSpeed, samples: 20}),
     ballisticPath({origin: flumeLip, velocity: flumeDirection.clone().multiplyScalar(flumeSpeed),
-      endY: 4.04 + funnelWaterTopY - 0.02, samples: 24}),
+      endY: 4.04 + funnelWaterTopY, samples: 24}),
   ), {
-    width: 0.3, thickness: 0.045, widthAxis: new THREE.Vector3(0, 0, 1).applyQuaternion(inletFlume.quaternion),
+    rectangular: true, capEnd: false, width: 0.326, thickness: 0.045, widthAxis: new THREE.Vector3(0, 0, 1).applyQuaternion(inletFlume.quaternion),
     widthExponent: 0.35, foam: {start: 0.9, amount: 0.4}, cyclePeriod: cycleDuration,
     // Pass 106: quicker, denser streaks so the short pour visibly runs.
     streakRate: 3.5, streakAcross: 3, opacity: 0.5,
   });
   inletStream.userData.role = 'water-falling-from-flume-into-shaft-hopper';
+  joinFlumeToPool(inletStream, inletWaterBowl, funnelWaterTopY, {openBase: columnY});
+  inletStream.material.side = THREE.FrontSide;
   root.add(inletStream);
   const inletStreamCurve = new THREE.CatmullRomCurve3(inletStream.path.points.filter((_, i) => i % 4 === 0), false, 'centripetal');
   const inletMarkers = [];

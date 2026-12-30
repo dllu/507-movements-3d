@@ -93,6 +93,85 @@ function bucketPartitionOutline() {
   return [...right, ...left.reverse()].map(p => [p.x, p.y]);
 }
 
+// Clip the two faces of the falling sheet to the first moving boundary
+// they meet. Every divider is a true axial extrusion, so this is a 2D
+// intersection along each edge of the ballistic section. A lip can
+// intercept one face while the other is still pouring into the pocket.
+function movingImpact(feed, spray) {
+  const {position, uv} = feed.geometry.attributes;
+  const source = position.clone(), texture = uv.clone();
+  const ring = feed.ringSize, last = feed.path.points.length - 1;
+  const corners = bucketPartitionOutline();
+  const ends = [0, 4].map(side => {
+    const edges = feed.path.points.map((_, i) => new THREE.Vector2(
+      source.getX(i * ring + side), source.getY(i * ring + side)));
+    return {edges, side, hit: last};
+  });
+
+  function intersect(ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    for (const end of ends) {
+      const {edges} = end;
+      for (let i = 16; i < end.hit; i++) {
+        const p = edges[i], q = edges[i + 1];
+        if (q.y > ay && q.y > by || p.y < ay && p.y < by) continue;
+        const x = q.x - p.x, y = q.y - p.y;
+        const cross = x * dy - y * dx;
+        if (Math.abs(cross) < 1e-10) continue;
+        const t = ((ax - p.x) * dy - (ay - p.y) * dx) / cross;
+        const s = ((ax - p.x) * y - (ay - p.y) * x) / cross;
+        if (t >= 0 && t <= 1 && s >= 0 && s <= 1) end.hit = Math.min(end.hit, i + t);
+      }
+    }
+  }
+  return (buckets, parts) => {
+    for (const end of ends) end.hit = last;
+    for (const [i, {worldAngle, center}] of buckets.entries()) {
+      if (center.x < -.1 || center.y < -.5) continue;
+      const c = Math.cos(worldAngle), s = Math.sin(worldAngle);
+      for (const [j, [x, y]] of corners.entries()) {
+        const [u, v] = corners[(j + 1) % corners.length];
+        intersect(c * x - s * y, s * x + c * y, c * u - s * v, s * u + c * v);
+      }
+      const body = parts[i].waterBody;
+      if (!body.visible) continue;
+      const p = body.geometry.attributes.position;
+      for (let j = 0; j < body.geometry.drawRange.count; j += 3) {
+        if (p.getZ(j) > 0 && p.getZ(j + 1) > 0 && p.getZ(j + 2) > 0) {
+          for (let k = 0; k < 3; k++) {
+            const a = j + k, b = j + (k + 1) % 3;
+            intersect(p.getX(a) + center.x, p.getY(a) + center.y,
+              p.getX(b) + center.x, p.getY(b) + center.y);
+          }
+        }
+      }
+    }
+    // The sole is the backstop if the jet reaches an empty cavity.
+    for (let i = 0; i < 64; i++) {
+      const a = i * Math.PI / 128, b = (i + 1) * Math.PI / 128;
+      intersect(2.02 * Math.cos(a), 2.02 * Math.sin(a), 2.02 * Math.cos(b), 2.02 * Math.sin(b));
+    }
+    position.copyArray(source.array);
+    uv.copyArray(texture.array);
+    for (const {side, hit} of ends) {
+      const at = Math.floor(hit), t = hit - at;
+      for (let j = -1; j <= 2; j++) {
+        const offset = (side + j + ring) % ring, a = at * ring + offset;
+        for (let i = at + 1; i <= last; i++) {
+          const k = i * ring + offset;
+          position.setXYZ(k, THREE.MathUtils.lerp(source.getX(a), source.getX(a + ring), t),
+            THREE.MathUtils.lerp(source.getY(a), source.getY(a + ring), t),
+            THREE.MathUtils.lerp(source.getZ(a), source.getZ(a + ring), t));
+          uv.setY(k, THREE.MathUtils.lerp(texture.getY(a), texture.getY(a + ring), t));
+        }
+      }
+    }
+    const nearest = ends[0].hit < ends[1].hit ? ends[0] : ends[1];
+    spray.origin.fromBufferAttribute(position, last * ring + nearest.side).setZ(0);
+    position.needsUpdate = uv.needsUpdate = true;
+  };
+}
+
 // Water held in the pocket between two bent partitions, clipped by a level
 // surface that never rises above the lower lip tip (the pocket's spill
 // point). Reuses the mesh's buffers.
@@ -516,8 +595,8 @@ function overshotWaterWheel(movement) {
   // projectile path into the bucket mouths just past the crown. The channel
   // speed is the one whose parabola lands at the filling position.
   flume.updateMatrix();
-  const flumePoint = (x) => new THREE.Vector3(x, 0.11 + 0.055, 0).applyMatrix4(flume.matrix).setZ(0);
-  const headStart = flumePoint(-flumeLength / 2 + 0.3);
+  const flumePoint = (x) => new THREE.Vector3(x, 0.11 + 0.058, 0).applyMatrix4(flume.matrix).setZ(0);
+  const headStart = flumePoint(-flumeLength / 2);
   const lip = flumePoint(flumeLength / 2);
   const flumeDirection = lip.clone().sub(headStart).normalize();
   const mouthRadius = 2.62;
@@ -535,10 +614,16 @@ function overshotWaterWheel(movement) {
   const feedSpeed = (lowSpeed + highSpeed) / 2;
   const feedWater = new WaterStream(joinPaths(
     guidedPath([headStart, lip], {speed: feedSpeed, samples: 16}),
-    feedLanding(feedSpeed),
+    ballisticPath({origin: lip, velocity: flumeDirection.clone().multiplyScalar(feedSpeed),
+      endY: .10, samples: 56}),
   ), {
-    width: 0.42, thickness: 0.055, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.15,
-    foam: {start: 0.93, amount: 0.5}, cyclePeriod, streakRate: 0.9, opacity: 0.5,
+    rectangular: true, capEnd: false, width: 0.598, thickness: 0.055, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.38,
+    // Contract between the cheeks after the lip, conserving section area.
+    section: (i, u, [a, b]) => {
+      const width = THREE.MathUtils.lerp(a, .448, THREE.MathUtils.smoothstep(i, 16, 32));
+      return [width, b * a / width];
+    },
+    foam: {start: .51, amount: .53}, cyclePeriod, streakRate: 0.9, opacity: 0.5,
   });
   feedWater.userData.role = 'continuous-top-fed-water-stream-onto-wheel';
   root.add(feedWater);
@@ -549,6 +634,7 @@ function overshotWaterWheel(movement) {
   });
   feedSplash.userData.role = 'splash-where-feed-enters-buckets';
   root.add(feedSplash);
+  const updateImpact = movingImpact(feedWater, feedSplash);
   // A falling streakline for each pouring lip. The lower partition is
   // one pitch ahead of the root. Each drop starts just over its tip
   // with the tip velocity at release plus outward runoff.
@@ -579,7 +665,7 @@ function overshotWaterWheel(movement) {
     };
     const sheet = new WaterStream(path, {
       cyclePeriod, streakRate: 2.5, streakAcross: 6, opacity: 0.47,
-      radialSegments: 16, foam: {start: 0.58, amount: 0.45},
+      capEnd: false, radialSegments: 16, foam: {start: 0.58, amount: 0.45},
       section: (i) => {
         const strength = path.flows[i], age = path.times[i];
         return [0.42 * strength, (0.029 + 0.34 * age) * strength];
@@ -634,9 +720,18 @@ function overshotWaterWheel(movement) {
         splash.radius = 0.038 * path.flows[samples];
       }
       sheet.setPath(path);
-      // The oblique end section would otherwise extend into the pit floor.
+      if (!splash.visible) return;
+      // Shear the last sections to land flat against the floor. Clamping
+      // the vertices made a second, coplanar patch on the masonry.
       const p = sheet.geometry.attributes.position;
-      for (let k = 0; k < p.count; ++k) if (p.getY(k) < tailFloorY) p.setY(k, tailFloorY);
+      for (let i = 0; i <= samples; i++) {
+        const y = path.points[i].y;
+        const flatten = 1 - THREE.MathUtils.smoothstep(y, tailFloorY, tailFloorY + .4);
+        for (let j = 0; j < sheet.ringSize; j++) {
+          const k = i * sheet.ringSize + j;
+          p.setY(k, THREE.MathUtils.lerp(p.getY(k), y, flatten));
+        }
+      }
     };
     return {sheet, splash, update};
   });
@@ -694,7 +789,6 @@ function overshotWaterWheel(movement) {
     const state = stateAtTime(time);
     rotor.rotation.z = state.wheelAngle;
     for (const sheet of sheets) sheet.update(time);
-    updateWater(time);
     for (let bucketIndex = 0; bucketIndex < bucketCount;
       bucketIndex += 1) {
       const bucketState = state.buckets[bucketIndex];
@@ -709,6 +803,8 @@ function overshotWaterWheel(movement) {
           ? 1 : bucketState.waterFill,
         origin: bucketState.center, width: .96});
     }
+    updateImpact(state.buckets, bucketParts);
+    updateWater(time);
     const flowPhase = THREE.MathUtils.euclideanModulo(
       time / 0.82,
       1,

@@ -3,7 +3,6 @@ import {latheAtAngles, stackedFluidGeometry} from './stacked-fluid-volume.js';
 import {mergePassageParts} from './finite-fluid-passages.js';
 import {poly, polygonClipping} from './finite-plate-geometry.js';
 import {waterStreamMaterial} from './water-stream.js';
-import {PALETTE} from './primitives.js';
 
 // Pass 110: movement 454's water is one continuous body from the suction
 // pipe mouth, through the suction check, the chamber under the diaphragm,
@@ -74,7 +73,7 @@ function snapPortRim(geometry, near, snap) {
 // coordinate `vAt(position)` in tiles.
 function addFlowAttributes(geometry, axisAt, vAt) {
   const p = geometry.attributes.position.array, n = p.length / 3;
-  const uv = new Float32Array(n * 2), color = new Float32Array(n * 4), tint = new THREE.Color(PALETTE.fluid);
+  const uv = new Float32Array(n * 2);
   const v = new THREE.Vector3();
   for (let t = 0; t < n; t += 3) {
     const us = [];
@@ -90,11 +89,9 @@ function addFlowAttributes(geometry, axisAt, vAt) {
       while (ref - u > ACROSS / 2) u += ACROSS;
       v.fromArray(p, 3 * (t + k));
       uv[2 * (t + k)] = u;uv[2 * (t + k) + 1] = vAt(v);
-      color.set([tint.r, tint.g, tint.b, 1], 4 * (t + k));
     }
   }
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geometry.setAttribute('color', new THREE.BufferAttribute(color, 4));
   return geometry;
 }
 
@@ -254,19 +251,28 @@ export function buildDiaphragmPumpWater(root, {waterMaterial, membraneY, clampUn
   addFlowAttributes(suction.geometry, () => [sx, sz], (p) => suctionV(p.y) / tileVolume);
   const branchLength = branchCurve.getLength(), branchArea = Math.PI * branchR ** 2;
   {
-    const uv = new Float32Array(branchIJ.length * 2), color = new Float32Array(branchIJ.length * 4), tint = new THREE.Color(PALETTE.fluid);
+    const uv = new Float32Array(branchIJ.length * 2);
     branchIJ.forEach(([i, j], k) => {
       uv[2 * k] = j / sides * ACROSS;uv[2 * k + 1] = (ringUs[i][j % sides] - uStart) * branchLength * branchArea / tileVolume;
-      color.set([tint.r, tint.g, tint.b, 1], 4 * k);
     });
     branchGeometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    branchGeometry.setAttribute('color', new THREE.BufferAttribute(color, 4));
   }
   const branchVolume = (1 - uStart) * branchLength * branchArea;
   const deliveryV = volumeCoordinate(dy - 0.30, riserTop, deliveryArea);
   addFlowAttributes(delivery.geometry, () => [dx, dz], (p) => (branchVolume + deliveryV(p.y)) / tileVolume);
 
-  const streak = () => waterStreamMaterial({opacity: 0.62, normalScale: 0.3});
+  // The checks and branch carry submerged flow. Use the chamber's
+  // material all the way through, with advected streaks but no extra
+  // free-surface highlights at the junctions.
+  const streak = () => {
+    const wet = waterMaterial.clone();
+    const textures = waterStreamMaterial();
+    wet.map = textures.map;
+    wet.normalMap = textures.normalMap;
+    wet.normalScale.setScalar(.12);
+    textures.dispose();
+    return wet;
+  };
   const suctionMaterial = streak(), deliveryMaterial = streak();
 
   // ---- chamber top: indexed rings (duplicated at creases), rebuilt per frame.
@@ -327,5 +333,5 @@ export function buildDiaphragmPumpWater(root, {waterMaterial, membraneY, clampUn
     setOffset(b.deliveryBranch.water, TILES_PER_CYCLE * deliveryDone);
     setOffset(b.deliveryRiser.water, TILES_PER_CYCLE * deliveryDone);
   };
-  return {update, streakMaterials: [suctionMaterial, deliveryMaterial]};
+  return {update};
 }

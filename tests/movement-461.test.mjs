@@ -140,7 +140,7 @@ test('movement 461 scoops under water and conserves the charge in each path incl
       if (poured > previous.poured) assert.equal(path, state.half, 'discharge stroke');
     });
     state.boxVolumes.forEach((v, k) => {
-      assert.ok(v >= boxes[k].sump - 1e-10 && v < boxes[k].capacity, 'neither a dry nor overfull box');
+      assert.ok(v >= boxes[k].sump - 1e-10 && v <= boxes[k].capacity + 1e-10, 'neither a dry nor overfull box');
     });
     state.transfers.forEach(({ volume, delivered, released }, k) => {
       const run = channels[k];
@@ -225,13 +225,43 @@ test('movement 461 the eleven actual box meshes fill and drain with horizontal s
         if (Math.abs(v.applyMatrix4(mesh.matrixWorld).y - level) < 1e-6 &&
             v.fromBufferAttribute(normal, j).transformDirection(mesh.matrixWorld).y > 0.999999) surface = true;
       }
-      assert.ok(surface, 'exposed level surface on the rendered box');
+      if (state.boxVolumes[i] >= box.capacity - 1e-10) {
+        assert.equal(i, 0);
+        near(level, g.reservoirSurfaceY, 1e-8, 'immersed opening shares the reservoir surface');
+        assert.ok(!surface, 'no second free surface inside the flooded scoop');
+      } else assert.ok(surface, 'exposed level surface on the rendered box');
     });
     b.channelWater.forEach((mesh, i) => {
       near(waterVolume(mesh), state.transfers[i].volume, 0.007 * g.charge, 'tapered run within 0.7% of a charge');
     });
   }
   assert.deepEqual(snapshot(), start, 'all active surfaces repeat after one cycle');
+}));
+
+test('movement 461 the open scoop floods on immersion, then sheds only the excess over its lip', () => withModel((model, data) => {
+  const { geometry: g, blocks: b } = data;
+  const box = g.boxes[0];
+  let previous = box.sump, flooded = 0, returning = 0;
+  for (let i = 500; i < 1000; i++) {
+    const t = g.cycleDuration * i / 1000, state = data.stateAtTime(t);
+    model.update(t);
+    const a = Math.sin(state.swingAngle), c = Math.cos(state.swingAngle);
+    const top = g.gutterPivot.y + box.centre.x * a + box.centre.y * c + box.hx * Math.abs(a) + box.hy * c;
+    const v = waterVolume(b.boxWater[0]);
+    if (top <= g.reservoirSurfaceY) {
+      near(v, box.capacity, 1e-7, 'no air pocket in submerged scoop');
+      flooded++;
+    }
+    if (v < previous - 1e-7) {
+      assert.ok(i > 750 && state.scoopImmersion > -0.02);
+      if (state.scoopImmersion > 0) near(b.boxWater[0].userData.waterSurface.levels.x, g.reservoirSurfaceY, 1e-7, 'open waterline');
+      returning++;
+    }
+    if (state.scoopImmersion <= 0) near(v, box.sump + (i < 750 ? 0 : g.charge), 1e-7, 'dry lip retains the load');
+    previous = v;
+  }
+  assert.ok(flooded > 380 && returning > 5);
+  near(data.stateAtTime(0.76 * g.cycleDuration).boxVolumes[1], g.boxes[1].sump + g.charge, 1e-7, 'first check has delivered by the return');
 }));
 
 test('movement 461 both moving outlets pour outwards and the wet rims match the rectangular jets', () => withModel((model, data) => {

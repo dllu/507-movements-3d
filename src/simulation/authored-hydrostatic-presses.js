@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {cutFaceMaterial, latheSectionGeometry} from './cutaway-section.js';
-import {curvedPipeWall} from './finite-fluid-passages.js';
+import {curvedPipeWall, mergePassageParts} from './finite-fluid-passages.js';
 import {makeCurveTubeBuffer} from './curve-tube-buffer.js';
 import {circle, plate, poly, polygonClipping as clip} from './finite-plate-geometry.js';
 import {waterVolumeMaterial} from './water-volume.js';
+import {WaterStream, ballisticPath} from './water-stream.js';
+import {withoutPlaneFaces, stackedFluidGeometry} from './stacked-fluid-volume.js';
 import {
   PALETTE,
   markShadows,
@@ -68,6 +70,10 @@ function sectionedLathe(profile, material, cutMaterial, bands = []) {
   for (let i = 0; i + 1 < cuts.length; i += 1) {
     const [y0, y1] = [cuts[i], cuts[i + 1]].sort((a, b) => a - b);
     const band = bands.find(({low, high}) => Math.abs(Math.min(low, high) - y0) < 1e-9 && Math.abs(Math.max(low, high) - y1) < 1e-9);
+    if (band?.port) {
+      group.add(new THREE.Mesh(band.port, material));
+      continue;
+    }
     const strip = poly([[0, y0], [10, y0], [10, y1], [0, y1]]);
     for (const piece of clip.intersection(polygon, strip)) {
       const ring = piece[0].slice(0, -1);
@@ -86,12 +92,23 @@ function sectionedLathe(profile, material, cutMaterial, bands = []) {
 
 // Water whose section changes with a moving part: the lathe is rebuilt from
 // a profile with a fixed point count and copied into the same buffers.
-function dynamicLatheWater(profileAt, material, role) {
+function dynamicLatheWater(profileAt, material, role, openPort = null) {
   const options = {segments: 48};
-  const geometry = latheSectionGeometry(profileAt(0), options);
+  const build = value => {
+    const next = latheSectionGeometry(profileAt(value), options);
+    if (!openPort) return next;
+    const indices = [], original = next.index.array;
+    for (let i = 0; i < original.length; i += 3) {
+      const tri = [original[i], original[i + 1], original[i + 2]];
+      if (!tri.every(k => openPort(next.attributes.position, k))) indices.push(...tri);
+    }
+    next.clearGroups();
+    return next.setIndex(indices);
+  };
+  const geometry = build(0);
   const mesh = addRole(new THREE.Mesh(geometry, material), role);
   mesh.userData.setValue = (value) => {
-    const next = latheSectionGeometry(profileAt(value), options);
+    const next = build(value);
     for (const name of ['position', 'normal']) {
       geometry.attributes[name].array.set(next.attributes[name].array);
       geometry.attributes[name].needsUpdate = true;
@@ -422,20 +439,49 @@ function hydrostaticPress(movement) {
   // riser with the delivery seat, the channel to the barrel, the safety
   // port and its chamber. Back slab: the chamber's discharge down into the
   // cistern, behind the channel. ---
-  const chestFront = clip.difference(rect(267, 272, 345.3, 320),
+  // Keep the pressure gallery and return gallery separate where they
+  // cross in elevation. The safety valve is their only connecting port.
+  const galleryDepth = .084;
+  const waterDepth = 8 * S * Math.sin(Math.PI / 4);
+  const chestPlan = rect(267, 272, 345, 320);
+  const chamber = rect(297, 280, 313, 290), spindleBore = rect(302.3, 271.5, 307.7, 280.5);
+  const chestFront = clip.difference(chestPlan,
     rect(284, 304, 294, 320.5), rect(286, 302, 292, 304.5), rect(284, 296, 348.5, 302.5),
-    rect(302, 289.5, 308, 296.5), rect(297, 280, 313, 290), rect(302.3, 271.5, 307.7, 280.5));
-  const chestBack = clip.difference(rect(267, 272, 345.3, 320),
-    rect(297, 280, 313, 290), rect(302.3, 271.5, 307.7, 280.5), rect(312.5, 281, 336, 287), rect(330, 286.5, 336, 320.5));
+    rect(302, 289.5, 308, 296.5), chamber, spindleBore);
+  const divider = clip.difference(chestPlan, chamber, spindleBore);
+  const chestBack = clip.difference(divider, rect(312.5, 281, 336, 287), rect(330, 286.5, 336, 320.5));
   const valveChest = addRole(new THREE.Group(), 'finite-delivery-check-chamber');
-  const chestFrontMesh = new THREE.Mesh(plate(chestFront, -0.125, 0), ironMaterial);
-  const chestBackMesh = new THREE.Mesh(plate(chestBack, -0.28, -0.125), ironMaterial);
+  const chestFrontMesh = new THREE.Mesh(plate(chestFront, -galleryDepth, 0), ironMaterial);
+  const chestBackMesh = new THREE.Mesh(stackedFluidGeometry([
+    {region: divider, y0: galleryDepth, y1: .125},
+    {region: chestBack, y0: .125, y1: .28},
+    {region: chestPlan, y0: .28, y1: .31},
+  ]).rotateX(-Math.PI / 2), ironMaterial);
   chestFrontMesh.userData.role = 'sectioned-valve-chest-front-layer';
   chestBackMesh.userData.role = 'sectioned-valve-chest-rear-layer';
   valveChest.add(chestFrontMesh, chestBackMesh);
   root.add(valveChest);
-  const chestWater = addRole(new THREE.Mesh(plate(clip.union(rect(284.4, 304.4, 293.6, 320), rect(286.4, 302, 291.6, 304.4),
-    rect(284.4, 296.4, 355, 302.1), rect(302.4, 290, 307.6, 296.4)), -0.121, -0.004), waterMaterial), 'water-filling-valve-chest-channels');
+  const chestChannels = plate(clip.union(rect(284.4, 304.4, 293.6, 320),
+    rect(286.4, 302, 291.6, 304.4), rect(284.4, 296.4, 345, 302.1),
+    rect(302.4, 290, 307.6, 296.4)), -waterDepth, 0);
+  // Mate the pressure gallery to the curved water column. Six angular
+  // steps are exactly 45 degrees on the barrel's 48-sided lathe.
+  const lip = Array.from({length: 7}, (_, i) => [
+    pumpSliderX - 8 * S * Math.cos(i * Math.PI / 24), -8 * S * Math.sin(i * Math.PI / 24),
+  ]);
+  const throat = stackedFluidGeometry([{
+    region: poly([[X(345), 0], ...lip, [X(345), -waterDepth]]), y0: Y(302.1), y1: Y(296.4),
+  }]);
+  const tp = throat.attributes.position, keep = [];
+  for (let i = 0; i < tp.count; i += 3) {
+    const tri = [i, i + 1, i + 2];
+    if (tri.every(j => tp.getX(j) > X(357)) || tri.every(j => Math.abs(tp.getX(j) - X(345)) < 1e-6)) continue;
+    keep.push(...tri);
+  }
+  const chestWater = addRole(new THREE.Mesh(mergePassageParts([
+    withoutPlaneFaces(withoutPlaneFaces(chestChannels, 'x', X(345), 1), 'y', Y(290), 1),
+    throat.setIndex(keep),
+  ]), waterMaterial), 'water-filling-valve-chest-channels');
   root.add(chestWater);
   const deliveryValve = addRole(new THREE.Mesh(new THREE.CylinderGeometry(4.6 * S, 4.6 * S, 2 * S, 32), brassMaterial),
     'functional-small-pump-pressure-delivery-check-disk');
@@ -458,7 +504,19 @@ function hydrostaticPress(movement) {
   safetyValve.add(safetyDisc, spindle, spindleHead, ballWeight);
   safetyValve.position.set(X(305), Y(290), 0);
   root.add(safetyValve);
-  const releaseWater = addRole(new THREE.Mesh(plate(clip.union(rect(297.4, 280.4, 312.6, 289.6), rect(312, 281.4, 335.6, 286.6), rect(330.4, 286, 335.6, 320)), -0.276, -0.129),
+  const returnMouth = new THREE.Vector3(X(333), Y(320), -.2025);
+  const slotHalfWidth = 2.6 * S, slotHalfDepth = .0735;
+  // Water turns from the pressure port under the lifted weight into the
+  // rear gallery. The disc itself closes the opening during the lift.
+  const boxWater = rect(297.4, 280.4, 312.6, 289.6);
+  const releaseChannel = stackedFluidGeometry([
+    {region: clip.union(boxWater, rect(302.4, 289, 307.6, 290)), y0: 0, y1: waterDepth},
+    {region: boxWater, y0: waterDepth, y1: -returnMouth.z - slotHalfDepth},
+    {region: clip.union(boxWater, rect(312, 281.4, 335.6, 286.6), rect(330.4, 286, 335.6, 320)),
+      y0: -returnMouth.z - slotHalfDepth, y1: -returnMouth.z + slotHalfDepth},
+  ]).rotateX(-Math.PI / 2);
+  const releaseWater = addRole(new THREE.Mesh(
+    withoutPlaneFaces(withoutPlaneFaces(releaseChannel, 'y', Y(290), -1), 'y', returnMouth.y, -1),
     waterMaterial.clone()), 'water-escaping-through-lifted-safety-valve');
   root.add(releaseWater);
 
@@ -571,8 +629,21 @@ function hydrostaticPress(movement) {
     [18, 438], [18, 452], [0, 482], [0, 476], [14, 452], [14, 440], [5.5, 429], [5.5, 384], [4, 384],
     [4, 380], [7, 380], [7, 354], [8, 352], [8, 227], [6.3, 227],
   ];
+  // Bore the actual rectangular gallery into the rear half of the round
+  // barrel. A wide missing sector left daylight at the end of the chest.
+  const halfDisc = r => poly(Array.from({length: 81}, (_, i) => [
+    r * S * Math.cos(i * Math.PI / 80), -r * S * Math.sin(i * Math.PI / 80),
+  ]));
+  const portSlot = depth => poly([[-21 * S, 0], [-21 * S, -depth], [0, -depth], [0, 0]]);
+  const casting = clip.difference(clip.union(halfDisc(21), portSlot(.15)), halfDisc(8));
+  const bore = clip.difference(casting, portSlot(galleryDepth));
+  const port = stackedFluidGeometry([
+    {region: casting, y0: Y(303), y1: Y(302.5)},
+    {region: bore, y0: Y(302.5), y1: Y(296)},
+    {region: casting, y0: Y(296), y1: Y(295.5)},
+  ]);
   const pumpCylinder = addRole(sectionedLathe(barrelProfile, ironMaterial, ironCut,
-    [{low: Y(303), high: Y(295.5), side: -1, delta: THREE.MathUtils.degToRad(55)}]), 'small-hand-pump-cylinder');
+    [{low: Y(303), high: Y(295.5), port}]), 'small-hand-pump-cylinder');
   pumpCylinder.position.x = pumpSliderX;
   for (const part of pumpCylinder.children) part.userData.role = 'sectioned-pump-barrel';
   root.add(pumpCylinder);
@@ -583,12 +654,16 @@ function hydrostaticPress(movement) {
   const barrelWater = dynamicLatheWater((tipY) => [
     // Pass 88: the column's foot stands 0.006 above the seat, off the
     // closed inlet disk's underside.
-    [0, Y(380) + 0.006], [7 * S, Y(380) + 0.006], [7 * S, Y(354)], [8 * S, Y(352)], [8 * S, Y(227)], [pumpPlungerRadius + 0.002, Y(227)],
+    [0, Y(380) + 0.006], [7 * S, Y(380) + 0.006], [7 * S, Y(354)], [8 * S, Y(352)],
+    [8 * S, Y(302.1)], [8 * S, Y(296.4)], [8 * S, Y(227)], [pumpPlungerRadius + 0.002, Y(227)],
     ...Array.from({length: 13}, (_, i) => {
       const a = Math.PI / 2 * i / 12;
       return [(pumpPlungerRadius + 0.002) * Math.cos(a), tipY + pumpPlungerRadius - (pumpPlungerRadius + 0.002) * Math.sin(a)];
     }),
-  ], waterMaterial, 'water-in-pump-barrel-under-plunger');
+  ], waterMaterial, 'water-in-pump-barrel-under-plunger', (p, k) =>
+    p.getY(k) > Y(302.1) - 1e-6 && p.getY(k) < Y(296.4) + 1e-6 &&
+    p.getX(k) < 0 && p.getZ(k) > -waterDepth - 1e-6 &&
+    Math.abs(Math.hypot(p.getX(k), p.getZ(k)) - 8 * S) < 1e-6);
   barrelWater.position.x = pumpSliderX;
   root.add(barrelWater);
   const inletWater = addRole(new THREE.Mesh(latheSectionGeometry(lathe([[0, 380.5], [4, 380.5], [4, 384], [5.5, 384], [5.5, 429], [14, 440], [14, 452], [0, 476]]), {segments: 48}), waterMaterial),
@@ -617,6 +692,16 @@ function hydrostaticPress(movement) {
   // there. It no longer runs through the barrel's section and its bore (the
   // water inside the barrel is the inlet water), so no face lies on the
   // barrel's cut face or the inlet water's.
+  // A rectangular return slot, not a nozzle. The sheet accelerates
+  // and narrows on its way to the current level of the cistern.
+  const returnPath = level => ballisticPath({
+    origin: returnMouth, velocity: new THREE.Vector3(0, -1.2, 0), endY: level, samples: 24,
+  });
+  const returnStream = addRole(new WaterStream(returnPath(waterTop), {
+    rectangular: true, capStart: false, capEnd: false,
+    width: slotHalfDepth, thickness: slotHalfWidth, cyclePeriod: cycleDuration, streakRate: 2,
+  }), 'release-water-returning-into-the-cistern');
+  root.add(returnStream);
   const reservoirWaterGeometry = (level) => {
     const gap = 0.006, steps = 32, bottom = waterBottom + gap;
     const x0 = X(322) + gap, x1 = X(467) - gap, z0 = cisternBack + gap;
@@ -654,13 +739,19 @@ function hydrostaticPress(movement) {
     };
     const plan = poly([[x0, z0], [x1, z0], [x1, 0], [x0, 0]]);
     const bore = (radius) => poly(halfCircle(radius));
-    fill(clip.difference(plan, bore(radiusAt(level))), (v) => [v.x, level, v.y], [0, 1, 0]);
+    const [dz, dx] = returnStream.sectionAt(returnStream.path.points.length - 1);
+    const {x, z} = returnMouth;
+    const landing = poly([[x - dx, z - dz], [x + dx, z - dz], [x + dx, z + dz], [x - dx, z + dz]]);
+    const surface = v => [v.x, level, v.y];
+    fill(clip.difference(plan, bore(radiusAt(level)), landing), surface, [0, 1, 0]);
     fill(clip.difference(plan, bore(radiusAt(bottom))), (v) => [v.x, bottom, v.y], [0, -1, 0]);
     const notch = poly([...levels.map((y) => [pumpSliderX + radiusAt(y), y]), ...levels.slice().reverse().map((y) => [pumpSliderX - radiusAt(y), y]),
       [pumpSliderX - radiusAt(level), level + 1], [pumpSliderX + radiusAt(level), level + 1]].reverse());
     fill(clip.difference(poly([[x0, bottom], [x1, bottom], [x1, level], [x0, level]]), notch), (v) => [v.x, v.y, 0], [0, 0, 1]);
     push([[x0, bottom, z0], [x1, level, z0], [x1, bottom, z0], [x0, bottom, z0], [x0, level, z0], [x1, level, z0]], [0, 0, -1]);
     for (const [x, sign] of [[x0, -1], [x1, 1]]) push([[x, bottom, z0], [x, bottom, 0], [x, level, 0], [x, bottom, z0], [x, level, 0], [x, level, z0]], [sign, 0, 0]);
+    // The last two triangles close the surface when the valve shuts.
+    fill(landing, surface, [0, 1, 0]);
     // Orient each triangle to its normal.
     for (let t = 0; t < positions.length; t += 9) {
       const v = (k) => new THREE.Vector3(positions[t + 3 * k], positions[t + 3 * k + 1], positions[t + 3 * k + 2]);
@@ -678,10 +769,6 @@ function hydrostaticPress(movement) {
   reservoirWater.userData.level = waterTop;
   pumpReservoir.add(reservoirWater);
   const cisternArea = (X(467) - X(322)) * 2 * -cisternBack;
-  const returnStream = addRole(new THREE.Mesh(new THREE.CylinderGeometry(2.4 * S, 2.8 * S, 1, 16, 1, true).translate(0, -0.5, 0), waterMaterial.clone()),
-    'release-water-returning-into-the-cistern');
-  returnStream.position.set(X(333), Y(320), -0.2);
-  root.add(returnStream);
 
   // --- Press water: bore and ram gap, growing under the rising ram. ---
   const ramCylinderWater = dynamicLatheWater((lift) => {
@@ -723,6 +810,7 @@ function hydrostaticPress(movement) {
     if (Math.abs(level - reservoirWater.userData.level) > 1e-7) {
       // The level stays in the barrel's straight 9 px stretch, so the
       // surface keeps its layout and is copied into the same buffers.
+      returnStream.setPath(returnPath(level));
       const next = reservoirWaterGeometry(level), current = reservoirWater.geometry;
       if (next.attributes.position.count !== current.attributes.position.count) throw new Error('466 cistern water layout changed');
       for (const name of ['position', 'normal']) {
@@ -735,8 +823,10 @@ function hydrostaticPress(movement) {
       reservoirWater.userData.level = level;
     }
     releaseWater.visible = returnStream.visible = flow > 1e-4;
-    releaseWater.material.opacity = returnStream.material.opacity = 0.34 * Math.min(1, flow * 4);
-    returnStream.scale.y = Y(320) - level;
+    releaseWater.material.opacity = returnStream.material.opacity = .48 * Math.min(1, flow * 4);
+    const surface = reservoirWater.geometry;
+    surface.setDrawRange(0, surface.attributes.position.count - (returnStream.visible ? 6 : 0));
+    returnStream.update(time);
   };
 
   const sourceState = stateAtPhase(0);
@@ -927,6 +1017,10 @@ function hydrostaticPress(movement) {
     residual: 'Ideal Pascal area/volume laws and prescribed checks/load compression remain; valve sealing, fluid pressure losses and force equilibrium are not dynamically solved.',
   };
   markShadows(root);
+  for (const wall of [backWall, chestBackMesh, ...ramCylinder.children, ...pumpCylinder.children]) {
+    wall.userData.noShadow = true;
+    wall.receiveShadow = false;
+  }
   for (const object of [ramCylinderWater, reservoirWater, pressureWater, inletWater, barrelWater, chestWater, releaseWater, returnStream]) {
     object.castShadow = false;
     object.receiveShadow = false;

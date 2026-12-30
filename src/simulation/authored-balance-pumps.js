@@ -4,7 +4,7 @@ import {correctBalancePumps} from './fountain-balance-working-parts.js';
 import { waterVolumeMaterial } from './water-volume.js';
 import { circle, poly } from './finite-plate-geometry.js';
 import { stackedFluidGeometry } from './stacked-fluid-volume.js';
-import { WaterStream, ballisticPath, collectWaterStreams } from './water-stream.js';
+import { WaterStream, ballisticPath, guidedPath, joinPaths, collectWaterStreams } from './water-stream.js';
 import { curvedPipeWall } from './finite-fluid-passages.js';
 import { horizontalTurned } from './horizontal-turbine-solids.js';
 import {
@@ -825,25 +825,31 @@ function balancePumps(movement) {
     b.commonOutlet.geometry.dispose();
     b.commonOutlet.geometry = horizontalTurned([[-0.36, 0.19], [-0.36, 0.23], [-0.06, 0.125], [-0.06, 0.072]]);
     const bendTop = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.90, 0.55), new THREE.Vector3(0, 1.05, 0.52), new THREE.Vector3(0, 1.17, 0.36),
-      new THREE.Vector3(0, 1.19, 0.12), new THREE.Vector3(0, 1.12, -0.07), new THREE.Vector3(0, 0.98, -0.12),
+      new THREE.Vector3(0, 0.90, 0.55), new THREE.Vector3(0, 0.96, 0.55), new THREE.Vector3(0, 1.05, 0.52), new THREE.Vector3(0, 1.17, 0.36),
+      new THREE.Vector3(0, 1.19, 0.12), new THREE.Vector3(0, 1.12, -0.07), new THREE.Vector3(0, 1.03, -0.12), new THREE.Vector3(0, 0.98, -0.12),
     ]);
     const deliveryBend = addRole(new THREE.Mesh(curvedPipeWall(bendTop, 0.072, 0.125, 64), b.commonOutlet.material),
       'common-delivery-bend-discharging-into-well');
     root.add(deliveryBend);
     b.deliveryBend = deliveryBend;
     b.commonOutletWater.geometry.dispose();
-    b.commonOutletWater.geometry = new THREE.CylinderGeometry(0.066, 0.066, 0.28, 18);
-    b.commonOutletWater.position.y = 0.76;
-    b.commonOutletWater.material.opacity = 0.5;
+    b.commonOutletWater.removeFromParent();
     b.pumpAssemblies.forEach(({ deliveryWaterMaterial, inletWaterMaterial }) => {
       deliveryWaterMaterial.opacity = 0.5;
       inletWaterMaterial.opacity = 0.5;
     });
-    const mouth = new THREE.Vector3(0, 0.975, -0.121);
-    const discharge = addRole(new WaterStream(ballisticPath({
-      origin: mouth, velocity: new THREE.Vector3(0, -0.9, 0), endY: reservoirSurfaceY, samples: 24,
-    }), { width: 0.06, thickness: 0.06, capEnd: false, cyclePeriod: cycleDuration, streakRate: 2, opacity: 0.5 }),
+    // One continuous column from the Y, up through the whole bend and
+    // down into the well. The last length of the spout sets the tangent.
+    const mouth = bendTop.getPoint(1);
+    const path = joinPaths(
+      guidedPath([new THREE.Vector3(0, .62, .55), bendTop.getPoint(0)], {speed: .9, samples: 4}),
+      guidedPath(bendTop, {speed: .9, samples: 64}),
+      ballisticPath({origin: mouth, velocity: new THREE.Vector3(0, -.9, 0), endY: reservoirSurfaceY, samples: 24}),
+    );
+    const discharge = addRole(new WaterStream(path, {
+      width: .065, widthAxis: new THREE.Vector3(1, 0, 0), radialSegments: 24,
+      capEnd: false, cyclePeriod: cycleDuration, streakRate: 2, opacity: .5,
+    }),
     'delivered-water-falling-back-into-well');
     const [radius] = discharge.sectionAt(discharge.path.points.length - 1);
     const pool = poly([[-1.95, -1.2], [1.95, -1.2], [1.95, 1.2], [-1.95, 1.2]]);
@@ -851,7 +857,7 @@ function balancePumps(movement) {
       openTop: poly(circle([mouth.x, mouth.z], radius, discharge.options.radialSegments)),
     });
     root.add(discharge);
-    b.deliveryDischarge = discharge;
+    b.commonOutletWater = b.deliveryDischarge = discharge;
     root.userData.updateStreams = collectWaterStreams(root);
   }
   markShadows(root);

@@ -340,7 +340,7 @@ export function correctLiftPumpParts(root, id) {
     [0, .03 + WATER_GAP], [.354, .03 + WATER_GAP], [.354, WATER_GAP], [bore, WATER_GAP],
     ...(modern ? [[bore, g.upperChamberTopY], [0, g.upperChamberTopY]]
       : [[bore, h.step], [h.headRadius, h.step], [h.headRadius, h.top], [0, h.top]]),
-  ], y => y < .1);
+  ], y => y < .1, modern ? {side: 1, y: 1.487, radius: .226, bore} : null);
   if (!modern) b.upperChamberWater.userData.waterSurface = {levels: new THREE.Vector2(h.top, 0)};
   const flow = pumpFlow(d);
   for(const rails of [b.barrelRearFrame,b.barrelRails])if(rails)rails.visible=false;

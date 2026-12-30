@@ -214,19 +214,16 @@ function createTank({
   );
   tank.add(cutawayFront);
 
-  // The water runs 0.03 into the floor, end walls and back wall, so none of
-  // its faces lies on a wall face (coplanar faces z-fight); the buried faces
-  // are hidden by the opaque walls. Its front face stands 0.01 behind the
-  // section plane (z 0.6), where the cut end walls' faces lie, so the cut
-  // water shows as a real face instead of only its far side.
-  const waterSink = 0.03;
-  const waterBottomY = tankBottomY + wallThickness / 2 - waterSink;
+  // Fit the section inside all four opaque faces, off the wall planes
+  // by a small clearance so that the free surface has no buried edges.
+  const clearance = .006;
+  const waterBottomY = tankBottomY + wallThickness / 2 + clearance;
   const waterHeight = waterTopY - waterBottomY;
-  const waterBackZ = -tankDepth / 2 + wallThickness - waterSink;
+  const waterBackZ = -tankDepth / 2 + wallThickness + clearance;
   const waterDepth = waterFrontZ - waterBackZ;
   const water = addRole(new THREE.Mesh(
     new THREE.BoxGeometry(
-      tankWidth - 2 * wallThickness + 2 * waterSink,
+      tankWidth - 2 * wallThickness - 2 * clearance,
       waterHeight,
       waterDepth,
     ),
@@ -237,7 +234,7 @@ function createTank({
     waterBottomY + waterHeight / 2,
     waterBackZ + waterDepth / 2,
   );
-  water.userData.sunkIntoWalls = waterSink;
+  water.userData.waterSurface = {levels: new THREE.Vector2(waterTopY, 0)};
   tank.add(water);
   return {
     base,

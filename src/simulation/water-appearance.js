@@ -1,4 +1,4 @@
-import {Vector2} from 'three';
+import {Vector2, Vector4, MathUtils} from 'three';
 import {PALETTE} from './primitives.js';
 
 // Sectioned water needs to read on the face of the cut, even in a front
@@ -26,10 +26,28 @@ function depthShader(surface, track) {
   return track || surface ? 'float depth = waterLevel.x - p.y;' : 'float depth = .75;';
 }
 
-function shadeWater(material, phase, level, surface, track) {
+// Use the same physical travel on the top and on the cut face. The
+// cross-stream coordinate continues down from the waterline at the edge.
+const currentShader = `
+        float along = dot(p.xz, currentAxis.xy) / currentAxis.z - currentTravel;
+        float transverse = dot(p.xz, vec2(-currentAxis.y, currentAxis.x)) + max(0., depth);
+        vec2 st = vec2(transverse * currentAxis.w, along);
+        float streak = texture2D(currentMap, st).a;
+        float shine = smoothstep(.865, .982, streak) * (.24 + .76 * shallow);
+        aqua *= .83 + .19 * streak;
+        sky += shine * (.19 + .17 * surface);
+`;
+
+function shadeWater(material, phase, level, surface, track, current) {
   const depth = depthShader(surface, track);
-  material.customProgramCacheKey = () => 'section-water-' + depth;
+  material.customProgramCacheKey = () => 'section-water-' + depth + (current ? '-current' : '');
   material.onBeforeCompile = shader => {
+    if (current) {
+      const {axis, length, across} = current;
+      shader.uniforms.currentMap = {value: current.map};
+      shader.uniforms.currentAxis = {value: new Vector4(axis.x, axis.y, length, across)};
+      shader.uniforms.currentTravel = current.travel;
+    }
     shader.uniforms.waterPhase = phase;
     shader.uniforms.waterLevel = level;
     if (surface?.column) shader.uniforms.waterColumn = {value: surface.column};
@@ -40,6 +58,7 @@ function shadeWater(material, phase, level, surface, track) {
       waterPoint = (modelMatrix * vec4(transformed, 1.)).xyz;`,
     );
     shader.fragmentShader = `
+      ${current ? 'uniform sampler2D currentMap; uniform vec4 currentAxis; uniform float currentTravel;' : ''}
       uniform float waterPhase;
       uniform vec2 waterLevel;
       uniform vec4 waterColumn;
@@ -72,6 +91,7 @@ function shadeWater(material, phase, level, surface, track) {
         aqua = mix(aqua, vec3(.025,.36,.56), surface);
         aqua *= 1. - .34 * under;
         float sky = (.038 + .36*glint)*surface + .12*rim*rim + (.44 + .27*glint)*line;
+        ${current ? currentShader : ''}
         outgoingLight = mix(mix(aqua, outgoingLight, .22), vec3(.83,1.,1.), min(.93, sky));
         diffuseColor.a = min(.92, diffuseColor.a * (1.19 + .22*rim) +
           .32*line + .15*under + surface*(.065 + .16*glint));
@@ -85,6 +105,7 @@ function shadeWater(material, phase, level, surface, track) {
 // Numbered copies of the same bucket share a role here. Connected
 // pools with multiple levels instead supply their own waterSurface.
 const openWater = new Set([
+  'moving-tide-water-level-reference',
   'retained-water-body', 'retained-water-in-channel-closed-cell',
   'headwater-entering-breast-wheel-nearly-at-axle-level', 'free-tailwater-after-breast-cell-discharge',
   'water-standing-in-trunk-b-over-shute-row-a', 'water-in-fixed-inlet-hopper',
@@ -127,9 +148,9 @@ function levelTracker(mesh, level) {
 }
 
 export function applyWaterAppearance(model, id, period) {
-  if (!(id >= 430 && id <= 468 || [473, 477, 479, 480, 481].includes(id))) return;
+  if (!(id >= 430 && id <= 469 || [387, 473, 477, 479, 480, 481].includes(id))) return;
   const phase = {value: 0};
-  const seen = new Set();
+  const seen = new Set(), currents = [];
   let active = false;
   model.root.traverse(mesh => {
     const material = mesh.material;
@@ -137,13 +158,15 @@ export function applyWaterAppearance(model, id, period) {
         material.userData.waterStream || material.vertexColors) return;
     const color = material.color.getHex();
     if (color !== PALETTE.fluid && !(id === 440 && color === 0x3aa6c8) &&
-        !(id === 473 && color === 0x55a9c1)) return;
+        !(id === 469 && color === 0x3e83a4) && !(id === 473 && color === 0x55a9c1)) return;
 
     const surface = mesh.userData.waterSurface;
+    const current = mesh.userData.waterCurrent;
+    if (current) currents.push(current);
     const track = !surface && openWater.has(mesh.userData.role?.replace(/-\d+$/, ''));
     // A piston and a reservoir can share a source material. Give only
     // independently moving levels their own uniforms.
-    if (track || surface) {
+    if (track || surface || current) {
       mesh.material = material.clone();
       mesh.castShadow = mesh.receiveShadow = false;
     } else if (seen.has(material)) return;
@@ -151,13 +174,14 @@ export function applyWaterAppearance(model, id, period) {
     const level = {value: surface?.levels ?? new Vector2()};
     if (track) mesh.onBeforeRender = levelTracker(mesh, level.value);
     mesh.material.depthWrite = false;
-    shadeWater(mesh.material, phase, level, surface, track);
-    active ||= Boolean(track || surface);
+    shadeWater(mesh.material, phase, level, surface, track, current);
+    active ||= Boolean(track || surface || current);
   });
   if (active) {
     const update = model.update;
     const waves = Math.max(1, Math.round(period * .55));
     model.update = function(time, ...args) {
+      for (const current of currents) current.travel.value = MathUtils.euclideanModulo(time * current.rate, 1);
       phase.value = 2 * Math.PI * ((time / period * waves) % 1);
       return update.call(this, time, ...args);
     };

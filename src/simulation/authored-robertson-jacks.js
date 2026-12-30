@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {latheSectionGeometry} from './cutaway-section.js';
+import {withoutPlaneFaces} from './stacked-fluid-volume.js';
 import {sidePortedShell} from './hydraulic-force-parts.js';
 import {
   circle,
@@ -468,14 +470,18 @@ function robertsonJack(movement) {
       fixedRamTopY),
   ), 'cut-face-of-ram', fixedRamMaterial);
   fixedRam.add(ramSection);
+  // Seat the delivery flush with the stationary ram. Its bore opens
+  // through the floor of the chamber, with an uncapped shared rim.
+  const chamberWaterGap = .005;
   const internalPipeWall = mesh(fixedRam,
-    horizontalRing(0.077, 0.10, pipeBottomY, fixedRamTopY + 0.06),
+    horizontalRing(0.077, 0.10, pipeBottomY, fixedRamTopY),
     darkMaterial, 'finite-internal-pressure-pipe-wall');
   const internalPressurePipe = mesh(fixedRam,
     // Pass 88: its foot stands 0.005 above the return passage's end face.
-    new THREE.CylinderGeometry(0.075, 0.075,
-      fixedRamTopY + 0.06 - pipeBottomY - 0.005, 20)
-      .translate(0, (fixedRamTopY + 0.06 + pipeBottomY + 0.005) / 2, 0),
+    withoutPlaneFaces(latheSectionGeometry([
+      [0, pipeBottomY + .005], [.075, pipeBottomY + .005],
+      [.075, fixedRamTopY + chamberWaterGap], [0, fixedRamTopY + chamberWaterGap],
+    ], {segments: 96}), 'y', fixedRamTopY + chamberWaterGap, 1),
     waterMaterial, 'water-pipe-running-up-inside-stationary-ram');
 
   // Pump barrel and gland on the oblique plunger axis (local y along it,
@@ -683,10 +689,11 @@ function robertsonJack(movement) {
   ), 'cut-face-of-rising-cylinder-head-and-claw', movingMaterial);
   movingCylinder.add(cylinderSection);
 
-  const chamberWaterGap = 0.005;
+  const wetRadius = cylinderInnerRadius - chamberWaterGap;
   const pressureChamber = mesh(root,
-    new THREE.CylinderGeometry(fixedRamRadius * 0.95, fixedRamRadius * 0.95,
-      1, 48, 1, false, Math.PI / 2, Math.PI),
+    withoutPlaneFaces(latheSectionGeometry([
+      [0, -.5], [.075, -.5], [wetRadius, -.5], [wetRadius, .5], [0, .5],
+    ], {segments: 96}), 'y', -.5, -1, p => Math.hypot(p.x, p.z) < .075),
     waterMaterial,
     'variable-water-chamber-between-fixed-ram-top-and-moving-cap');
 
@@ -973,8 +980,14 @@ function robertsonJack(movement) {
   root.userData.cameraDirection = new THREE.Vector3(0, 0.3, 15);
   markShadows(root);
   foundation.receiveShadow = true;
-  for (const object of [baseWater, internalPressurePipe, pressureChamber,
-    returnWater]) object.castShadow = false;
+  for (const object of [baseWater, internalPressurePipe, pressureChamber, returnWater]) {
+    object.castShadow = object.receiveShadow = false;
+    object.userData.noShadow = true;
+  }
+  waterMaterial.side = THREE.FrontSide;
+  waterMaterial.opacity = .53;
+  cylinderShell.receiveShadow = false;
+  cylinderShell.userData.noShadow = true;
   for (const section of [baseSection, ramSection, cylinderSection]) {
     section.castShadow = false;
   }

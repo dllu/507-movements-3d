@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { waterVolumeGeometry, waterVolumeMaterial } from './water-volume.js';
-import {WaterStream,collectWaterStreams,guidedPath} from './water-stream.js';
+import {waterVolumeMaterial} from './water-volume.js';
+import {cellBuffer, breastRaces} from './breast-race-water.js';
 import {ring,plate,poly,sector,polygonClipping} from './finite-plate-geometry.js';
-import {wheelBearings,makeCellWaterGeometry,updateCellWater} from './water-wheel-solids.js';
+import {wheelBearings} from './water-wheel-solids.js';
 import {
   PALETTE,
   markShadows,
@@ -67,10 +67,12 @@ function breastWaterWheel(movement) {
   const spokeCount = 8;
   const hubRadius = 0.43;
   const shaftRadius = 0.22;
-  const inletAngle = THREE.MathUtils.degToRad(8);
-  const fillTravelAngle = THREE.MathUtils.degToRad(18);
-  const drainStartTravelAngle = THREE.MathUtils.degToRad(86);
-  const drainEndTravelAngle = THREE.MathUtils.degToRad(112);
+  // At first contact the leading edge is at the headwater surface
+  // (8.7 degrees) and the cell centre is a further half-pitch above it.
+  const inletAngle = THREE.MathUtils.degToRad(19);
+  const fillTravelAngle = THREE.MathUtils.degToRad(33);
+  const drainStartTravelAngle = THREE.MathUtils.degToRad(97);
+  const drainEndTravelAngle = THREE.MathUtils.degToRad(122);
   const breastStartAngle = THREE.MathUtils.degToRad(-9);
   const breastEndAngle = THREE.MathUtils.degToRad(-110);
   const breastInnerRadius = 2.78;
@@ -370,10 +372,9 @@ function breastWaterWheel(movement) {
     waterLoad.userData.role =
       `gravity-level-water-load-in-breast-cell-${floatIndex + 1}`;
     const waterBody = new THREE.Mesh(
-      makeCellWaterGeometry(),
-      waterMaterial,
+      cellBuffer(),
+      waterVolumeMaterial({opacity: .42}),
     );
-    waterBody.position.z = 0.02;
     waterBody.userData.role =
       `retained-water-in-channel-closed-cell-${floatIndex + 1}`;
     waterLoad.add(waterBody);
@@ -440,12 +441,12 @@ function breastWaterWheel(movement) {
   channelWater.visible=false;root.add(channelWater);
 
   const headrace = breastFloor;
-  const channelHalfWidth = 0.55;
-  const inletTopAngle = Math.asin(headSurfaceY / breastInnerRadius);
-  const headraceWater = new THREE.Mesh(plate([[[
-    [raceRightX, lipY + 0.003], ...arc(breastInnerRadius, breastStartAngle, inletTopAngle, 24), [raceRightX, headSurfaceY],
-  ]]], -channelHalfWidth, channelHalfWidth), waterVolumeMaterial({opacity: 0.42}));
-  headraceWater.renderOrder = 1;
+  const channelHalfWidth = .46;
+  const {headraceWater, tailrace, update: updateWater} = breastRaces({
+    head: headSurfaceY, tail: tailSurfaceY, lip: lipY + .003, radius: breastInnerRadius - .003,
+    right: raceRightX, left: raceLeftX, bed: tailBedLeftY + .003, bottomAngle: breastEndAngle,
+    cycle: cycleDuration, floatCount,
+  });
   headraceWater.userData.role =
     'headwater-entering-breast-wheel-nearly-at-axle-level';
   root.add(headraceWater);
@@ -484,13 +485,7 @@ function breastWaterWheel(movement) {
     new THREE.Vector3(2.62, -0.28, 0),
     new THREE.Vector3(2.38, -0.62, 0),
   ];
-  const feedWater = new WaterStream(guidedPath(feedPathPoints, {speedAt: (u) => 1.2 + 1.6 * u, samples: 40}), {
-    width: channelHalfWidth - 0.04, thickness: 0.16, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0,
-    fadeIn: 0.06, fadeOut: 0.12, cyclePeriod: cycleDuration, streakRate: 0.8, opacity: 0.34,
-  });
-  feedWater.userData.role = 'inlet-stream-turning-from-headrace-into-breast-cells';
-  root.add(feedWater);
-  const updateWater = collectWaterStreams(root);
+  const feedWater = headraceWater;
   const feedCurve = new THREE.CatmullRomCurve3(
     feedPathPoints,
     false,
@@ -507,18 +502,6 @@ function breastWaterWheel(movement) {
     flowMarkers.push(marker);
   }
 
-  // Tail water: its surface stands against the lower wheel as Brown rules
-  // it, filling the bottom of the breast pit and running away left over the
-  // tail bed; the emptying cells discharge into it. Its sides stand 0.015
-  // outside the wheel rims' outer faces (z ±0.55), so no water face lies on
-  // a rim face (coplanar faces z-fight).
-  const tailHalfWidth = channelHalfWidth + 0.015;
-  const tailMeetAngle = -Math.acos(Math.sqrt(breastInnerRadius ** 2 - tailSurfaceY ** 2) / breastInnerRadius);
-  const tailrace = new THREE.Mesh(plate([[[
-    [raceLeftX, tailSurfaceY], [breastInnerRadius * Math.cos(tailMeetAngle), tailSurfaceY],
-    ...arc(breastInnerRadius - 0.003, tailMeetAngle, breastEndAngle, 48).slice(1), [raceLeftX, tailBedLeftY + 0.003],
-  ]]], -tailHalfWidth, tailHalfWidth), waterVolumeMaterial({opacity: 0.42}));
-  tailrace.renderOrder = 1;
   tailrace.userData.role = 'free-tailwater-after-breast-cell-discharge';
   root.add(tailrace);
   const foundation = breastFloor;
@@ -526,15 +509,8 @@ function breastWaterWheel(movement) {
   const update = (time) => {
     const state = stateAtTime(time);
     rotor.rotation.z = state.wheelAngle;
-    updateWater(time);
-    for (let bucketIndex = 0; bucketIndex < floatCount;
-      bucketIndex += 1) {
-      const bucketState = state.bucketCells[bucketIndex];
-      const waterLoad = bucketWaterLoads[bucketIndex];
-      const waterBody = bucketWaterBodies[bucketIndex];
-      waterLoad.rotation.z = -state.wheelAngle;
-      updateCellWater(waterBody,{angle:bucketState.worldAngle,halfAngle:Math.PI/floatCount-.035,inner:1.87,outer:2.72,fill:bucketState.waterFill,origin:bucketState.center,width:.96});
-    }
+    for (const load of bucketWaterLoads) load.rotation.z = -state.wheelAngle;
+    updateWater(state.bucketCells, bucketWaterBodies);
     const flowPhase = THREE.MathUtils.euclideanModulo(time / 0.72, 1);
     for (let markerIndex = 0; markerIndex < flowMarkers.length;
       markerIndex += 1) {

@@ -9,18 +9,73 @@ import {waterVolumeMaterial} from './water-volume.js';
 export const CHECK_GAP = 0.006;
 const CLEAR = 0.014;
 
+const HALF_BRANCH_STEPS = 32;
+
+// Make a reciprocal opening in the water column for the first ring of a
+// side branch. Re-stitch only the straight wall swept by the port, keeping
+// the original end rings free to move with the piston. No buried end disk
+// or curved partition across the flow, including from an oblique view.
+export function openBranch(geometry, {side, y, radius, bore}) {
+  const {position, normal} = geometry.attributes;
+  const pos = [...position.array], normals = [...normal.array];
+  const p = i => new THREE.Vector3().fromArray(pos, 3 * i);
+  const indices = [], edge = new Set();
+  const idx = geometry.index.array;
+  // Select the wall strips up to the first generator beyond the branch.
+  for (let i = 0; i < idx.length; i += 3) {
+    const triangle = [idx[i], idx[i + 1], idx[i + 2]];
+    if (triangle.every(k => side * position.getX(k) > 0 && normal.getY(k) === 0
+      && normal.getZ(k) < 1e-6 && Math.abs(Math.hypot(position.getX(k), position.getZ(k) + CHECK_GAP) - bore) < 1e-5)
+      && triangle.some(k => position.getZ(k) + CHECK_GAP > -radius)) {
+      for (const k of triangle) edge.add(k);
+    } else indices.push(...triangle);
+  }
+  const outer = [...edge].sort((a, b) => position.getZ(b) - position.getZ(a) || position.getY(a) - position.getY(b));
+  const arc = [];
+  for (let j = 0; j <= HALF_BRANCH_STEPS; j++) {
+    const phi = Math.PI * j / HALF_BRANCH_STEPS, z = -radius * Math.sin(phi);
+    const x = side * Math.sqrt(bore ** 2 - z ** 2);
+    arc.push(pos.length / 3);
+    pos.push(x, y + radius * Math.cos(phi), z - CHECK_GAP);
+    normals.push(x / bore, 0, z / bore);
+  }
+  // Advance around the two sides in increasing depth. Each step adds
+  // exactly one triangle between the outer ring and the new saddle edge.
+  const half = HALF_BRANCH_STEPS / 2;
+  for (const top of [false, true]) {
+    const wall = outer.filter((_, i) => i % 2 === +top);
+    const lip = top ? arc.slice(0, half + 1) : arc.slice(half).reverse();
+    let a = 0, b = 0;
+    while (a + 1 < wall.length || b < half) {
+      const i = wall[a], j = lip[b];
+      const k = b === half || (a + 1 < wall.length && p(wall[a + 1]).z > p(lip[b + 1]).z)
+        ? wall[++a] : lip[++b];
+      if (top === (side > 0)) indices.push(i, j, k);
+      else indices.push(i, k, j);
+    }
+  }
+  if (side < 0) indices.push(outer.at(-2), arc[half], outer.at(-1));
+  else indices.push(outer.at(-2), outer.at(-1), arc[half]);
+  geometry.clearGroups();
+  geometry.setIndex(indices);
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+}
+
 // A stepped column with a moving end. Only the vertices belonging to the
 // piston end move. In particular the shoulder under 448's head and the
 // depth of the bore in the bucket both remain fixed throughout the stroke.
-export function movingColumn(mesh, profile, follows) {
+export function movingColumn(mesh, profile, follows, branch) {
   mesh.geometry.dispose();
   const geometry = latheSectionGeometry(profile, {segments: 96}).translate(0, 0, -CHECK_GAP);
+  const columnCount = geometry.attributes.position.count;
+  if (branch) openBranch(geometry, branch);
   mesh.geometry = geometry;
   mesh.material = waterVolumeMaterial({opacity: 0.28});
   mesh.userData.cutawaySection = true;
   const points = geometry.attributes.position;
   const moving = [];
-  for (let i = 0; i < points.count; i++) {
+  for (let i = 0; i < columnCount; i++) {
     const y = points.getY(i);
     if (follows(y)) moving.push([i, y]);
   }
@@ -41,6 +96,7 @@ export function checkWater(mesh, profile, {curve, radius, mouth, steps = 72} = {
   if (curve) {
     for (let i = 0; i <= steps; i++) {
       const p = curve.getPointAt(i / steps), t = curve.getTangentAt(i / steps);
+      if (!i && mouth) t.set(Math.sign(mouth.radius), 0, 0);
       // The following turned body starts on a horizontal ring.
       if (i === steps && profile.length) t.set(0, 1, 0);
       rings.push([p.x, p.y, radius, t.y, -t.x]);
@@ -57,7 +113,7 @@ export function checkWater(mesh, profile, {curve, radius, mouth, steps = 72} = {
   material.normalScale.setScalar(0.1);
   textures.dispose();
   const positions = [], uv = [], indices = [];
-  const segments = 32;
+  const segments = HALF_BRANCH_STEPS;
   const vertex = (row, across, depth, u, v) => {
     const [x, y, r, nx, ny] = row;
     const index = positions.length / 3;
@@ -153,8 +209,18 @@ export function finishPumpWater(model) {
     if (!mesh) continue;
     mesh.castShadow = mesh.receiveShadow = false;
     mesh.userData.noShadow = true;
-    if (mesh.userData.cutawaySection) mesh.material.side = THREE.DoubleSide;
+    if (mesh.userData.cutawaySection) {
+      mesh.material.side = THREE.FrontSide;
+      mesh.material.opacity = .51;
+    }
   }
-  if (b.chamberWater) b.chamberWater.material.opacity = .34;
+  // The rear section shows through the primed water. A moving hard
+  // shadow here reads as a separate dark body passing through the bore.
+  for (const wall of [b.barrel, b.suctionPipe, b.deliveryPipe, b.deliveryBell,
+    b.deliveryValveBody, b.pumpDeliveryPipe, b.chamberNeck, b.chamberShell, b.selectedOutlet]) {
+    if (!wall) continue;
+    wall.receiveShadow = false;
+    wall.userData.noShadow = true;
+  }
   return model;
 }

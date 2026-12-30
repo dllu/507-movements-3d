@@ -430,8 +430,18 @@ export function halfWaterBody(halfCurve, radius, { segments = 240, sides = 40, b
       tris.push(cross.dot(facing) >= 0 ? [{ p: hub, n }, { p: a, n }, { p: b, n }] : [{ p: hub, n }, { p: b, n }, { p: a, n }]);
     }
   }
-  const half = clipToNegativeX(tris);
-  return trianglesToGeometry([{ tris: half, mirror: false }, { tris: half, mirror: true }]);
+  // Keep the end cap available to the slicer and to the primed column
+  // at rest, but omit it while C opens directly into the spill sheet.
+  const shell = [], lid = [];
+  const outlet = rings[segments].center.y;
+  for (const tri of clipToNegativeX(tris)) {
+    const cap = tri.every(({p}) => Math.abs(p.y - outlet) < 1e-6);
+    (cap ? lid : shell).push(tri);
+  }
+  const geometry = trianglesToGeometry([shell, lid].flatMap(group =>
+    [false, true].map(mirror => ({tris: group, mirror}))));
+  geometry.userData.openMouthCount = shell.length * 6;
+  return geometry;
 }
 
 // The free surface of the water at height `level`: the section of the water
@@ -577,6 +587,8 @@ function sealFork(root) {
   let lastLevel = NaN;
   d.updateWorkingParts = (time, state) => {
     previous(time, state);
+    water.geometry.setDrawRange(0, b.dischargeJet.visible
+      ? water.geometry.userData.openMouthCount : water.geometry.attributes.position.count);
     const level = water.userData.waterLevelY;
     if (level === lastLevel) return;
     lastLevel = level;

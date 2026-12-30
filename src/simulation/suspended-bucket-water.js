@@ -17,12 +17,34 @@ export function bucketLoadGeometry() {
   return geometry;
 }
 
+// Capacity as a fraction of the upright frustum. Integrate the dry
+// circular segments from the low rim down to the first entirely wet
+// cross-section. Scaling the interval this way also resolves small tips.
+export function suspendedCapacity({ floor, rim, floorRadius: a, rimRadius: b }, tilt) {
+  const h = rim - floor, k = b - a, angle = Math.abs(tilt);
+  if (angle < 1e-9) return 1;
+  if (angle >= Math.atan2(h, k)) return 0;
+  const slope = h / Math.tan(angle), slices = 32;
+  const step = Math.min(1, 2 * b / (slope + k)) / slices;
+  let dry = 0;
+  for (let i = 0; i < slices; i++) {
+    const u = (i + .5) * step, r = b - k*u;
+    const d = THREE.MathUtils.clamp(slope*u - b, -r, r);
+    dry += r*r*Math.acos(d/r) - d*Math.sqrt(Math.max(0, r*r - d*d));
+  }
+  return Math.max(0, 1 - dry * step * 3 / (Math.PI * (a*a + a*b + b*b)));
+}
+
 export function fillSuspendedBucket(mesh, shape, tilt, fraction) {
-  const { floor, rim, floorRadius, rimRadius, fullRise } = shape;
+  const { floor, rim, floorRadius, rimRadius } = shape;
   const s = Math.sin(tilt), c = Math.cos(tilt);
   const bottom = c * floor - Math.abs(s) * floorRadius;
   const lip = c * rim - Math.abs(s) * rimRadius;
-  const level = Math.min(lip, bottom + fraction * fullRise);
+  // These buckets fill upright and begin tipping brim-full. During
+  // discharge their payload is limited by the low rim at every tilt.
+  const radius = Math.cbrt(floorRadius**3 + fraction * (rimRadius**3 - floorRadius**3));
+  const level = Math.abs(s) > 1e-9 ? lip
+    : floor + (rim-floor) * (radius-floorRadius) / (rimRadius-floorRadius);
   mesh.rotation.z = -tilt;
   mesh.visible = fraction > 0.01 && level > bottom + 1e-5;
   if (!mesh.visible) return;

@@ -128,7 +128,7 @@ function inlet(body, port, normal, volume, sump, levelAt) {
 // Invert the area below a horizontal plane in a tilted rectangle. The
 // distribution of height is the convolution of two uniform intervals.
 // This also covers a perfectly level box, without dividing by its slope.
-function writeBox(body, box, volume, angle, pivotY, z0, z1, port) {
+function writeBox(body, box, volume, angle, pivotY, z0, z1, port, poolLevel) {
   const { hx, hy, centre, orientation, corners } = box;
   const a = Math.sin(angle + orientation), b = Math.cos(angle + orientation);
   const x = 2 * hx * Math.abs(a), y = 2 * hy * Math.abs(b);
@@ -150,7 +150,8 @@ function writeBox(body, box, volume, angle, pivotY, z0, z1, port) {
     p = q; d = e;
   }
   const surface = pivotY + centre.x * Math.sin(angle) + centre.y * Math.cos(angle) + level;
-  body.mesh.userData.waterSurface.levels.x = surface;
+  // A flooded scoop has no second free surface inside it.
+  body.mesh.userData.waterSurface.levels.x = volume >= box.capacity - 1e-12 ? poolLevel : surface;
   for (let i = 0; i < rim.length; i++) {
     const start = rim[i], end = rim[(i + 1) % rim.length];
     const top = Math.abs(a * start.x + b * start.y - level) < 1e-10 && Math.abs(a * end.x + b * end.y - level) < 1e-10;
@@ -194,7 +195,7 @@ function writeChannel(body, run, { head, volume }) {
 }
 
 export function gutterWater({
-  cycleDuration, gutterPivot, layers, wallThickness, boreHalfWidth, flapFrames,
+  cycleDuration, gutterPivot, reservoirSurfaceY, layers, wallThickness, boreHalfWidth, flapFrames,
   rightBoxes, leftBoxes, rightBoxHalf, leftBoxHalf, diagonalAngle,
   elbows, topOutlet, freeTop, lowerMouth,
 }) {
@@ -209,6 +210,32 @@ export function gutterWater({
       sump: left ? 0.029 : 0.035, capacity: 4 * hx * hy * (z1 - z0),
     };
   });
+  // Size the open corner to leave one charge above the sump when the
+  // low edge clears the pool. At this angle the waterline intersects both
+  // upright walls, so the mean depth determines the retained volume.
+  const scoop = boxes[0];
+  const level = scoop.hy * (2 * (charge + scoop.sump) / scoop.capacity - 1);
+  const { x, y } = scoop.centre;
+  const pool = reservoirSurfaceY - gutterPivot.y;
+  const exitAngle = Math.asin(pool / Math.hypot(x, y + level)) - Math.atan2(y + level, x);
+  const scoopLip = new THREE.Vector3(x + scoop.hx, y + level - scoop.hx * Math.tan(exitAngle), 0);
+
+  // During immersion, integrate the rectangle below the actual pool
+  // surface. Allow a short filling interval as the lip first dips. On
+  // exit, the excess drains back into the pool over that same lip.
+  function scoopPickup(angle, entering) {
+    const a = Math.sin(angle), b = Math.cos(angle);
+    const immersion = pool - scoopLip.x * a - scoopLip.y * b;
+    if (immersion <= 0) return entering ? 0 : charge;
+    const dx = Math.abs(scoop.hx * a), dy = Math.abs(scoop.hy * b);
+    const dry = x * a + y * b + dx + dy - pool;
+    if (dry <= 0) return scoop.capacity - scoop.sump;
+    const small = Math.min(dx, dy), large = Math.max(dx, dy);
+    const fraction = dry < 2 * small ? dry * dry / (8 * dx * dy) : (dry - small) / (2 * large);
+    const filling = entering ? THREE.MathUtils.smootherstep(immersion, 0, 0.087) : 1;
+    return filling * (scoop.capacity * (1 - fraction) - scoop.sump);
+  }
+
   const mat = waterVolumeMaterial({ opacity: 0.59 });
   const vessels = boxes.map(({ centre, orientation }, i) => {
     const body = prism(mat, 'water-held-in-gutter-box-' + i, 44);
@@ -298,7 +325,7 @@ export function gutterWater({
     channels.push(run);
   }
   const runs = channels.map((run, i) => prism(mat, 'water-in-gutter-run-' + i, 12 * (run.stations.length + 4)));
-  function at(half, u) {
+  function at(half, u, angle) {
     const travel = clamp((u - start) / (finish - start));
     const boxVolumes = boxes.map((box, i) => box.sump + (i < 6 ? charge : 0));
     const serpentines = [0, 1].map(() => ({ inventory: 0, poured: 0, scooped: 0 }));
@@ -310,11 +337,15 @@ export function gutterWater({
     const pickup = half ? (charge - prime) * dip(0.06, 0.19) : 0;
     const recharge = half ? prime * dip(0.84, 0.97) : 0;
     serpentines[0].scooped = pickup + recharge;
-    serpentines[1].scooped = half ? charge * dip(0.09, 0.21) : 0;
+    serpentines[1].scooped = half ? scoopPickup(angle, u < 0.5) : 0;
     boxVolumes[0] += serpentines[1].scooped;
     const transfers = channels.map(run => {
       const { from, to, path, capacity } = run;
-      const progress = run.half === half ? travel : half;
+      // The first diagonal already contains a charge at the start of
+      // its stroke and has no upstream box to drain. Let it empty into
+      // the second right box during the descent, before the return.
+      const progress = run.half !== half ? half : from === null
+        ? clamp((u - start) / (0.51 - start)) : travel;
       let head = run.initial + run.distance * progress;
       if (from === null && progress === 0) {
         // Inverse of passed() on the straight portion of the charge.
@@ -353,9 +384,9 @@ export function gutterWater({
       attach(run.from, run.stations[0], false);
       attach(run.to, run.stations.at(-1), true);
     });
-    vessels.forEach((body, i) => writeBox(body, boxes[i], boxVolumes[i], swingAngle, gutterPivot.y, z0, z1, ports[i]));
+    vessels.forEach((body, i) => writeBox(body, boxes[i], boxVolumes[i], swingAngle, gutterPivot.y, z0, z1, ports[i], reservoirSurfaceY));
     runs.forEach((body, i) => writeChannel(body, channels[i], transfers[i]));
   }
-  return { boxes, channels, charge, outlets, at, write,
+  return { boxes, channels, charge, outlets, scoopLip, at, write,
     boxWater: vessels.map(body => body.mesh), channelWater: runs.map(body => body.mesh) };
 }

@@ -192,8 +192,8 @@ function bucketParts(bucket,water,height,top,bottom,handleRise){
 // place each frame (no allocation), falling freely from the lip to `endY`.
 function makePour(root,parts,endY,dims,rateAt,cyclePeriod){
   const n=18,path={points:Array.from({length:n+1},(_,k)=>new THREE.Vector3(0,-k*.05,0)),speeds:new Array(n+1).fill(1),times:Array.from({length:n+1},(_,k)=>k*.02)};
-  const stream=new WaterStream(path,{width:.13,thickness:.05,widthAxis:new THREE.Vector3(1,0,0),widthExponent:.5,
-    fadeIn:.05,foam:{start:.9,amount:.35},cyclePeriod,streakRate:1.6,opacity:.5});
+  const stream=new WaterStream(path,{width:.094,thickness:.053,widthAxis:new THREE.Vector3(1,0,0),widthExponent:.5,
+    foam:{start:.9,amount:.35},cyclePeriod,streakRate:1.6,opacity:.5});
   stream.userData.role='water-poured-from-tipped-bucket';stream.visible=false;root.add(stream);
   // Peak spill rate over the dwell, to scale the stream.
   let peak=1e-9;for(let i=0;i<=200;i++)peak=Math.max(peak,-rateAt(i/200));
@@ -206,10 +206,13 @@ function makePour(root,parts,endY,dims,rateAt,cyclePeriod){
     if(!stream.visible)return;
     const tipper=parts.tipper;tipper.updateWorldMatrix(true,false);
     lip.set(0,0,dims.top).applyMatrix4(tipper.matrixWorld);
+    // The sheet fans across the ear axis. Its orientation follows the
+    // bail as the operator draws and turns it away from the well.
+    stream.options.widthAxis.set(1,0,0).transformDirection(tipper.matrixWorld);
     axis.set(0,1,0).transformDirection(tipper.matrixWorld);
     // Out of the mouth, horizontally along the bucket's tipped axis.
     const reach=Math.hypot(axis.x,axis.z)||1,out=.6*Math.max(.3,reach)/reach;
-    const vx=out*axis.x,vy=.6*axis.y,vz=out*axis.z,g=9.81;
+    const vx=out*axis.x,vy=Math.min(0,.6*axis.y),vz=out*axis.z,g=9.81;
     const tEnd=(vy+Math.sqrt(vy*vy+2*g*Math.max(.01,lip.y-endY)))/g;
     for(let k=0;k<=n;k++){const t=tEnd*k/n;path.points[k].set(lip.x+vx*t,lip.y+vy*t-.5*g*t*t,lip.z+vz*t);path.speeds[k]=Math.hypot(vx,vy-g*t,vz);path.times[k]=t;}
     stream.flow=.3+.7*flow;stream.setPath(path);stream.update(time??0);

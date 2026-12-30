@@ -801,38 +801,16 @@ function dectolOscillatingColumn(movement) {
     waterBody.geometry.computeBoundingSphere();
   };
   for (const retired of [fallingJet, film, spillCurtain, waterCone, coneCrown, risingColumn]) retired.removeFromParent();
-  // Pass 106: the constant supply along the conduit and the discharge along
-  // the floor channel, as slow streaked currents inside their still bodies.
-  const upperDepth = upperInner - skin, lowerDepth = lowerInner - skin;
-  const currents = [
+  // The two currents share the exposed faces of the supply and receiver.
+  for (const [body, y, depth, from, to] of [
+    [reservoirWater, reservoirWaterY, upper, channelLeftX, 0],
+    [lowerWater, lowerWaterY, lowerInner - skin, 0, outletRightX],
+  ]) {
     flowingStreamSurface({
-      start: new THREE.Vector3(channelLeftX + 0.05, reservoirWaterY, -upperDepth / 2),
-      end: new THREE.Vector3(-0.30, reservoirWaterY, -upperDepth / 2),
-      halfWidth: upperDepth / 2 - 0.03,
-      depth: (reservoirWaterY - channelFloorY) / 2,
-      thickness: (reservoirWaterY - channelFloorY) / 2 - 0.035,
-      speed: 0.45,
-      cyclePeriod: cycleDuration,
-      streakLength: 0.9,
-      opacity: .29,
-      fade: 0.08,
-      role: 'constant-supply-current-along-conduit',
-    }),
-    flowingStreamSurface({
-      start: new THREE.Vector3(0.28, lowerWaterY, -lowerDepth / 2),
-      end: new THREE.Vector3(outletRightX - 0.03, lowerWaterY, -lowerDepth / 2),
-      halfWidth: lowerDepth / 2 - 0.04,
-      depth: (lowerWaterY - receiverFloorY) / 2,
-      thickness: (lowerWaterY - receiverFloorY) / 2 - 0.035,
-      speed: 0.45,
-      cyclePeriod: cycleDuration,
-      streakLength: 0.9,
-      opacity: .29,
-      fade: 0.08,
-      role: 'lower-discharge-current-along-floor-channel',
-    }),
-  ];
-  for (const current of currents) root.add(current);
+      body, start: new THREE.Vector3(from, y, -depth / 2), end: new THREE.Vector3(to, y, -depth / 2),
+      halfWidth: depth / 2, speed: 0.45, cyclePeriod: cycleDuration, streakLength: 0.9,
+    });
+  }
   const baseUpdate = update;
   const liveUpdate = (time) => {
     baseUpdate(time);
@@ -844,7 +822,6 @@ function dectolOscillatingColumn(movement) {
     const material = waterBody.material;
     if (material.map) material.map.offset.y = offset;
     if (material.normalMap) material.normalMap.offset.y = offset;
-    for (const current of currents) current.update(time);
   };
 
   const sourceState = stateAtInputAngle(0);

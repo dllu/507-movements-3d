@@ -536,10 +536,17 @@ function doubleLanternBellowsPump(movement) {
   // The riser water is a surface of revolution meeting its tube ring for
   // ring, and both stand open into the chest water below.
   const riserTube = new THREE.TubeGeometry(riserBend, 160, chest.riserInner - 0.005, 64, false);
+  // Three estimates the tangent with a forward difference at the end
+  // of a curve. The small tilt this gives the first ring makes one half
+  // overlap the turned foot and leaves a slit at the opposite side.
   const riserAngles = Array.from({length: 64}, (_, j) => {
     const p = riserTube.attributes.position;
-    return Math.atan2(p.getZ(j), p.getX(j));
+    const a = Math.atan2(p.getZ(j), p.getX(j));
+    const radius = chest.riserInner - 0.005;
+    p.setXYZ(j, radius * Math.cos(a), chest.riserStraightTop, radius * Math.sin(a));
+    return a;
   });
+  riserTube.attributes.position.copyAt(64, riserTube.attributes.position, 0);
   const riserFoot = chest.partitionInner - 1.5 * waterGap;
   const riserWaterProfile = [[chest.topLow - waterGap, riserFoot], [chest.topHigh, riserFoot],
     ...flare(chest.partitionInner, chest.partitionInner - chest.riserInner).slice(1).map(([y, r]) => [y, r - 0.005]),

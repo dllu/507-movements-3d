@@ -246,9 +246,9 @@ test('movement 442 pots successively fill, carry, and empty with no overlapping 
     model.root.userData;
   const degrees = (value) => THREE.MathUtils.degToRad(value);
 
-  const entry = potStateAtWorldAngle(degrees(220));
-  const pickupMiddle = potStateAtWorldAngle(degrees(262.5));
-  const exit = potStateAtWorldAngle(degrees(305));
+  const entry = potStateAtWorldAngle(degrees(239));
+  const pickupMiddle = potStateAtWorldAngle(degrees(248.5));
+  const exit = potStateAtWorldAngle(degrees(258));
   const rising = potStateAtWorldAngle(degrees(20));
   const dumpStart = potStateAtWorldAngle(degrees(78));
   const dumpPeak = potStateAtWorldAngle(degrees(90));
@@ -257,7 +257,7 @@ test('movement 442 pots successively fill, carry, and empty with no overlapping 
 
   near(entry.potFill, 0, 0, 'empty pot enters current');
   near(pickupMiddle.potFill, 0.5, 3e-15,
-    'pot half fills across immersion arc');
+    'pot half fills early in immersion');
   near(exit.potFill, 1, 2e-15, 'pot leaves stream full');
   near(rising.potFill, 1, 0, 'pot carries water up right side');
   near(dumpStart.potFill, 1, 2e-15,

@@ -28,9 +28,14 @@ for (const id of [445, 446]) {
     m.update(0); const a = body.material.map.offset.y;
     m.update(T); const b = body.material.map.offset.y;
     assert.ok(Math.abs(THREE.MathUtils.euclideanModulo(a - b + 0.5, 1) - 0.5) < 1e-6);
-    for (const role of ['constant-supply-current-along-conduit', 'lower-discharge-current-along-floor-channel']) {
-      const [current] = byRole(m.root, role);
-      assert.ok(current?.userData.waterStream, role);
+    const {reservoirWater, lowerWater} = m.root.userData.blocks;
+    for (const water of [reservoirWater, lowerWater]) {
+      const {map, travel} = water.userData.waterCurrent;
+      assert.ok(map.isTexture);
+      const start = travel.value;
+      m.update(.07 * T);
+      assert.notEqual(travel.value, start);
+      m.update(T);
     }
   });
 }

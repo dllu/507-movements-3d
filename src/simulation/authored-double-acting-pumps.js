@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { horizontalPlate } from './horizontal-turbine-solids.js';
 import { mergePassageParts } from './finite-fluid-passages.js';
 import { circle, plate, poly, polygonClipping } from './finite-plate-geometry.js';
+import { withoutPlaneFaces } from './stacked-fluid-volume.js';
 import { waterVolumeMaterial } from './water-volume.js';
 import {
   PALETTE,
@@ -408,29 +409,36 @@ function doubleActingPump(movement) {
     rect(147, 442, 378, 452), rect(185, 104, 377, 114),
     rect(212.5, 134, 216, 145), rect(374.5, 128, 376.5, 137), rect(202.5, 434, 206, 442), rect(374.5, 434, 377.5, 442),
   ];
-  const chamber = rect(216, 114, 330, 442);
+  // Keep the four transverse mouths in the fixed manifold. Join the two
+  // moving columns to it inside the straight bore. Only the piston ends
+  // of these columns have caps. Side walls across the mouths would show
+  // through the fluid when the model is turned.
+  const upperJoin = sy(158), lowerJoin = sy(396);
+  const chamber = rect(216, 158, 330, 396);
+  const back = -casingHalfDepth + 0.004;
+  const manifold = plate(polygonClipping.difference(inside, ...solids, chamber), back, waterFrontZ);
   const passageWater = addRole(new THREE.Mesh(
-    plate(polygonClipping.difference(inside, ...solids, chamber), -casingHalfDepth + 0.004, waterFrontZ),
+    withoutPlaneFaces(withoutPlaneFaces(manifold, 'y', upperJoin, -1), 'y', lowerJoin, 1),
     waterMaterial,
   ), 'water-filling-passages-A-B-and-valve-ports');
-  passageWater.renderOrder = 1;
-  root.add(passageWater);
-  const chamberBox = () => {
-    const back = -casingHalfDepth + 0.004;
+  const chamberBox = upper => {
     const geometry = new THREE.BoxGeometry(sx(330) - sx(216), 1, waterFrontZ - back);
     geometry.translate((sx(216) + sx(330)) / 2, 0.5, (waterFrontZ + back) / 2);
-    return geometry;
+    return withoutPlaneFaces(geometry, 'y', upper ? 1 : 0, upper ? 1 : -1);
   };
-  const upperChamberWater = addRole(new THREE.Mesh(chamberBox(), waterMaterial),
+  const upperChamberWater = addRole(new THREE.Mesh(chamberBox(true), waterMaterial),
     'water-in-upper-chamber-above-piston');
-  const lowerChamberWater = addRole(new THREE.Mesh(chamberBox(), waterMaterial),
+  const lowerChamberWater = addRole(new THREE.Mesh(chamberBox(false), waterMaterial),
     'water-in-lower-chamber-below-piston');
-  for (const water of [upperChamberWater, lowerChamberWater]) { water.renderOrder = 1; root.add(water); }
-  const setChamberWater = (state) => {
+  for (const water of [passageWater, upperChamberWater, lowerChamberWater]) {
+    water.renderOrder = 1;
+    root.add(water);
+  }
+  const setChamberWater = state => {
     upperChamberWater.position.y = state.pistonTopY + 0.004;
-    upperChamberWater.scale.y = Math.max(1e-4, upperChamberEndY - state.pistonTopY - 0.004);
-    lowerChamberWater.position.y = lowerChamberEndY;
-    lowerChamberWater.scale.y = Math.max(1e-4, state.pistonBottomY - 0.004 - lowerChamberEndY);
+    upperChamberWater.scale.y = upperJoin - upperChamberWater.position.y;
+    lowerChamberWater.position.y = lowerJoin;
+    lowerChamberWater.scale.y = state.pistonBottomY - 0.004 - lowerJoin;
   };
 
   const flapAngleFor = (open) => -maximumFlapAngle * open;

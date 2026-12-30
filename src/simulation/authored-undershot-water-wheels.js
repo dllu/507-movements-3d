@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {ring,plate,poly,sector,polygonClipping} from './finite-plate-geometry.js';
-import {wheelBearings,makeCellWaterGeometry,updateCellWater} from './water-wheel-solids.js';
-import {WaterStream,collectWaterStreams,guidedPath,waterStreamMaterial} from './water-stream.js';
+import {wheelBearings} from './water-wheel-solids.js';
+import {collectWaterStreams,waterStreamMaterial} from './water-stream.js';
 import {
   PALETTE,
   markShadows,
@@ -396,22 +396,6 @@ function undershotWaterWheel(movement) {
   channelWater.userData.role =
     'left-to-right-lower-stream-driving-paddle-bottoms';
   root.add(channelWater);
-  // The same water moving: one continuous guided sheet just under the free
-  // surface, from the head pond, down through the opening under the leaf and
-  // along the tail race past the dipping floats. Its streaks carry the flow.
-  const streamPoints = [
-    new THREE.Vector3(gateX - 0.9, leafBottomY - 0.3, 0),
-    new THREE.Vector3(gateX, leafBottomY - 0.34, 0),
-    ...sampleXs(gateX + 0.6, raceRightX - 0.08, 12).map((x) => new THREE.Vector3(x, tailSurfaceY(x) - 0.2, 0)),
-  ];
-  const flowSheet = new WaterStream(guidedPath(streamPoints, {
-    speedAt: (u) => 1.2 + 3.4 * Math.min(1, u * 3), samples: 60,
-  }), {
-    width: channelHalfWidth - 0.03, thickness: 0.16, widthAxis: new THREE.Vector3(0, 0, 1),
-    widthExponent: 0, fadeIn: 0.1, fadeOut: 0.05, cyclePeriod: cycleDuration, streakRate: 0.8, opacity: 0.32,
-  });
-  flowSheet.userData.role = 'flow-under-sluice-leaf-down-apron-to-tail-race';
-  root.add(flowSheet);
   const updateWater = collectWaterStreams(root);
 
   // Sluice: Brown draws two slotted posts with the leaf sliding between them,

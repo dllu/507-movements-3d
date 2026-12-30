@@ -41,6 +41,7 @@ import { PALETTE } from './primitives.js';
 //     fadeIn, fadeOut      path fractions over which alpha ramps
 //     foam                 {start, amount}: whitening toward the end (strike)
 //     radialSegments       section vertices (default 12)
+//     rectangular          four flat sides, for open channels and slots
 //     section              optional (i, u, [a, b]) => [a, b]: final say on
 //                          the half-width / half-thickness at sample i (a
 //                          curtain bounded by a wheel rim, say); opt-in
@@ -87,7 +88,7 @@ export function mulberry32(seed) {
 // canvas, so the same code runs offline). Streaks are long along v (the
 // flow) and narrow across u.
 let sharedTextures = null;
-function streakTextures() {
+export function streakTextures() {
   if (sharedTextures) return sharedTextures;
   const W = 64, H = 128;
   const random = mulberry32(507);
@@ -325,6 +326,16 @@ const smooth01 = (s) => {
   return x * x * (3 - 2 * x);
 };
 
+// Coordinates in the across/normal frame, then the side normal.
+// Split corners for shading, with the same texture coordinate on both
+// copies. There is no strip between duplicate vertices.
+const rectangle = [
+  [-1, -1, 0, -1], [1, -1, 0, -1],
+  [1, -1, 1, 0], [1, 1, 1, 0],
+  [1, 1, 0, 1], [-1, 1, 0, 1],
+  [-1, 1, -1, 0], [-1, -1, -1, 0],
+];
+
 export class WaterStream extends THREE.Mesh {
   constructor(path, {
     width = 0.1,
@@ -337,6 +348,7 @@ export class WaterStream extends THREE.Mesh {
     fadeOut = 0,
     foam = null,
     radialSegments = 12,
+    rectangular = false,
     capStart = true,
     capEnd = true,
     cyclePeriod = null,
@@ -349,7 +361,8 @@ export class WaterStream extends THREE.Mesh {
     section = null,
   } = {}) {
     const n = path.points.length;
-    const ring = radialSegments + 1;
+    const ring = rectangular ? rectangle.length : radialSegments + 1;
+    const step = rectangular ? 2 : 1;
     // Leave a ring open where a joined vessel continues this stream.
     const caps = [];
     if (capStart) caps.push([0, -1]);
@@ -363,7 +376,7 @@ export class WaterStream extends THREE.Mesh {
     geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 4), 4));
     const indices = [];
     for (let i = 0; i < n - 1; i += 1) {
-      for (let j = 0; j < radialSegments; j += 1) {
+      for (let j = 0; j < ring - 1; j += step) {
         const a = i * ring + j, b = a + ring;
         // Wound so the front face is the outside (matches the normals).
         indices.push(a, a + 1, b, b, a + 1, b + 1);
@@ -371,7 +384,7 @@ export class WaterStream extends THREE.Mesh {
     }
     for (const [cap, [, sign]] of caps.entries()) {
       const centre = n * ring + cap * (ring + 1);
-      for (let j = 0; j < radialSegments; j += 1) {
+      for (let j = 0; j < ring - 1; j += step) {
         const a = centre + 1 + j;
         if (sign < 0) indices.push(centre, a + 1, a); else indices.push(centre, a, a + 1);
       }
@@ -381,8 +394,9 @@ export class WaterStream extends THREE.Mesh {
     this.renderOrder = 2;
     this.userData.waterStream = true;
     this.caps = caps;
+    this.ringSize = ring;
     this.options = {width, thickness, widthAxis, widthExponent, spread, fadeIn, fadeOut, foam,
-      radialSegments, minThickness, streakAcross, section};
+      radialSegments, rectangular, minThickness, streakAcross, section};
     this.flow = flow;
     this.path = path;
     const rate = cyclePeriod ? Math.max(1, Math.round(streakRate * cyclePeriod)) / cyclePeriod : streakRate;
@@ -436,10 +450,10 @@ export class WaterStream extends THREE.Mesh {
   }
 
   #write() {
-    const {radialSegments, widthAxis, fadeIn, fadeOut, foam, streakAcross} = this.options;
+    const {radialSegments, rectangular, widthAxis, fadeIn, fadeOut, foam, streakAcross} = this.options;
     const {points, times} = this.path;
     const n = points.length;
-    const ring = radialSegments + 1;
+    const ring = this.ringSize;
     const g = this.geometry;
     const P = g.attributes.position.array, N = g.attributes.normal.array;
     const UV = g.attributes.uv.array, C = g.attributes.color.array;
@@ -469,16 +483,18 @@ export class WaterStream extends THREE.Mesh {
       let whiten = 0;
       if (foam) whiten = (foam.amount ?? 0.6) * smooth01((u - foam.start) / Math.max(1e-6, 1 - foam.start));
       color.copy(tint).lerp(white, whiten);
-      for (let j = 0; j <= radialSegments; j += 1) {
-        const theta = (j / radialSegments) * Math.PI * 2;
-        const c = Math.cos(theta), s = Math.sin(theta);
+      for (let j = 0; j < ring; j += 1) {
+        const fraction = rectangular ? Math.ceil(j / 2) / 4 : j / radialSegments;
+        const c = rectangular ? rectangle[j][0] : Math.cos(fraction * Math.PI * 2);
+        const s = rectangular ? rectangle[j][1] : Math.sin(fraction * Math.PI * 2);
         point.copy(p).addScaledVector(across, a * c).addScaledVector(normal, b * s);
         const k = target + j;
         P[k * 3] = point.x; P[k * 3 + 1] = point.y; P[k * 3 + 2] = point.z;
         if (capSign) nn.copy(tangent).multiplyScalar(capSign);
+        else if (rectangular) nn.copy(across).multiplyScalar(rectangle[j][2]).addScaledVector(normal, rectangle[j][3]);
         else nn.copy(across).multiplyScalar(c * b).addScaledVector(normal, s * a).normalize();
         N[k * 3] = nn.x; N[k * 3 + 1] = nn.y; N[k * 3 + 2] = nn.z;
-        UV[k * 2] = (j / radialSegments) * streakAcross;
+        UV[k * 2] = fraction * streakAcross;
         UV[k * 2 + 1] = times[i] * rate;
         C[k * 4] = color.r; C[k * 4 + 1] = color.g; C[k * 4 + 2] = color.b; C[k * 4 + 3] = alpha;
       }

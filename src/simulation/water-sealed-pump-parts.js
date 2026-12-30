@@ -83,7 +83,19 @@ export function correctWaterSealedPump(root){
  for(let i=0;i<waterY.count;i++){const dy=trialY.getY(i)-waterY.getY(i);if(Math.abs(dy-.0123)<1e-4)rimVertices.push(i);else if(Math.abs(dy-.0456)<1e-4)innerVertices.push(i);}
  trial.dispose();
  replace(b.outerWater,waterGeometry);b.outerWater.position.y=0;b.outerWater.userData.role='water-in-tub-round-and-under-the-bell';
- const setWaterLevels=(rim,inner)=>{for(const i of rimVertices)waterY.setY(i,rim);for(const i of innerVertices)waterY.setY(i,inner);waterY.needsUpdate=true;};
+ // Pressure changes the level under the bell alone. Join its depth tint
+ // to the bath below the moving rim, inside the thickness of the wall.
+ const levels = new THREE.Vector2(inner0, g.externalWaterLineY);
+ const column = new THREE.Vector4(0, (bellBore + bellBelly) / 2, rim0, rim0 + .04);
+ b.outerWater.userData.waterSurface = {levels, column};
+ const setWaterLevels = (rim, inner) => {
+  levels.x = inner;
+  column.z = rim;
+  column.w = rim + Math.max(.001, Math.min(.04, (Math.min(inner, levels.y) - rim) / 2));
+  for (const i of rimVertices) waterY.setY(i, rim);
+  for (const i of innerVertices) waterY.setY(i, inner);
+  waterY.needsUpdate = true;
+ };
  for(const sheet of[b.outerWaterSurface,b.internalWaterSurface]){sheet.removeFromParent();sheet.geometry.dispose();}
  delete b.outerWaterSurface;delete b.internalWaterSurface;
  // Ideal check thresholds determine the event; finite display lift eases at each event.

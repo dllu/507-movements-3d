@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {plate,poly} from './finite-plate-geometry.js';
 import {correctWaterLiftParts} from './well-scoop-gutter-parts.js';
 import {WaterStream,collectWaterStreams,guidedPath,ballisticPath,joinPaths} from './water-stream.js';
 import {
@@ -138,7 +139,7 @@ function bailingScoop(movement) {
   const pitmanLength = selectedSourceNotch.distanceTo(sourceScoopConnection);
   const intakeLipLocal = new THREE.Vector3(3.43, -0.08, 0);
   // The spout beyond the pivot, over the ridge (Brown's beak).
-  const outletLocal = new THREE.Vector3(-0.58, -0.21, 0);
+  const outletLocal = new THREE.Vector3(-.62, -.20, 0);
   const groundY = -1.92;
 
   const solveOutput = (
@@ -460,26 +461,14 @@ function bailingScoop(movement) {
     scoop.add(plate);
     return plate;
   });
-  const floorPoints = [
-    new THREE.Vector3(-0.58, -0.24, 0),
-    new THREE.Vector3(0.0, -0.24, 0),
-    new THREE.Vector3(0.15, -0.08, 0),
-    new THREE.Vector3(1.78, -0.88, 0),
-    new THREE.Vector3(2.56, -1.20, 0),
-    new THREE.Vector3(3.24, -0.92, 0),
-    new THREE.Vector3(3.43, -0.08, 0),
-  ];
+  // Mitre the planks along the side-plate outline. A hump just behind
+  // the pivot used to intersect the shaft and dam the raised outlet.
+  const outside = [[-.62,-.31],[0,-.31],[.12,-.31],[1.78,-.88],[2.56,-1.20],[3.24,-.92],[3.43,-.08]];
+  const inside = [[-.62,-.24],[0,-.24],[.132,-.24],[1.804,-.805],[2.56,-1.124],[3.18,-.87],[3.355,-.11]];
   const scoopFloor = [];
-  for (let index = 0; index < floorPoints.length - 1; index += 1) {
-    const start = floorPoints[index];
-    const end = floorPoints[index + 1];
-    const delta = end.clone().sub(start);
-    const floor = new THREE.Mesh(
-      new THREE.BoxGeometry(delta.length(), 0.075, 0.76),
-      scoopMaterial,
-    );
-    floor.position.copy(start).add(end).multiplyScalar(0.5);
-    floor.rotation.z = Math.atan2(delta.y, delta.x);
+  for (let i = 0; i < outside.length - 1; i++) {
+    const profile = poly([outside[i], outside[i+1], inside[i+1], inside[i]]);
+    const floor = new THREE.Mesh(plate(profile, -.35, .35), scoopMaterial);
     scoop.add(floor);
     scoopFloor.push(floor);
   }
@@ -576,13 +565,14 @@ function bailingScoop(movement) {
   // whose flow follows the emptying rate.
   const highState = stateAtInputAngle(FULL_TURN * (liftEndPhase + dischargeEndPhase) / 2);
   const highPoint = (x, y) => scoopPivot.clone().add(rotateLocal(new THREE.Vector3(x, y, 0), highState.scoopAngle));
-  const spoutLip = highPoint(-0.58, -0.17);
-  const spoutDirection = highPoint(-0.58, -0.17).sub(highPoint(0, -0.17)).normalize();
-  // Pass 90: the run-off leaves the draining water in the bucket as a sheet
-  // the width of the scoop's mouth (0.68 between the side plates), deep
-  // enough to read from the front, and pours off the spout lip.
-  const dischargeRun = () => guidedPath([highPoint(1.78, -0.80), highPoint(0.95, -0.42), highPoint(0.15, -0.02),
-    highPoint(0.0, -0.17), spoutLip], {speedAt: (u) => 0.7 + 0.7 * u, samples: 32});
+  const spoutLip = highPoint(outletLocal.x, outletLocal.y);
+  const spoutDirection = spoutLip.clone().sub(highPoint(0, outletLocal.y)).normalize();
+  // A narrow rectangular passage runs under the trunnion. Follow the
+  // actual straight floor segments to keep the sheet below the shaft.
+  const dischargeRun = () => joinPaths(
+    guidedPath([highPoint(1.46, -.646), highPoint(.132, -.20)], {speed: .96, samples: 20}),
+    guidedPath([highPoint(.132, -.20), spoutLip], {speedAt: u => .96 + .44*u, samples: 12}),
+  );
   const dischargeFullPath = joinPaths(
     dischargeRun(),
     ballisticPath({origin: spoutLip, velocity: spoutDirection.clone().multiplyScalar(1.4), endY: -0.60, samples: 16}),
@@ -601,26 +591,9 @@ function bailingScoop(movement) {
       dischargePath.times[i] = dischargeFullPath.times[k] * (1 - w) + dischargeFullPath.times[k + 1] * w;
     }
   };
-  // p105: Brown's beak gathers the mouth-wide run-off into one jet. Past
-  // the lip the sheet (0.68 across, seen edge-on from the front) closes
-  // over the first 0.22 of its fall into a round jet of the same section
-  // area, so the pour reads from the plate's front view as a falling
-  // stream about 0.4 thick instead of a 0.24 sliver.
-  const jetFormLength = 0.22;
-  const lipX = spoutLip.x;
-  const initialDischarge = joinPaths(
-    dischargeRun(),
-    ballisticPath({origin: spoutLip, velocity: spoutDirection.multiplyScalar(1.4), endY: -0.60, samples: 16}),
-  );
-  let dischargePoints = initialDischarge.points;
-  const dischargeStream = addRole(new WaterStream(initialDischarge, {width: 0.34, thickness: 0.12, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.15,
-    section: (i, u, [a, b]) => {
-      const beyond = lipX - dischargePoints[i].x;
-      if (!(beyond > 0)) return [a, b];
-      const t = Math.min(1, beyond / jetFormLength), w = t * t * (3 - 2 * t), r = Math.sqrt(a * b);
-      return [a + (r - a) * w, b + (r - b) * w];
-    },
-    foam: {start: 0.9, amount: 0.4}, cyclePeriod: cycleDuration, streakRate: 1.2, opacity: 0.5}),
+  const dischargeStream = addRole(new WaterStream(dischargePath, {
+    rectangular: true, width: .346, thickness: .032, widthExponent: .08,
+    foam: {start: .9, amount: .4}, cyclePeriod: cycleDuration, streakRate: 1.2, opacity: .62}),
   'intermittent-discharge-from-raised-scoop-to-left-channel');
   root.add(dischargeStream);
   const maximumDischargeRate = 1.875 / ((dischargeEndPhase - liftEndPhase) * cycleDuration);
@@ -651,7 +624,6 @@ function bailingScoop(movement) {
       if (state.waterFraction < 0.5) setDischargeReach(1, 1 - Math.min(1, dischargeFlow / 0.3));
       else setDischargeReach(Math.min(1, dischargeFlow / 0.3));
       dischargeStream.flow = Math.max(0.004, dischargeFlow);
-      dischargePoints = dischargePath.points;
       dischargeStream.setPath(dischargePath);
     }
     updateStreams(time);

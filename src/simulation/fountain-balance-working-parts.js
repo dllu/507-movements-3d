@@ -29,7 +29,13 @@ export function correctBalancePumps(root){
    a.inletSeat=add(root,horizontalRing(.09,g.cylinderInnerRadius,-.05,0),a.inletValve.material,'finite-inlet-check-seat');a.inletSeat.position.set(x,g.cylinderBottomY+.12-.0225,0);
    a.deliverySeat=add(root,horizontalRing(.10,.17,-.05,0),a.deliveryValve.material,'finite-delivery-check-seat');a.deliverySeat.position.set(x,-.6725,.55);
    a.deliveryBody=add(root,horizontalTurned([[-.25,.08],[-.25,.11],[-.18,.205],[.18,.205],[.25,.11],[.25,.08],[.18,.17],[-.18,.17]]),a.cylinder.material,'finite-delivery-check-chamber');a.deliveryBody.position.set(x,-.65,.55);
-   const lower=new THREE.CatmullRomCurve3([new THREE.Vector3(x,-1.03,.20),new THREE.Vector3(x,-1.03,.40),new THREE.Vector3(x,-.90,.55)]);
+   // Enter each check on its axis so the elbow ends in a horizontal
+   // ring, seated all around the bottom of the vertical check housing.
+   const lower=new THREE.CurvePath();
+   lower.add(new THREE.LineCurve3(new THREE.Vector3(x,-1.03,.20),new THREE.Vector3(x,-1.03,.42)));
+   const k=.13*4/3*Math.tan(Math.PI/8);
+   lower.add(new THREE.CubicBezierCurve3(new THREE.Vector3(x,-1.03,.42),new THREE.Vector3(x,-1.03,.42+k),
+     new THREE.Vector3(x,-.90-k,.55),new THREE.Vector3(x,-.90,.55)));
    const upper=new THREE.CatmullRomCurve3([new THREE.Vector3(x,-.40,.55),new THREE.Vector3(x,.20,.55),new THREE.Vector3(a.side*.34,.48,.55),new THREE.Vector3(0,.62,.55)]);
    replace(a.deliveryPipe,mergePassageParts([curvedPipeWall(lower,.08,.11,40),curvedPipeWall(upper,.08,.11,64)]));
    const flow=new THREE.CurvePath();flow.add(lower);flow.add(new THREE.LineCurve3(lower.getPoint(1),upper.getPoint(0)));flow.add(upper);replace(a.deliveryWater,new THREE.TubeGeometry(flow,96,.052,12,false));

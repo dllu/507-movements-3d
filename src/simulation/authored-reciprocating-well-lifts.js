@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { waterVolumeGeometry, waterVolumeMaterial } from './water-volume.js';
-import {WaterStream,collectWaterStreams} from './water-stream.js';
-import { bucketLoadGeometry, fillSuspendedBucket } from './suspended-bucket-water.js';
+import {WaterStream,collectWaterStreams,guidedPath} from './water-stream.js';
+import { bucketLoadGeometry, fillSuspendedBucket, suspendedCapacity } from './suspended-bucket-water.js';
 import {replaceWithLaidRope} from './laid-rope.js';
 import { plate, poly, circle, polygonClipping } from './finite-plate-geometry.js';
 import {correctWaterLiftParts} from './well-scoop-gutter-parts.js';
@@ -177,7 +177,29 @@ function reciprocatingWellLift(movement) {
   const bucketRadius = 0.34;
   const bucketHandleRise = 0.48;
   const bucketCenterOffset = bucketHandleRise + bucketHeight / 2;
-  const maximumBucketTilt = THREE.MathUtils.degToRad(38);
+  const payload = {
+    floor: -bucketHandleRise - bucketHeight + .04,
+    rim: -bucketHandleRise - .008,
+    floorRadius: bucketRadius * .76 - .034,
+    rimRadius: bucketRadius - .055,
+  };
+  const maximumBucketTilt = THREE.MathUtils.degToRad(86);
+  // The tipped wall must pass horizontal to drain. The returning
+  // bucket stays empty even as its capacity grows again.
+  const draining = (tilt) => {
+    const {value, firstDerivativeByPhase: speed, secondDerivativeByPhase: acceleration} = tilt;
+    if (Math.abs(value) < 1e-9) return fixedProfile(1);
+    const h = 1e-4;
+    const before = suspendedCapacity(payload, value - h);
+    const load = suspendedCapacity(payload, value);
+    const after = suspendedCapacity(payload, value + h);
+    const slope = (after-before) / (2*h);
+    return {
+      value: load,
+      firstDerivativeByPhase: slope * speed,
+      secondDerivativeByPhase: slope * acceleration + (before - 2*load + after) * speed*speed / (h*h),
+    };
+  };
   const tappetHalfLength = Math.abs(leftRopeX);
   const tappetPivot = new THREE.Vector3(0, 0.72, 0.07);
   const tappetAngleMagnitude = Math.asin(
@@ -326,8 +348,6 @@ function reciprocatingWellLift(movement) {
     let leftTiltProfile = fixedProfile(0);
     let rightTiltProfile = fixedProfile(0);
     if (phase < exchangeLeftEndPhase) {
-      leftWaterProfile = transitionProfile(
-        phase, 0, exchangeLeftEndPhase, 1, 0);
       rightWaterProfile = transitionProfile(
         phase, 0, exchangeLeftEndPhase, 0, 1);
       const middle = exchangeLeftEndPhase / 2;
@@ -338,20 +358,20 @@ function reciprocatingWellLift(movement) {
         ? transitionProfile(phase, 0, middle, 0, maximumBucketTilt)
         : transitionProfile(phase, middle, exchangeLeftEndPhase,
           maximumBucketTilt, 0);
+      leftWaterProfile = phase < middle ? draining(leftTiltProfile) : fixedProfile(0);
     } else if (phase < rightLiftEndPhase) {
       leftWaterProfile = fixedProfile(0);
       rightWaterProfile = fixedProfile(1);
     } else if (phase < exchangeRightEndPhase) {
       leftWaterProfile = transitionProfile(
         phase, rightLiftEndPhase, exchangeRightEndPhase, 0, 1);
-      rightWaterProfile = transitionProfile(
-        phase, rightLiftEndPhase, exchangeRightEndPhase, 1, 0);
       const middle = (rightLiftEndPhase + exchangeRightEndPhase) / 2;
       rightTiltProfile = phase < middle
         ? transitionProfile(phase, rightLiftEndPhase, middle,
           0, -maximumBucketTilt)
         : transitionProfile(phase, middle, exchangeRightEndPhase,
           -maximumBucketTilt, 0);
+      rightWaterProfile = phase < middle ? draining(rightTiltProfile) : fixedProfile(0);
     } else {
       leftWaterProfile = fixedProfile(1);
       rightWaterProfile = fixedProfile(0);
@@ -418,12 +438,13 @@ function reciprocatingWellLift(movement) {
     const rightBailY = lowBailY + ropeDisplacement;
     const leftBucketTilt = leftTiltProfile.value;
     const rightBucketTilt = rightTiltProfile.value;
-    const leftBucketPivot = new THREE.Vector3(leftRopeX, leftBailY, ropeZ);
-    const rightBucketPivot = new THREE.Vector3(
-      rightRopeX,
-      rightBailY,
-      ropeZ,
-    );
+    // Keep the bail hanging from the vertical rope. The body turns
+    // about the rim ears, so its base can swing clear of the tappet.
+    const tiltedFrame = (x, y, tilt) => new THREE.Vector3(
+      x - bucketHandleRise * Math.sin(tilt),
+      y + bucketHandleRise * (Math.cos(tilt) - 1), ropeZ);
+    const leftBucketPivot = tiltedFrame(leftRopeX, leftBailY, leftBucketTilt);
+    const rightBucketPivot = tiltedFrame(rightRopeX, rightBailY, rightBucketTilt);
     const centerOffset = new THREE.Vector3(0, -bucketCenterOffset, 0);
     const leftBucketCenter = centerOffset.clone()
       .applyAxisAngle(new THREE.Vector3(0, 0, 1), leftBucketTilt)
@@ -1009,11 +1030,11 @@ function reciprocatingWellLift(movement) {
     rim.position.y = -bucketHandleRise;
     bucket.add(rim);
     const handleCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.29, -bucketHandleRise, 0),
+      new THREE.Vector3(-bucketRadius, -bucketHandleRise, 0),
       new THREE.Vector3(-0.20, -0.14, 0),
       new THREE.Vector3(0, 0, 0),
       new THREE.Vector3(0.20, -0.14, 0),
-      new THREE.Vector3(0.29, -bucketHandleRise, 0),
+      new THREE.Vector3(bucketRadius, -bucketHandleRise, 0),
     ], false, 'centripetal');
     const handle = new THREE.Mesh(
       new THREE.TubeGeometry(handleCurve, 40, 0.032, 10, false),
@@ -1028,7 +1049,7 @@ function reciprocatingWellLift(movement) {
     const water = addRole(new THREE.Mesh(bucketLoadGeometry(), waterVolumeMaterial({opacity: 0.5})), `${side}-bucket-water-payload`);
     water.renderOrder = 1;
     bucket.add(water);
-    return { body, bucket, water };
+    return { body, bucket, handle, water };
   };
   const leftBucket = makeBucket('left');
   const rightBucket = makeBucket('right');
@@ -1070,15 +1091,17 @@ function reciprocatingWellLift(movement) {
   };
   const leftTrough = makeTrough('left');
   const rightTrough = makeTrough('right');
-  const troughWaterGeometry = new THREE.BoxGeometry(1.17, 0.05, 0.92).translate(0, -0.025, 0);
-  const leftTroughWater = new THREE.Mesh(troughWaterGeometry, waterVolumeMaterial({opacity: 0.45}));
-  leftTroughWater.userData.role = 'water-running-in-left-trough';
-  leftTroughWater.position.x = -0.03;
-  leftTrough.add(leftTroughWater);
-  const rightTroughWater = new THREE.Mesh(troughWaterGeometry, waterVolumeMaterial({opacity: 0.45}));
-  rightTroughWater.userData.role = 'water-running-in-right-trough';
-  rightTroughWater.position.x = 0.03;
-  rightTrough.add(rightTroughWater);
+  for (const [trough, side, sign] of [[leftTrough, 'left', -1], [rightTrough, 'right', 1]]) {
+    const path = guidedPath([
+      new THREE.Vector3(-sign * .561, -.024, 0),
+      new THREE.Vector3(sign * .621, -.024, 0),
+    ], {speed: .42, samples: 16});
+    const water = new WaterStream(path, {
+      rectangular: true, width: .462, thickness: .024, cyclePeriod: cycleDuration, opacity: .5,
+    });
+    water.userData.role = `water-running-in-${side}-trough`;
+    trough.add(water);
+  }
 
   const tappet = addRole(new THREE.Group(),
     'central-vibrating-tappet-struck-by-each-ascending-bucket');
@@ -1138,19 +1161,14 @@ function reciprocatingWellLift(movement) {
   ), 'arm-linking-vibrating-tappet-to-traversing-worm-step');
   root.add(selectorLink);
 
-  const payload = {
-    floor: -bucketHandleRise - bucketHeight + 0.04,
-    rim: -bucketHandleRise - 0.008,
-    floorRadius: bucketRadius * 0.76 - 0.034,
-    rimRadius: bucketRadius - 0.055, // inside the rolled rim
-    fullRise: 0.55,
-  };
   const lowestRimLip = new THREE.Vector3();
   const updateBucketWater = (bucket, fraction, tilt) => {
     fillSuspendedBucket(bucket.water, payload, tilt, fraction);
-    const x = tilt > 0 ? -bucketRadius : bucketRadius;
+    const x = tilt > 0 ? -payload.rimRadius : payload.rimRadius;
     const c = Math.cos(tilt), sn = Math.sin(tilt);
-    return lowestRimLip.set(x * c + bucketHandleRise * sn, x * sn - bucketHandleRise * c, 0);
+    bucket.handle.rotation.set(0, Math.PI / 2, -tilt, 'ZYX');
+    bucket.handle.position.set(bucketHandleRise * sn, bucketHandleRise * (c - 1), 0);
+    return lowestRimLip.set(x * c - payload.rim * sn, x * sn + payload.rim * c, 0);
   };
   // Each tipping bucket pours over its lowest lip into the open trough below
   // as one stream whose flow follows the emptying rate, recomputed in place.
@@ -1168,11 +1186,12 @@ function reciprocatingWellLift(movement) {
   const pours = {left: makePour('left'), right: makePour('right')};
   const troughTopY = -0.80; // surface of the shallow receiving pool
   const updatePour = (pour, bucket, lip, rate, sign) => {
-    const flow = Math.min(1, Math.max(0, -rate) / 2.1);
-    pour.visible = flow > 0.004;
+    const flow = Math.min(1, Math.max(0, -rate) / 4.6);
+    pour.visible = flow > .004 && bucket.water.visible;
     if (!pour.visible) return;
     const x0 = bucket.bucket.position.x + lip.x, y0 = bucket.bucket.position.y + lip.y;
-    const vx = sign * 1.65, g = 9.81, tEnd = Math.sqrt(2 * Math.max(0.02, y0 - troughTopY) / g);
+    const g = 9.81, tEnd = Math.sqrt(2 * (y0 - troughTopY + .008) / g);
+    const vx = (sign * 2.60 - x0) / tEnd;
     const {points, speeds, times} = pour.pourPath;
     for (let i = 0; i <= pourSamples; i += 1) {
       const t = tEnd * i / pourSamples;
@@ -1226,10 +1245,6 @@ function reciprocatingWellLift(movement) {
     updatePour(pours.left, leftBucket, leftLip, state.leftWaterFractionRate, -1);
     const rightLip = updateBucketWater(rightBucket, state.rightWaterFraction, state.rightBucketTilt);
     updatePour(pours.right, rightBucket, rightLip, state.rightWaterFractionRate, 1);
-    for (const [water, pour] of [[leftTroughWater, pours.left], [rightTroughWater, pours.right]]) {
-      water.visible = pour.visible;
-      water.material.opacity = 0.8 * pour.material.opacity;
-    }
     updateStreams(time);
     tappet.rotation.z = state.tappetAngle;
     selectorBearing.position.copy(state.lowerBearing);

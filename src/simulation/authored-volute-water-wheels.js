@@ -3,8 +3,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {horizontalRing,horizontalPlate,horizontalVane,horizontalTurned} from './horizontal-turbine-solids.js';
 import {poly,circle,polygonClipping,rotate,plate,sector} from './finite-plate-geometry.js';
 import {mergePassageParts,curvedPipeWall} from './finite-fluid-passages.js';
-import {waterVolumeMaterial} from './water-volume.js';
-import {WaterStream,collectWaterStreams,guidedPath,ballisticPath} from './water-stream.js';
+import {voluteWater, bucketCascade} from './volute-wheel-water.js';
+import {collectWaterStreams} from './water-stream.js';
 import {
   PALETTE,
   markShadows,
@@ -415,31 +415,7 @@ function voluteWaterWheel(movement) {
   // Pass 104: the water reaches 0.006 inside the vanes' inner ends, so its
   // inner face no longer lies on their end faces (they flickered).
   const waterInnerRadius = runnerInnerRadius - 0.006;
-  const passageInner = outerWaterFace.map(([x, y]) => {
-    const r = Math.hypot(x, y);
-    return [x * waterInnerRadius / r, y * waterInnerRadius / r];
-  }).reverse();
-  const scrollWater = new THREE.Mesh(horizontalPlate(polygonClipping.union(
-    poly([...outerWaterFace, ...passageInner]),
-    polygonClipping.difference(poly(circle([0, 0], runnerOuterRadius + 0.12, 192)), poly(circle([0, 0], waterInnerRadius, 192))),
-  ), -0.74, scrollWaterTopY), waterVolumeMaterial({opacity: 0.36}));
-  scrollWater.renderOrder = 1;
-  scrollWater.userData.role = 'clockwise-water-confined-around-runner-by-volute-b';
-  // Its circulation: one sheet along the passage just under the surface. The
-  // passage narrows round the scroll, so the water speeds up (continuity) and
-  // the sheet narrows with it.
-  const passageWidthAt = (u) => voluteRadiusAtProgress(u) + voluteWallHalfGap - 0.10 - runnerOuterRadius;
-  const scrollSheet = new WaterStream(guidedPath(Array.from({length: 49}, (_, i) => {
-    const u = i / 48 * 0.97;
-    const radius = (voluteRadiusAtProgress(u) + voluteWallHalfGap - 0.10 + runnerOuterRadius) / 2;
-    return cylindricalPoint(radius, voluteStartAngle - voluteSweepAngle * u, scrollWaterTopY - 0.1);
-  }), {speedAt: (u) => 1.6 * passageWidthAt(0) / passageWidthAt(u * 0.97), samples: 96}), {
-    width: passageWidthAt(0) * 0.42, thickness: 0.05, widthExponent: 1,
-    widthAxis: (i, p) => new THREE.Vector3(p.x, 0, p.z).normalize(),
-    fadeOut: 0.1, cyclePeriod: cycleDuration, streakRate: 0.7, opacity: 0.3,
-  });
-  scrollSheet.userData.role = 'clockwise-circulation-sheet-in-volute-b';
-  root.add(outerScrollWall, innerScrollWall, scrollWater, scrollSheet);
+  root.add(outerScrollWall, innerScrollWall);
   // Brown's cast scroll b has a flange round its outer wall with bolt lugs.
   const flangeRing = (offset) => scrollOuterWallCurve.getPoints(192).map(p => {
     const r = Math.hypot(p.x, p.z);
@@ -487,11 +463,22 @@ function voluteWaterWheel(movement) {
   ].map((g) => g.index ? g.toNonIndexed() : g)), frameMaterial);
   inletFlume.userData.role = 'fixed-tangential-inlet-to-volute-casing-b';
   root.add(inletFlume);
-  const inletWater = new THREE.Mesh(horizontalPlate(inletQuad(inletInnerFace + 0.004, inletOuterFace - 0.004), -0.74, scrollWaterTopY),
-    waterVolumeMaterial({opacity: 0.36}));
-  inletWater.renderOrder = 1;
-  inletWater.userData.role = 'water-entering-scroll-tangentially';
-  root.add(inletWater);
+  const {body: scrollWater, surface: inletWater, tongue} = voluteWater(
+    outerWaterFace, waterInnerRadius, inletQuad(inletInnerFace + .004, inletOuterFace - .004)[0][0],
+    inletQuad(inletInnerFace - .104, inletInnerFace)[0][0], scrollWaterTopY, cycleDuration);
+  root.add(scrollWater, inletWater);
+  // Seal the short distance between the spiral end and the straight inlet.
+  const tip = outerWaterFace.at(-1);
+  const tongueWall = new THREE.Mesh(horizontalPlate(poly([tip, tongue,
+    [tongue[0] - .11, tongue[1] + .01], [tip[0] - .11, tip[1] + .08]]), -.78, .73), frameMaterial);
+  tongueWall.userData.role = 'tongue-between-volute-and-straight-inlet';
+  root.add(tongueWall);
+  const bedArc = Array.from({length: 25}, (_, i) => rotate(
+    [runnerOuterRadius + .028, 0], voluteStartAngle + i * (FULL_TURN - voluteSweepAngle) / 24));
+  const tongueFloor = new THREE.Mesh(horizontalPlate(poly([scrollOuter.at(-1), tongue,
+    [0, inletInnerFace - .10], ...bedArc, scrollInner[0]]), -.78, -.74), frameMaterial);
+  tongueFloor.userData.role = 'bed-under-scroll-tongue';
+  root.add(tongueFloor);
 
   const scrollMarkers = [];
   const scrollMarkerCount = 14;
@@ -571,15 +558,11 @@ function voluteWaterWheel(movement) {
   // draws no tailrace).
   const escapeStreams = [];
   for (let pathIndex = 0; pathIndex < lowerBucketCount; pathIndex += 1) {
-    const angle = sourcePoseBucketOffset + pathIndex * lowerBucketPitch - 0.3;
-    const origin = cylindricalPoint(1.0, angle, -0.74);
-    const stream = new WaterStream(ballisticPath({
-      origin, velocity: horizontalTangent(angle).multiplyScalar(-0.5).add(new THREE.Vector3(0, -0.6, 0)),
-      endY: -1.62, samples: 24, // above the (unpresented) foundation disc
-    }), {
-      width: 0.34, thickness: 0.05, widthAxis: horizontalRadial(angle), widthExponent: 0.2,
-      fadeOut: 0.6, spread: {start: 0.4, width: 1.3, thickness: 2}, cyclePeriod: cycleDuration, streakRate: 1.2, opacity: 0.36,
+    const stream = bucketCascade({
+      innerRadius: waterInnerRadius, level: scrollWaterTopY, height: lowerBucketCenterY,
+      tilt: bucketTilt, sectorAngle: bucketSectorHalfAngle, cycle: cycleDuration,
     });
+    stream.rotation.y = sourcePoseBucketOffset + pathIndex * lowerBucketPitch;
     stream.userData.role = `water-falling-from-escape-opening-under-bucket-c-${pathIndex + 1}`;
     runner.add(stream);
     escapeStreams.push(stream);
@@ -631,6 +614,7 @@ function voluteWaterWheel(movement) {
       bearingPosts,
       casingFloor,
       escapeFlowTubes,
+      escapeStreams,
       escapeMarkers: escapeMarkers.map(({ marker }) => marker),
       inletFlume,
       inletWater,

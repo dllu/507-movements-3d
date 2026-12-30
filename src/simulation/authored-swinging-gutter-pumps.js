@@ -227,7 +227,7 @@ function swingingGutterPump(movement) {
   const reservoirSurfaceY = gutterPivot.y - 2.52;
   const bedY = -3.16;
   const water = gutterWater({
-    cycleDuration, gutterPivot, layers, wallThickness, boreHalfWidth, flapFrames,
+    cycleDuration, gutterPivot, reservoirSurfaceY, layers, wallThickness, boreHalfWidth, flapFrames,
     rightBoxes, leftBoxes, rightBoxHalf, leftBoxHalf, diagonalAngle,
     elbows, topOutlet, freeTop, lowerMouth,
   });
@@ -277,9 +277,9 @@ function swingingGutterPump(movement) {
       lowerMouthImmersion: reservoirSurfaceY - toWorld(lowerMouth).y,
       outlet: toWorld(topOutlet),
       outletVelocity: velocityOf(topOutlet),
-      ...water.at(half, u),
+      ...water.at(half, u, swingAngle),
       phase,
-      scoopImmersion: reservoirSurfaceY - toWorld(scoopMouth).y,
+      scoopImmersion: reservoirSurfaceY - toWorld(water.scoopLip).y,
       scoopMouth: toWorld(scoopMouth),
       ...motion,
       topFreeEnd: toWorld(freeTop),
@@ -383,7 +383,12 @@ function swingingGutterPump(movement) {
     endCutter(freeTop, diagonal),
     endCutter(scoopMouth, v2(0, 1)),
   ];
-  const scoopOpening = rectangleAt(scoopMouth, boreHalfWidth, wallThickness * 1.5);
+  // Continue the top opening around the outside corner down to the
+  // retaining lip. Water above this sill runs back as the box emerges.
+  const scoopOpening = poly([
+    [scoopMouth.x - boreHalfWidth, water.scoopLip.y], [scoopMouth.x + 0.3, water.scoopLip.y],
+    [scoopMouth.x + 0.3, scoopMouth.y + 0.04], [scoopMouth.x - boreHalfWidth, scoopMouth.y + 0.04],
+  ]);
   const knuckles = { back: [], front: [] }, pockets = { back: [], front: [] }, ribs = { back: [], front: [] };
   for (const frame of flapFrames) {
     knuckles[frame.layer].push(poly(circle(xy(frame.hinge), 0.05, 40)));
@@ -621,6 +626,7 @@ function swingingGutterPump(movement) {
     rightBoxes,
     rowLevels,
     scoopMouth,
+    scoopLip: water.scoopLip,
     stackLean,
     swingRange: [-amplitude - bias, amplitude - bias],
     topOutlet,

@@ -229,8 +229,8 @@ test('movement 441 bucket cycle fills under water, carries upward, and pin-tips 
   const degrees = (value) => THREE.MathUtils.degToRad(value);
 
   const pickupStart = bucketStateAtWorldAngle(degrees(220));
-  const pickupMiddle = bucketStateAtWorldAngle(degrees(255));
-  const pickupEnd = bucketStateAtWorldAngle(degrees(290));
+  const pickupMiddle = bucketStateAtWorldAngle(degrees(228));
+  const pickupEnd = bucketStateAtWorldAngle(degrees(236));
   const rising = bucketStateAtWorldAngle(degrees(350));
   const dumpStart = bucketStateAtWorldAngle(degrees(40));
   const dumpPeak = bucketStateAtWorldAngle(geometry.dumpPeakAngle);
@@ -238,13 +238,15 @@ test('movement 441 bucket cycle fills under water, carries upward, and pin-tips 
   const descendingEmpty = bucketStateAtWorldAngle(degrees(150));
 
   near(pickupStart.bucketFill, 0, 0, 'empty entering stream');
-  near(pickupMiddle.bucketFill, 0.5, 2e-15,
+  near(pickupMiddle.bucketFill, 0.5, 8e-15,
     'half full through pickup arc');
   near(pickupEnd.bucketFill, 1, 2e-15, 'full leaving stream');
   near(rising.bucketFill, 1, 0, 'full on rising side');
   near(dumpStart.bucketFill, 1, 2e-15, 'full at trip-pin entry');
   near(dumpStart.bucketTipAngle, 0, 2e-14, 'upright at pin entry');
-  assert.ok(dumpPeak.bucketFill>0 && dumpPeak.bucketFill<1, 'partly emptied at peak tip');
+  const tipping = bucketStateAtWorldAngle(degrees(46));
+  assert.ok(tipping.bucketFill > 0 && tipping.bucketFill < 1, 'drains while tipping');
+  near(dumpPeak.bucketFill, 0, 1e-15, 'empty by the time the tapered wall passes level');
   near(dumpPeak.bucketTipAngle, geometry.maximumBucketTip, 2e-14,
     'maximum pin-induced tilt');
   assert.ok(dumpPeak.dischargeFlow>.9, 'strong high-level discharge');

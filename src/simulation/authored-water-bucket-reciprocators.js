@@ -458,8 +458,12 @@ function waterBucketReciprocator(movement) {
   const bucketInnerRadiusAt = (y) => 0.45 + 0.14 * (y + 1.05) - 0.006;
   const bucketWater = new THREE.Mesh(bucketWaterGeometry, waterVolumeMaterial({opacity: 0.5}));
   bucketWater.renderOrder = 1;
+  // Integrate the flaring wall, then invert the frustum volume.
+  const baseRadius = bucketInnerRadiusAt(bucketWaterFloorY);
+  const fullRadius = bucketInnerRadiusAt(bucketWaterFloorY + bucketWaterFullRise);
   const setBucketWaterLevel = (fill) => {
-    const top = bucketWaterFloorY + bucketWaterFullRise * fill;
+    const depth = (Math.cbrt(baseRadius ** 3 + fill * (fullRadius ** 3 - baseRadius ** 3)) - baseRadius) / .14;
+    const top = bucketWaterFloorY + depth;
     const positions = bucketWaterGeometry.attributes.position;
     for (let i = 0; i < positions.count; i += 1) {
       const t = bucketWaterBase[i * 3 + 1];
@@ -469,6 +473,7 @@ function waterBucketReciprocator(movement) {
     }
     positions.needsUpdate = true;
     bucketWaterGeometry.computeBoundingSphere();
+    return depth;
   };
   bucketWater.userData.role = 'variable-water-load-in-bucket';
   bucket.add(bucketWater);
@@ -481,7 +486,7 @@ function waterBucketReciprocator(movement) {
     const tEnd = 0.34 * Math.max(0.01, fraction);
     for (let i = 0; i <= 20; i += 1) {
       const t = tEnd * i / 20;
-      drainPath.points[i].set(0, -1.09 - 1.6 * t - 4.905 * t * t, 0);
+      drainPath.points[i].set(0, -.977 - 1.6 * t - 4.905 * t * t, 0);
       drainPath.speeds[i] = 1.6 + 9.81 * t;
       drainPath.times[i] = t;
     }
@@ -619,25 +624,16 @@ function waterBucketReciprocator(movement) {
   flumeEnd.position.set(flumeLength / 2 - flumeWall / 2, flumeWall / 2, 0);
   flumeEnd.userData.role = 'closed-upper-end-of-open-trough-spout';
   flume.add(flumeEnd);
-  // The sheet runs 0.01 down into the trough floor, side walls and closed
-  // end, and stops 0.01 short of the open lip, so none of its faces lies on
-  // a trough face (coplanar faces z-fight); the buried faces are hidden.
-  const flumeWaterSink = 0.01;
-  const flumeWater = new THREE.Mesh(
-    new THREE.BoxGeometry(flumeLength - flumeWall, 0.10 + flumeWaterSink, flumeWidth - 2 * flumeWall + 2 * flumeWaterSink),
-    waterMaterial,
-  );
-  flumeWater.position.set(-flumeWall / 2 + flumeWaterSink, -flumeHeight / 2 + flumeWall + (0.10 - flumeWaterSink) / 2, 0);
-  flumeWater.renderOrder = 2;
-  flumeWater.userData.role = 'water-running-down-open-trough-spout';
-  flume.add(flumeWater);
-  flume.position.set(bucketRopeX+.33+1.65*Math.cos(.30),1.80+1.65*Math.sin(.30),0.02);
+  // Allow for the inward drift of the falling stream, keeping it to
+  // the right of the valve disk even when the bucket is at the anvil.
+  const lipX = bucketRopeX + .46;
+  flume.position.set(lipX + 1.65*Math.cos(.30), 1.80 + 1.65*Math.sin(.30), .02);
   flume.rotation.z = 0.30;
   flume.userData.role = 'fixed-flume-providing-continuous-water-fall';
   // Pass 56: the flume's upper end rests on one plain post standing on the
   // ground (widened to reach it), so it no longer floats.
   {
-    const startX = bucketRopeX + .33, postX = startX + 3.30 * Math.cos(.30) - 0.30;
+    const startX = lipX, postX = startX + 3.30 * Math.cos(.30) - 0.30;
     const underside = 1.80 + Math.tan(.30) * (postX + 0.13 - startX) - 0.11 / Math.cos(.30);
     const groundTop = ground.position.y + 0.12;
     const flumePost = new THREE.Mesh(new THREE.BoxGeometry(0.26, underside - groundTop, 0.40), frameMaterial);
@@ -647,32 +643,41 @@ function waterBucketReciprocator(movement) {
     ground.geometry.dispose();ground.geometry = new THREE.BoxGeometry(7.90, 0.24, 3.28);ground.position.x = 0.80;
   }
   root.add(flume);
-  // The fall from the flume lip is one translucent stream narrowing as it
-  // speeds up (unit length along y, stretched to the bucket's water).
-  // Pass 106: it is a shared WaterStream (the 431/441-443 streak look)
-  // whose streaks fall at the free-fall speed, so the feed visibly runs; its
-  // path is rewritten in place as the bucket rises and falls.
-  const fallSamples = 24, fallLipY = 1.80, fallStartSpeed = 1.5;
-  const fallPath = {points: Array.from({length: fallSamples + 1}, () => new THREE.Vector3()),
-    speeds: new Array(fallSamples + 1).fill(fallStartSpeed), times: new Array(fallSamples + 1).fill(0)};
+  // The wet section of the flume and the falling sheet share one lip
+  // ring. Beyond it the water keeps its downslope velocity and accelerates
+  // toward the variable receiving level under gravity.
+  flume.updateMatrix();
+  const feedSamples = 12, fallSamples = 36, count = feedSamples + fallSamples + 1;
+  const lipSpeed = .215, feedLength = flumeLength - flumeWall - .002;
+  const fallPath = {points: Array.from({length: count}, () => new THREE.Vector3()),
+    speeds: new Array(count).fill(lipSpeed), times: new Array(count).fill(0)};
+  for (let i = 0; i <= feedSamples; ++i) {
+    const distance = feedLength * i / feedSamples;
+    fallPath.points[i].set(feedLength - flumeLength / 2 - distance, -.015, 0).applyMatrix4(flume.matrix);
+    fallPath.times[i] = (distance - feedLength) / lipSpeed;
+  }
+  const lip = fallPath.points[feedSamples];
+  const vx = -lipSpeed * Math.cos(flume.rotation.z), vy = -lipSpeed * Math.sin(flume.rotation.z);
   const setFallBottom = (bottomY) => {
-    for (let i = 0; i <= fallSamples; i += 1) {
-      const y = fallLipY + (bottomY - fallLipY) * i / fallSamples;
-      const v = Math.sqrt(fallStartSpeed ** 2 + 2 * 9.81 * (fallLipY - y));
-      fallPath.points[i].set(bucketRopeX + .33, y, 0.06);
-      fallPath.speeds[i] = v;
-      fallPath.times[i] = (v - fallStartSpeed) / 9.81;
+    const duration = (vy + Math.sqrt(vy * vy + 2 * 9.81 * (lip.y - bottomY))) / 9.81;
+    for (let k = 1; k <= fallSamples; k++) {
+      const t = duration * k / fallSamples, i = k + feedSamples;
+      fallPath.points[i].set(lip.x + vx * t, lip.y + vy * t - 4.905 * t * t, lip.z);
+      fallPath.speeds[i] = Math.hypot(vx, vy - 9.81 * t);
+      fallPath.times[i] = t;
     }
   };
   setFallBottom(-0.5);
   const fallingWater = new WaterStream(fallPath, {
-    width: 0.13, thickness: 0.13, widthExponent: 0.5,
-    // It narrows gently as it speeds up (0.13 at the lip to 0.09 at 4.7 below).
+    rectangular: true, width: .183, thickness: .048, widthExponent: .38,
+    // Keep a readable thin ribbon as it accelerates. At the lip it
+    // exactly fills the flume width and continues over its edge.
     section: (i) => {
-      const r = 0.13 - 0.04 * THREE.MathUtils.clamp((fallLipY - fallPath.points[i].y) / 4.70, 0, 1);
-      return [r, r];
+      const fall = Math.max(0, lip.y - fallPath.points[i].y);
+      const contraction = (1 + fall * 18) ** -.16;
+      return [.183 * contraction, .048 * contraction];
     },
-    radialSegments: 16, cyclePeriod: cycleDuration, streakRate: 3, streakAcross: 3, opacity: 0.5,
+    cyclePeriod: cycleDuration, streakRate: .8, streakAcross: 3, opacity: .64,
   });
   fallingWater.userData.role =
     'continuous-vertical-water-stream-through-bucket-station';
@@ -701,8 +706,9 @@ function waterBucketReciprocator(movement) {
     bucket.position.y = state.bucketAttachmentY;
     counterweight.position.y = state.counterweightAttachmentY;
     valve.position.y = state.valveLift;
-    bucketWater.visible = state.waterFill > 0.002;
-    setBucketWaterLevel(Math.max(0.002, state.waterFill));
+    bucketWater.visible = state.waterFill > 1e-7;
+    const depth = setBucketWaterLevel(state.waterFill);
+    bucketWater.material.opacity = .5 * THREE.MathUtils.smoothstep(depth, 0, .04);
     const sinceReseat = THREE.MathUtils.euclideanModulo(state.phase - drainEndPhase, 1);
     const drainU = (sinceReseat - fillTravel) / (1 - fillTravel);
     const drainRate = drainU > 0 && drainU < 1 ? 30 * drainU * drainU * (1 - drainU) * (1 - drainU) / 1.875 : 0;
@@ -733,10 +739,9 @@ function waterBucketReciprocator(movement) {
     // internal water sheet). Into a film under 0.004 deep it runs on through
     // to 0.002 above the bottom's top face (y -0.98), under the film's floor,
     // so its end never lies on the film's floor or surface either.
-    const poolDepth = bucketWater.visible ? bucketWaterFullRise * state.waterFill : 0;
+    const poolDepth = bucketWater.visible ? depth : 0;
     const streamBottom = state.bucketAttachmentY + (poolDepth >= 0.004
       ? bucketWaterFloorY + poolDepth - Math.min(0.02, poolDepth / 2) : -0.978);
-    const streamLength = 1.80 - streamBottom;
     setFallBottom(streamBottom);
     fallingWater.setPath(fallPath);
     fallingWater.update(time);
@@ -747,11 +752,9 @@ function waterBucketReciprocator(movement) {
         flowPhase + markerIndex / flowMarkers.length,
         1,
       );
-      flowMarkers[markerIndex].position.set(
-        bucketRopeX+.33,
-        1.80 - streamLength * progress,
-        0.06,
-      );
+      const step = progress * fallSamples, index = feedSamples + Math.floor(step);
+      flowMarkers[markerIndex].position.lerpVectors(
+        fallPath.points[index], fallPath.points[index + 1], step % 1);
       const endpointFade = Math.sin(Math.PI * progress);
       flowMarkers[markerIndex].scale.setScalar(
         Math.sqrt(Math.max(0, endpointFade)),

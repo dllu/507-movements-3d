@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {WaterStream,collectWaterStreams} from './water-stream.js';
-import { bucketLoadGeometry, fillSuspendedBucket } from './suspended-bucket-water.js';
+import {WaterStream,collectWaterStreams,guidedPath} from './water-stream.js';
+import { bucketLoadGeometry, fillSuspendedBucket, suspendedCapacity } from './suspended-bucket-water.js';
 import { curvedFloatChannel, portedFloatHub } from './water-lifting-solids.js';
 import { horizontalTurned } from './horizontal-turbine-solids.js';
 import { ring, capsule, plate, poly, circle, polygonClipping } from './finite-plate-geometry.js';
@@ -148,8 +148,10 @@ function persianIrrigationWheel(movement) {
   const representativeStreamForce = 5.8;
   const streamDriveTorque = floatOuterRadius
     * representativeStreamForce;
+  // A submerged open mouth floods early on the downstroke.
+  const payload = { floor: -.592, rim: -.147, floorRadius: .201, rimRadius: .259 };
   const pickupStartAngle = THREE.MathUtils.degToRad(220);
-  const pickupEndAngle = THREE.MathUtils.degToRad(290);
+  const pickupEndAngle = THREE.MathUtils.degToRad(236);
   const dumpStartAngle = THREE.MathUtils.degToRad(40);
   const trip=makePersianBucketTrip(bucketPivotRadius,wheelCenter.y,dumpStartAngle);
   const dumpPeakAngle = trip.peak;
@@ -198,7 +200,11 @@ function persianIrrigationWheel(movement) {
           / (dumpEndTravel - dumpStartTravel),
       );
     }
+    const floatWaterFill = fill;
     const bucketTipAngle=trip.angleAt(worldAngle);
+    if (travel >= dumpStartTravel) {
+      fill = travel < dumpPeakTravel ? suspendedCapacity(payload, bucketTipAngle) : 0;
+    }
     const tipFraction=bucketTipAngle/maximumBucketTip;
     let dischargeFlow = 0;
     if (travel >= dumpStartTravel && travel < dumpEndTravel) {
@@ -220,9 +226,9 @@ function persianIrrigationWheel(movement) {
       bucketTipAngle,
       channelMarkerParameter,
       channelMarkerVisible:
-        fill > 0.015 && travel < dumpEndTravel,
+        floatWaterFill > 0.015 && travel < dumpEndTravel,
       dischargeFlow,
-      floatWaterFill: fill,
+      floatWaterFill,
       tipFraction,
       travel,
       worldAngle,
@@ -508,7 +514,7 @@ function persianIrrigationWheel(movement) {
     };
     const spill = new WaterStream(spillPath, {
       width: 0.16, thickness: 0.07, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.4,
-      fadeOut: 0.35, cyclePeriod: cycleDuration, streakRate: 1.4, opacity: 0.5,
+      cyclePeriod: cycleDuration, streakRate: 1.4, opacity: 0.5,
     });
     spill.spillPath = spillPath;
     spill.userData.role = `high-level-bucket-discharge-stream-${index + 1}`;
@@ -519,7 +525,7 @@ function persianIrrigationWheel(movement) {
   const shaftWater = cylinderAlongZ(
     hollowShaftInnerRadius * 0.78,
     hollowShaftLength + 0.36,
-    waterMaterial,
+    waterMaterial.clone(),
     28,
   );
   shaftWater.position.copy(wheelCenter);
@@ -584,21 +590,16 @@ function persianIrrigationWheel(movement) {
   streamWater.userData.role =
     'moving-stream-partly-immersing-curved-floats';
   root.add(streamWater);
-  // Pass 104: the current itself, left to right under the floats (the
-  // wheel turns counter-clockwise, as Brown's arrow shows), as a streaked
-  // body filling the upper stream, moving at the stream speed.
-  root.add(flowingStreamSurface({
+  // Paint the current onto the free face of the actual river.
+  flowingStreamSurface({
+    body: streamWater,
     start: new THREE.Vector3(-3.7, streamSurfaceY, 0),
     end: new THREE.Vector3(3.7, streamSurfaceY, 0),
     halfWidth: 1.44,
-    depth: 0.9,
-    thickness: 0.8,
-    opacity: .25,
     streakLength: 1.8,
     speed: streamVelocityX,
     cyclePeriod: cycleDuration,
-    role: 'rightward-stream-current-surface-driving-floats',
-  }));
+  });
   const currentMarkers = [];
   for (let index = 0; index < 14; index += 1) {
     const marker = new THREE.Mesh(
@@ -684,23 +685,50 @@ function persianIrrigationWheel(movement) {
   receiverBridge.position.set(.10,highDeliveryY,1.00);
   receiverBridge.userData.role='fixed-receiver-to-standard-bridge';root.add(receiverBridge);
 
-  const payload = { floor: -0.592, rim: -0.147, floorRadius: 0.201, rimRadius: 0.259, fullRise: 0.365 };
+  // A shallow run in the receiver catches the falling sheet.
+  const run = new WaterStream(guidedPath([
+    new THREE.Vector3(.92, .103, 0), new THREE.Vector3(-.92, .103, 0),
+  ], {speed: .45, samples: 16}), {
+    rectangular: true, width: .277, thickness: .035, cyclePeriod: cycleDuration, opacity: .5,
+  });
+  run.userData.role = 'water-in-raised-bucket-receiver';
+  deliveryTrough.add(run);
+
+  // Find the last angle at which the rim can still keep water. On the
+  // return swing the tail of the stream falls away from that same point.
+  let first = dumpStartAngle, empty = dumpPeakAngle;
+  for (let i = 0; i < 28; ++i) {
+    const mid = (first + empty) / 2;
+    if (suspendedCapacity(payload, trip.angleAt(mid)) > .01) first = mid;
+    else empty = mid;
+  }
   const updateSpill = (spill, bucketState) => {
-    spill.visible = bucketState.dischargeFlow > .004;
+    const angle = bucketState.worldAngle;
+    spill.visible = angle > dumpStartAngle && angle < dumpEndAngle;
     if (!spill.visible) return;
-    const lip = rotateVector2(new THREE.Vector2(-.27, -.14), bucketState.bucketTipAngle);
-    const x0 = bucketState.pivotPosition.x + lip.x, y0 = bucketState.pivotPosition.y + lip.y;
-    const vx = -0.35 * Math.cos(bucketState.bucketTipAngle), g = 9.81;
-    const tEnd = Math.min(1, bucketState.dischargeFlow / 0.3) * Math.sqrt(2 * Math.max(0.05, y0 - highDeliveryY - 0.065) / g);
+    const release = Math.min(angle, empty);
+    const tilt = trip.angleAt(release);
+    const lip = rotateVector2(new THREE.Vector2(-payload.rimRadius, payload.rim), tilt);
+    const x0 = wheelCenter.x + bucketPivotRadius * Math.cos(release) + lip.x;
+    const y0 = wheelCenter.y + bucketPivotRadius * Math.sin(release) + lip.y;
+    const vx = -.68, g = 9.81;
+    const tStart = (angle - release) / inputAngularSpeed;
+    const tEnd = Math.min((angle - dumpStartAngle) / inputAngularSpeed,
+      Math.sqrt(2 * (y0 - highDeliveryY - .129) / g));
+    spill.visible = tEnd > tStart + 1e-4;
+    if (!spill.visible) return;
     const {points, speeds, times} = spill.spillPath;
     for (let i = 0; i < points.length; i += 1) {
-      const t = tEnd * i / (points.length - 1);
-      points[i].set(x0 + vx * t, y0 - 0.5 * g * t * t, bucketPlaneZ);
-      speeds[i] = Math.hypot(vx, g * t) + 0.3;
+      const t = tStart + (tEnd - tStart) * i / (points.length - 1);
+      points[i].set(x0 + vx * t, y0 - .5 * g * t * t, bucketPlaneZ);
+      speeds[i] = Math.hypot(vx, g * t);
       times[i] = t;
     }
-    spill.flow = bucketState.dischargeFlow;
-    spill.material.opacity = 0.55 * THREE.MathUtils.smoothstep(bucketState.dischargeFlow, 0.004, 0.18);
+    // The engraving omits the receiving trough. Taper the final edge
+    // when that apparatus is hidden by the source presentation.
+    spill.options.fadeOut = deliveryTrough.parent && deliveryTrough.visible ? 0 : .32;
+    spill.flow = .28 + .72 * Math.sin(Math.PI * (release - dumpStartAngle) / (empty - dumpStartAngle));
+    spill.material.opacity = .55 * THREE.MathUtils.smoothstep(tEnd - tStart, 0, .045);
     spill.setPath(spill.spillPath);
   };
 
@@ -723,8 +751,11 @@ function persianIrrigationWheel(movement) {
       );
       channelMarkers[index].position.z = 0;
     }
-    shaftWater.visible = state.shaftDeliveryFlow > 0.01;
-    const shaftScale = 0.34 + 0.66 * Math.min(1, state.shaftDeliveryFlow);
+    // A pulse arriving at the hollow shaft grows from a trickle. The
+    // previous fixed minimum radius made a disc blink into the bore.
+    shaftWater.visible = state.shaftDeliveryFlow > 1e-6;
+    const shaftScale = Math.sqrt(Math.min(1, state.shaftDeliveryFlow));
+    shaftWater.material.opacity = .55 * THREE.MathUtils.smoothstep(shaftScale, 0, .25);
     shaftWater.scale.set(shaftScale, 1, shaftScale);
     const streamPhase = THREE.MathUtils.euclideanModulo(time / 1.08, 1);
     for (let index = 0; index < currentMarkers.length; index += 1) {

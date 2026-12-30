@@ -506,15 +506,15 @@ test('movement 469 water bodies share no face plane with their cistern walls or 
         }
       }
     }
-    // Sunk into the floor and the end and back walls; front face just
-    // behind the z = 0.6 section plane.
+    // The entire bath is inside the tank with the cut just behind z = .6.
+    const fit = d => d > .005 && d < .007;
     const base = boxOf('common-base-under-both-cisterns');
-    assert.ok(water.min.y < base.max.y - 0.02, 'water bottom sunk into the floor');
+    assert.ok(fit(water.min.y - base.max.y), 'water just above the floor');
     const left = boxOf(`${prefix}-cistern-end-wall-left`);
     const right = boxOf(`${prefix}-cistern-end-wall-right`);
-    assert.ok(water.min.x < left.max.x - 0.02 && water.max.x > right.min.x + 0.02, 'water sides sunk into the end walls');
+    assert.ok(fit(water.min.x - left.max.x) && fit(right.min.x - water.max.x), 'bath inside the ends');
     const back = boxOf(`${prefix}-cistern-back-wall`);
-    assert.ok(water.min.z < back.max.z - 0.02, 'water back sunk into the back wall');
+    assert.ok(fit(water.min.z - back.max.z), 'water in front of back wall');
     assert.ok(water.max.z < 0.6 && water.max.z > 0.58, 'water front just behind the section plane');
   }
 });

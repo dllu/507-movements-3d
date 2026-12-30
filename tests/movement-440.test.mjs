@@ -210,10 +210,12 @@ test('movement 440 alternates right fill, right dump, left fill, and left dump i
   near(atPhase(0.19).troughAngle, geometry.maximumTiltAngle, 0,
     'trough remains on left stop while right fills');
   near(rightHalfFull.rightFill, 1, 1e-15, 'right fill threshold');
-  near(atPhase(0.44).rightFill, 0.5, 4e-15,
-    'right half-empty at first mid-tip');
-  near(atPhase(0.44).rightDrainFlow, 1, 2e-15,
-    'right discharge peaks at first mid-tip');
+  near(atPhase(0.44).rightFill, 1, 1e-15, 'right charge retained to level');
+  near(atPhase(0.44).rightDrainFlow, 0, 1e-15, 'right outlet dry to level');
+  near(atPhase(0.47).rightFill, 0.5, 7e-15,
+    'right half-empty when first outlet descends');
+  near(atPhase(0.47).rightDrainFlow, 1, 2e-15,
+    'right discharge peaks when first outlet descends');
   near(atPhase(0.44).troughAngle, 0, 3e-15,
     'trough crosses level at first mid-tip');
   assert.ok(atPhase(0.44).troughAngularSpeed < 0,
@@ -225,10 +227,12 @@ test('movement 440 alternates right fill, right dump, left fill, and left dump i
   near(atPhase(0.69).troughAngle, -geometry.maximumTiltAngle, 0,
     'trough remains on right stop while left fills');
   near(leftHalfFull.leftFill, 1, 1e-15, 'left fill threshold');
-  near(atPhase(0.94).leftFill, 0.5, 4e-15,
-    'left half-empty at second mid-tip');
-  near(atPhase(0.94).leftDrainFlow, 1, 2e-15,
-    'left discharge peaks at second mid-tip');
+  near(atPhase(0.94).leftFill, 1, 1e-15, 'left charge retained to level');
+  near(atPhase(0.94).leftDrainFlow, 0, 1e-15, 'left outlet dry to level');
+  near(atPhase(0.97).leftFill, 0.5, 7e-15,
+    'left half-empty when second outlet descends');
+  near(atPhase(0.97).leftDrainFlow, 1, 2e-15,
+    'left discharge peaks when second outlet descends');
   near(atPhase(0.94).troughAngle, 0, 3e-15,
     'trough crosses level at second mid-tip');
   assert.ok(atPhase(0.94).troughAngularSpeed > 0,
@@ -402,8 +406,8 @@ test('movement 440 update binds the rigid trough, horizontal water loads, drains
     update(time);
     near(blocks.trough.rotation.z, state.troughAngle, 2e-15,
       `trough update at ${phase}`);
-    assert.equal(blocks.leftWater.visible, state.leftFill > 0.002);
-    assert.equal(blocks.rightWater.visible, state.rightFill > 0.002);
+    assert.equal(blocks.leftWater.visible, state.leftFill > 1e-7);
+    assert.equal(blocks.rightWater.visible, state.rightFill > 1e-7);
     assert.equal(blocks.leftWater.scale.y, 1, 'left water is clipped geometry');
     assert.equal(blocks.rightWater.scale.y, 1, 'right water is clipped geometry');
     assert.equal(blocks.leftSpill.visible, state.leftDrainFlow > 0.002);

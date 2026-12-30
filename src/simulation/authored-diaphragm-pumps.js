@@ -754,7 +754,6 @@ function diaphragmForcePump(movement) {
     clampUnderDepth: 0.123,
   });
   root.userData.membraneProfile = membraneProfile;
-  root.userData.streakMaterials = water.streakMaterials;
   markShadows(root);
   base.receiveShadow = true;
   update(0);
@@ -778,14 +777,6 @@ export function createAuthoredDiaphragmPumpMovement(movement) {
     model.root.traverse((o) => {
       if (!o.isMesh || o.userData.role !== 'single-flexible-diaphragm-clamped-at-rim-and-driven-at-center') return;
       o.material = o.material.clone();o.material.side = THREE.DoubleSide;o.material.clippingPlanes = [clip];
-    });
-    // The cutaway clones the water materials; keep the shared streak
-    // shader's fresnel on the clones of the streak material.
-    const [streak] = model.root.userData.streakMaterials ?? [];
-    if (streak) model.root.traverse((o) => {
-      if (!o.isMesh || !o.material?.userData?.waterStream) return;
-      o.material.onBeforeCompile = streak.onBeforeCompile;
-      o.material.customProgramCacheKey = streak.customProgramCacheKey;
     });
     model.root.userData.localClippingEnabled = true;
   }

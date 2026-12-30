@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import {joinFlumeToPool} from './wheel-flume-water.js';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {horizontalRing,horizontalPlate,horizontalVane,horizontalTurned} from './horizontal-turbine-solids.js';
 import {poly,circle,polygonClipping,rotate,plate} from './finite-plate-geometry.js';
 import {mergePassageParts,curvedPipeWall} from './finite-fluid-passages.js';
 import {inletPipeGeometry,trunkWithInletGeometry} from './jonval-inlet-geometry.js';
 import {latheSectionGeometry} from './cutaway-section.js';
-import {waterVolumeMaterial} from './water-volume.js';
+import {flowingSurface} from './turbine-passage-water.js';
 import {WaterStream,ballisticPath,collectWaterStreams,guidedPath,joinPaths} from './water-stream.js';
 import {
   PALETTE,
@@ -567,34 +568,53 @@ function jonvalTurbine(movement) {
   // back half and the trunk water is its back half with a flat cut face.
   const chuteRise = Math.tan(0.45);
   const chuteX0 = annulusOuterRadius + 0.35;
-  // Pass 96: a thin flat sheet (half-thickness 0.07, lying 0.015 above the
-  // chute floor) rather than a thick rounded rod.
-  const chuteZ = -0.45, chuteLift = 0.085, chuteSpeed = 2.6;
+  // Match the rectangular cut section and measure depth normal to the floor.
+  const chuteZ = -0.499, chuteLift = 0.07 / Math.cos(0.45) + 0.003, chuteSpeed = 2.6;
   const chuteSurface = (x) => new THREE.Vector3(x, 1.16 + (x - chuteX0) * chuteRise + chuteLift, chuteZ);
   // Pass 90: the trunk stands full to just under the pipe's floor at the
   // wall; the sheet runs down the floor, over the bore's lip on the trunk's
   // inner face and falls onto that water (ending at its surface, so the two
   // bodies neither overlap nor part).
-  const trunkWaterLevel = 0.98;
+  const trunkWaterLevel = 0.925;
   const lipX = Math.sqrt(trunkInner ** 2 - chuteZ ** 2);
   const downPipe = new THREE.Vector3(-1, -chuteRise, 0).normalize();
   const chuteStream = new WaterStream(joinPaths(
-    guidedPath([chuteSurface(chuteX0 + 3.45), chuteSurface(lipX)], {speed: chuteSpeed, samples: 24}),
+    guidedPath([chuteSurface(inletPipe.xEnd - .07 * Math.sin(.45)), chuteSurface(lipX)], {speed: chuteSpeed, samples: 24}),
     ballisticPath({origin: chuteSurface(lipX), velocity: downPipe.multiplyScalar(chuteSpeed), endY: trunkWaterLevel + 0.02, samples: 12}),
   ), {
-    width: 0.45, thickness: 0.07, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0, radialSegments: 24,
+    rectangular: true, capEnd: false, width: -chuteZ, thickness: 0.07, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0, radialSegments: 24,
     cyclePeriod: cycleDuration, streakRate: 1.1, opacity: 0.5,
   });
   chuteStream.userData.role = 'water-running-down-chute-into-trunk-b';
+  chuteStream.material.side = THREE.FrontSide;
   root.add(chuteStream);
-  const trunkWater = new THREE.Mesh(
-    latheSectionGeometry([[shaftRadius + 0.012, guideRowCenterY + rowHeight / 2 + 0.005],
-      [annulusOuterRadius + 0.235, guideRowCenterY + rowHeight / 2 + 0.005],
-      [annulusOuterRadius + 0.235, trunkWaterLevel], [shaftRadius + 0.012, trunkWaterLevel]], {segments: 96}),
-    waterVolumeMaterial({opacity: 0.28}),
-  );
+  // Continue the very same section down through the working rows. Keep
+  // clear of the top of the fixed drum. Pull inward into the open annulus
+  // of the runner's support ring before discharging above the step bridge.
+  const bottom = -1.46, hub = annulusInnerRadius + .015;
+  const trunkWater = flowingSurface(latheSectionGeometry([
+    [shaftRadius + .012, .865], [hub, .865], [hub, -.78], [.82, bottom],
+    [2.235, bottom], [2.365, -.787], [2.49, -.76], [trunkInner - .011, -.06],
+    [trunkInner - .011, trunkWaterLevel], [shaftRadius + .012, trunkWaterLevel],
+  ], {segments: 256}), cycleDuration, .36);
   trunkWater.renderOrder = 1;
   trunkWater.userData.role = 'water-standing-in-trunk-b-over-shute-row-a';
+  joinFlumeToPool(chuteStream, trunkWater, trunkWaterLevel, {cutaway: true, openBase: bottom});
+  {
+    const g = trunkWater.geometry, {position, normal} = g.attributes;
+    const tint = trunkWater.material.userData.tint.toArray(), color = [], uv = [];
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      if (Math.abs(normal.getY(i)) > .9) uv.push(-z, -.65 * x);
+      else uv.push(.75 * (x + z), -.65 * y);
+      color.push(...tint, THREE.MathUtils.smoothstep(y, bottom, -.92));
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    trunkWater.material.vertexColors = true;
+    trunkWater.material.side = THREE.FrontSide;
+    trunkWater.material.color.set(0xffffff);
+  }
   root.add(trunkWater);
   Object.assign(geometry, {inletPipe, trunkInner, trunkOuter, trunkWaterLevel});
   const updateWater = collectWaterStreams(root);

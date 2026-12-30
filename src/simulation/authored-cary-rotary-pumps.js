@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { portedPumpWater } from './rotary-pump-water.js';
 import { latheSectionGeometry } from './cutaway-section.js';
 import { caryFollowerLaw, caryWallRadius, correctCaryPump } from './rotary-pump-contact.js';
 import { circle, plate, poly, polygonClipping } from './finite-plate-geometry.js';
@@ -642,11 +643,25 @@ function caryRotaryPump(movement) {
       return [r * Math.cos(a), r * Math.sin(a)];
     });
     const packing = root.userData.blocks.portSeparatorE.geometry.userData.plate.polygons;
-    const chamber = polygonClipping.difference(poly(wall), poly(circle([0, 0], g.drumOuterRadius, 720)), packing)
+    const drum = poly(circle([0, 0], g.drumOuterRadius, 720));
+    const chamber = polygonClipping.difference(poly(wall), drum, packing)
       .filter(polygon => Math.abs(polygon[0].reduce((sum, p, i, ring) => {
         const q = ring[(i + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1];
       }, 0)) > 0.02);
-    const chamberWater = addRole(new THREE.Mesh(plate(chamber, -g.casingDepth / 2 + 0.004, g.casingDepth / 2 - 0.004),
+    // L and M both pass through a finite thickness of casing before
+    // meeting F and H. Trim each throat to the eccentric water space.
+    const half = .288, sides = 32;
+    const suction = {x: -.85, seat: 1.508, radius: .245};
+    const delivery = {angle: -Math.PI / 3, seat: 1.68, radius: .28};
+    const u = new THREE.Vector3(Math.cos(delivery.angle), Math.sin(delivery.angle), 0);
+    const tab = seat => [[1.1, -half], [seat, -half], [seat, half], [1.1, half]];
+    const ported = polygonClipping.difference(polygonClipping.union(chamber,
+      poly(tab(suction.seat).map(([a, b]) => [suction.x + b, -a])),
+      poly(tab(delivery.seat).map(([a, b]) => [a * u.x - b * u.y, a * u.y + b * u.x]))),
+    drum, packing);
+    const chamberWater = addRole(new THREE.Mesh(portedPumpWater({
+      chamber, ported, depth: g.casingDepth / 2 - .004, half, sides, inlet: suction, outlet: delivery,
+    }),
       waterVolumeMaterial({ opacity: 0.34 })), 'water-filling-crescent-chamber-between-drum-B-and-casing');
     chamberWater.renderOrder = 1;
     root.add(chamberWater);
@@ -654,7 +669,7 @@ function caryRotaryPump(movement) {
     // Pass 109: finer, higher-contrast streaks (2.5 tiles per second of
     // flight, the shared material at normal scale 0.6), so the suction
     // column in F and the delivery pour from H read as moving water.
-    const flow = { radialSegments: 20, cyclePeriod: g.cycleDuration, streakRate: 2.5, streakAcross: 3 };
+    const flow = { radialSegments: sides, cyclePeriod: g.cycleDuration, streakRate: 2.5, streakAcross: 3 };
     // The shared streak pattern with its alpha stretched from 0.72..1 to
     // 0.35..1, so the thin pour shows its streaks moving at a glance.
     const streakMaterial = () => {
@@ -674,20 +689,20 @@ function caryRotaryPump(movement) {
       material.map = map;
       return material;
     };
-    const inlet = new WaterStream(guidedPath([new THREE.Vector3(-0.85, -3.05, 0), new THREE.Vector3(-0.85, -1.58, 0)],
-      { speed: 1, samples: 6 }), { ...flow, material: streakMaterial(), width: 0.245, thickness: 0.245 });
+    const inlet = new WaterStream(guidedPath([new THREE.Vector3(suction.x, -3.046, 0), new THREE.Vector3(suction.x, -suction.seat, 0)],
+      { speed: 1, samples: 6 }), { ...flow, material: streakMaterial(), width: suction.radius, capEnd: false });
     inlet.userData.role = 'water-rising-in-suction-pipe-F-to-port-L';
     const pipeCurve = dischargeH.shell.userData.curve;
-    const outletAngle = -Math.PI / 3;
-    const throat = new THREE.Vector3(1.68 * Math.cos(outletAngle), 1.68 * Math.sin(outletAngle), 0);
+    const throat = u.clone().multiplyScalar(delivery.seat);
     const spout = pipeCurve.getPointAt(1), spoutDirection = pipeCurve.getTangentAt(1);
     const inPipe = joinPaths(guidedPath([throat, pipeCurve.getPointAt(0)], { speed: 1.4, samples: 2 }),
       guidedPath(pipeCurve, { speed: 1.4, samples: 96 }));
     const fall = ballisticPath({ origin: spout, velocity: spoutDirection.clone().multiplyScalar(1.4), duration: 0.42, samples: 16 });
     const discharge = new WaterStream(joinPaths(inPipe, fall), {
-      ...flow, material: streakMaterial(), width: 0.28, thickness: 0.28, widthExponent: 0.5, fadeOut: 0.06,
+      ...flow, material: streakMaterial(), width: delivery.radius, capStart: false, widthExponent: 0.5, fadeOut: 0.06,
     });
     discharge.userData.role = 'water-driven-from-port-M-through-H-and-falling-from-its-spout';
+    Object.assign(root.userData.blocks, {chamberWater, inletWater: inlet, outletWater: discharge});
     root.add(inlet, discharge);
     liveWater.push(inlet, discharge);
   }
@@ -699,6 +714,11 @@ function caryRotaryPump(movement) {
   root.userData.update = updateWithWater;
 
   markShadows(root);
+  // Keep the submerged rear wall from carrying a revolving dark band.
+  for (const part of root.userData.blocks.backHead.slice(0, 2)) {
+    part.userData.noShadow = true;
+    part.receiveShadow = false;
+  }
   for (const object of liveWater) { object.castShadow = false; object.receiveShadow = false; }
   base.receiveShadow = true;
   updateWithWater(0);

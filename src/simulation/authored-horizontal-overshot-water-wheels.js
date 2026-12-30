@@ -441,16 +441,16 @@ function horizontalOvershotWaterWheel(movement) {
   const mouth = nozzlePoint.clone().addScaledVector(spoutFloorNormal, streamSurfaceOffset);
   const launchSpeed = Math.sqrt(2 * STREAM_GRAVITY * spoutLength * -spoutAxis.y);
   const flumeStreamPath = guidedPath([
-    flumeUpstreamPoint.clone().addScaledVector(spoutAxis, -spoutExtension + 0.05)
+    flumeUpstreamPoint.clone().addScaledVector(spoutAxis, -spoutExtension)
       .addScaledVector(spoutFloorNormal, streamSurfaceOffset),
     mouth,
-  ], {speed: launchSpeed, samples: 10});
+  ], {speed: launchSpeed, samples: 20});
   const fallPath = ballisticPath({
     origin: mouth, velocity: spoutAxis.clone().multiplyScalar(launchSpeed), endY: 0.53, samples: 30,
   });
   const strike = fallPath.points.at(-1).clone();
   const jet = new WaterStream(joinPaths(flumeStreamPath, fallPath), {
-    width: 0.2, thickness: 0.032, widthAxis: jetAcross, widthExponent: 0.25,
+    rectangular: true, width: 0.226, thickness: 0.032, widthAxis: jetAcross, widthExponent: 0.25,
     foam: {start: 0.9, amount: 0.55}, cyclePeriod: cycleDuration, streakRate: 1.2, opacity: 0.55,
   });
   jet.userData.role = 'falling-tangential-jet-striking-horizontal-scoop-wheel';
@@ -468,6 +468,7 @@ function horizontalOvershotWaterWheel(movement) {
   // run to bladeOuterRadius, centre line at y 0.16, face pitched 0.62 rad);
   // the water leaves across the whole end edge, so the sheet's width lies
   // along that edge.
+  // A closed start cap would draw a coplanar disc over the end of the wood.
   const cornerLocal = new THREE.Vector3(bladeOuterRadius, 0.16, 0);
   const edgeLocal = new THREE.Vector3(0, Math.cos(0.62), -Math.sin(0.62));
   const runOff = 1.15, spillAge = 0.62, spillSamples = 22;
@@ -518,7 +519,7 @@ function horizontalOvershotWaterWheel(movement) {
     const initial = spillPath(bladeIndex, 0);
     let flows = initial.flows, axes = initial.axes;
     const stream = new WaterStream(initial, {
-      width: 0.15, thickness: 0.035, widthAxis: (i) => axes[i], widthExponent: 0.3,
+      capStart: false, width: 0.15, thickness: 0.035, widthAxis: (i) => axes[i], widthExponent: 0.3,
       spread: {start: 0.15, width: 0.52, thickness: 1.28}, fadeOut: 0.67,
       cyclePeriod: cycleDuration, streakRate: 1.5, streakAcross: 5, opacity: 0.42,
       // Each sample carries the water its board held when it was released.
@@ -573,6 +574,9 @@ function horizontalOvershotWaterWheel(movement) {
       const delay = (radius - filmStartRadius) / filmRunSpeed;
       const face = i === filmSamples - 1
         ? cornerLocal.clone().setX(radius).addScaledVector(faceNormal, 0.02) : filmFacePoint(radius);
+      // Once this board has passed the jet, keep a short run across
+      // its face. Coincident first two stations fold the film onto itself.
+      if (i === 0) face.x -= .035;
       points.push(i === 0 ? face.lerp(strikeLocal, take) : face);
       speeds.push(filmRunSpeed);
       times.push(i === 0 ? -0.08 : delay);

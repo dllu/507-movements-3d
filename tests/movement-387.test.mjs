@@ -492,7 +492,7 @@ test('movement 387 closes one complete tide cycle before movement 507 remains au
   disposeModel(model.root);
 });
 
-test('movement 387 shows the tide as a shallow surface layer and the boat at Brown\'s length', () => {
+test('movement 387 keeps the bed fixed through the tide and the boat at Brown\'s length', () => {
   const model = createMovementModel(catalog.movements[386]);
   const data = model.root.userData;
   const { blocks, geometry, stateAtTime } = data;
@@ -502,11 +502,7 @@ test('movement 387 shows the tide as a shallow surface layer and the boat at Bro
     model.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(blocks.water);
     near(box.max.y, state.waterLevel, 1e-6, 'water surface');
-    // Brown draws surface lines only: a shallow layer, not a block to the bed.
-    const depth = box.max.y - box.min.y;
-    assert.ok(depth < 0.4, `water layer depth ${depth}`);
-    assert.ok(box.min.y > data.groundFloorY, 'water does not reach the bed');
-    // The hull floats in the layer: its keel lies inside it.
+    near(box.min.y, data.groundFloorY, 1e-6, 'stationary bed');
     const hull = new THREE.Box3().setFromObject(blocks.floatAssembly.children.find(
       (child) => child.userData.role === 'floating-open-boat-hull'));
     assert.ok(hull.min.y < state.waterLevel && hull.min.y > box.min.y, 'keel lies within the surface layer');

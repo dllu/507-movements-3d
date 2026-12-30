@@ -6,7 +6,8 @@ import {
   markShadows,
   matte,
 } from './primitives.js';
-import {WaterStream,ballisticPath,collectWaterStreams,guidedPath,joinPaths} from './water-stream.js';
+import {collectWaterStreams} from './water-stream.js';
+import {turbinePassages} from './turbine-passage-water.js';
 
 const FULL_TURN = Math.PI * 2;
 
@@ -232,7 +233,7 @@ function fourneyronTurbine(movement) {
   fixedGuideAssembly.add(centralInlet);
   // The water enters as the continuous sheets below; the shaft fills the centre.
   centralInlet.visible = false;
-  const fixedGuideVanes = [];
+  const fixedGuideVanes = [], guides = [], buckets = [];
   for (let guideIndex = 0; guideIndex < fixedGuideCount; guideIndex += 1) {
     const baseAngle = guideIndex * FULL_TURN / fixedGuideCount;
     const points = Array.from({ length: 25 }, (_, pointIndex) => {
@@ -258,6 +259,7 @@ function fourneyronTurbine(movement) {
     vane.geometry.dispose();vane.geometry=horizontalVane(points,.038,-.10,.45);
     fixedGuideAssembly.add(vane);
     fixedGuideVanes.push(vane);
+    guides.push(points);
   }
   // The boundary ring belongs to guide assembly A: its colour, not ink.
   const guideBoundary = new THREE.Mesh(
@@ -318,6 +320,7 @@ function fourneyronTurbine(movement) {
     bucket.geometry.dispose();bucket.geometry=horizontalVane(points,.032,-.05,.45);
     runner.add(bucket);
     runnerBuckets.push(bucket);
+    buckets.push(points);
   }
   const runnerHub = new THREE.Mesh(
     new THREE.CylinderGeometry(0.34, 0.34, 0.36, 36),
@@ -392,68 +395,9 @@ function fourneyronTurbine(movement) {
     root.add(tube);
     flowPathTubes.push(tube);
   }
-  // Pass 70: the water fills every passage and is drawn as one continuous
-  // sheet per passage that keeps clear of the vanes on both sides, so the
-  // vane edges stay crisp in plan. Eight fixed sheets come down from the
-  // central inlet and run along the mid-line of the guide passages to the
-  // guide ring; eighteen sheets ride with the runner along the mid-line of
-  // the bucket passages and are thrown off the rim as short falling sheets.
-  // Each sheet is narrower than its passage (about half its clear width)
-  // and lies below the vane tops. Streaks scroll with the flow.
-  const flowSpeed = 2.2;
-  const sheetHeight = 0.17;
-  const guidePassageHalfWidth = (radius) => {
-    // Clear width square to the guide at this radius, halved, less a margin.
-    const drdTheta = (guideOuterRadius - guideInnerRadius) / guideSweep;
-    const slope = Math.atan(radius / drdTheta);
-    const clear = (FULL_TURN * radius / fixedGuideCount) * Math.cos(slope) - 0.076;
-    return Math.max(0.1, 0.27 * clear);
-  };
-  const flowSheets = Array.from({length: fixedGuideCount}, (_, index) => {
-    const passage = index * FULL_TURN / fixedGuideCount + FULL_TURN / fixedGuideCount / 2;
-    const inner = guideAngleAt(passage, 0);
-    const points = [
-      polarPoint(0.5, inner + 0.32, 0.40),
-      polarPoint(0.8, inner + 0.16, 0.22),
-      ...Array.from({length: 9}, (_, k) => {
-        const progress = k / 8;
-        return polarPoint(THREE.MathUtils.lerp(guideInnerRadius, guideOuterRadius, progress),
-          guideAngleAt(passage, progress), sheetHeight);
-      }),
-      polarPoint(runnerInnerRadius - 0.02, guideAngleAt(passage, 1) - 0.07, sheetHeight),
-    ];
-    const path = guidedPath(new THREE.CatmullRomCurve3(points, false, 'centripetal'),
-      {speed: flowSpeed, samples: 40});
-    const sheet = new WaterStream(path, {
-      width: 0.2, thickness: 0.05, widthAxis: 'horizontal', widthExponent: 0.5,
-      section: (i, u, [, b]) => {
-        const p = path.points[i];
-        return [guidePassageHalfWidth(Math.hypot(p.x, p.z)), b];
-      },
-      fadeIn: 0.06, cyclePeriod: cycleDuration, streakRate: 1.4, opacity: 0.3,
-    });
-    sheet.userData.role = `water-sheet-through-guide-passage-${index + 1}`;
-    root.add(sheet);
-    return sheet;
-  });
-  const runnerSheets = Array.from({length: runnerBucketCount}, (_, index) => {
-    const passage = sourcePoseBucketOffset + (index + 0.5) * runnerBucketPitch;
-    const along = guidedPath(new THREE.CatmullRomCurve3(Array.from({length: 9}, (_, k) => {
-      const progress = k / 8;
-      return polarPoint(THREE.MathUtils.lerp(runnerInnerRadius, runnerOuterRadius, progress),
-        bucketAngleAt(passage, progress), sheetHeight);
-    }), false, 'centripetal'), {speed: flowSpeed, samples: 20});
-    const n = along.points.length;
-    const exit = along.points[n - 1].clone().sub(along.points[n - 2]).normalize().multiplyScalar(flowSpeed);
-    const sheet = new WaterStream(joinPaths(along, ballisticPath({
-      origin: along.points[n - 1], velocity: exit, endY: -0.4, samples: 8,
-    })), {
-      width: 0.19, thickness: 0.05, widthAxis: 'horizontal', widthExponent: 0.5,
-      fadeOut: 0.3, cyclePeriod: cycleDuration, streakRate: 1.4, opacity: 0.3,
-    });
-    sheet.userData.role = `water-sheet-through-runner-bucket-passage-${index + 1}`;
-    runner.add(sheet);
-    return sheet;
+  const {flowSheets, runnerSheets} = turbinePassages({
+    guides, buckets, handoff: (guideOuterRadius + runnerInnerRadius) / 2,
+    cycle: cycleDuration, outward: true, root, runner,
   });
   const updateWater = collectWaterStreams(root);
   const flowMarkers = [];

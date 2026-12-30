@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {curvedPipeWall, mergePassageParts} from './finite-fluid-passages.js';
-import {cutFaceMaterial, latheSectionGeometry, mercuryMaterial, sectionMeshInPlace, solidMaterial} from './cutaway-section.js';
+import {cutFaceMaterial, latheSectionGeometry, mercuryMaterial, sectionGeometryByPlane, sectionMeshInPlace, solidMaterial} from './cutaway-section.js';
 
 // Pass 55: Brown's sectioned vessels, pumps and cylinders rendered as ONE
 // clean cutaway (see cutaway-section.js) instead of translucent stand-ins.
@@ -185,19 +185,23 @@ export const CUTAWAY_SPECS = {
     solid: [/^single-flexible-diaphragm/],
     hide: [/^fixed-cutaway-.*outline$/],
   },
+  // The water in these two wells is stationary. Cap its section as
+  // well so a bucket at the bottom is seen through the water.
   457: {
+    plane: {point: new THREE.Vector3(0, 0, .46)},
+    prepare: capWellWater,
     cut: ['shallow-well-below-sweep-bucket'],
-    water: ['water-source-at-bottom-of-shallow-well'],
   },
   458: {
-    // Earth-lined shaft: back wall and two side walls, cut on the camera plane.
+    // Cut the shaft and the pool just in front of the bucket rims.
+    plane: {point: new THREE.Vector3(0, 0, .46)},
     prepare(root) {
+      capWellWater(root);
       const shaft = findRole(root, 'transparent-well-shaft-containing-two-opposed-buckets');
       shaft.geometry.dispose();
       shaft.geometry = boxWallsGeometry([[3.40, 3.12, 0.12, 0, 0, -0.94], [0.12, 3.12, 1.88, -1.64, 0, 0.06], [0.12, 3.12, 1.88, 1.64, 0, 0.06]]);
     },
     cut: ['transparent-well-shaft-containing-two-opposed-buckets'],
-    water: ['well-water-at-bottom-of-two-bucket-shaft'],
   },
   465: {
     // Brown draws the two barrels, covers and check chambers as exteriors.
@@ -470,6 +474,14 @@ export const CUTAWAY_SPECS = {
     cut: ['sectioned-back-half-cylinder-wall', 'lower-cylinder-flange', 'fixed-cylinder-head-half-around-trunk-opening', 'fixed-annular-stuffing-box-around-moving-trunk'],
   },
 };
+
+function capWellWater(root) {
+  const pool = root.userData.blocks.wellWater;
+  const source = pool.geometry;
+  pool.geometry = sectionGeometryByPlane(source, new THREE.Plane(new THREE.Vector3(0, 0, 1), -.46));
+  source.dispose();
+  pool.renderOrder = 2;
+}
 
 // `extra` lets a family file add spec fields that need its own helpers
 // (kept out of this shared module), e.g. a `prepare` step.

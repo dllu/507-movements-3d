@@ -528,11 +528,8 @@ function selfAdjustingWharfLadder(movement) {
   });
   root.add(floatAssembly);
 
-  // Brown draws the tide only as a few surface lines, so it is shown as a
-  // shallow surface layer (the mesh origin follows the level): clear at the
-  // surface and fading out with depth just below the boat's keel, rather
-  // than a deep block down to the bed.
-  const waterSheetDepth = 0.26;
+  // The quay gives a fixed lower boundary to the tide. The free surface
+  // moves with the float, while the bottom remains at the foot of the quay.
   // In plan the layer stops at the wharf's masonry face (under the fixed
   // posts' fronts) and runs only into the recessed slot between them, so no
   // water lies across the pier face or wraps its sides.
@@ -545,7 +542,7 @@ function selfAdjustingWharfLadder(movement) {
     [waterLeftX, -waterHalfZ], [wharfFaceX, -waterHalfZ], [wharfFaceX, -wharfRecessHalfZ],
     [wharfRecessX, -wharfRecessHalfZ], [wharfRecessX, wharfRecessHalfZ], [wharfFaceX, wharfRecessHalfZ],
     [wharfFaceX, waterHalfZ], [waterLeftX, waterHalfZ],
-  ].map(([x, z]) => new THREE.Vector2(x, z))), { bevelEnabled: false, depth: waterSheetDepth });
+  ].map(([x, z]) => new THREE.Vector2(x, z))), { bevelEnabled: false, depth: 1 });
   // Shape (x, z) extruded along +w; map w to -y (surface at the mesh origin).
   waterGeometry.applyMatrix4(new THREE.Matrix4().set(
     1, 0, 0, 0,
@@ -554,17 +551,7 @@ function selfAdjustingWharfLadder(movement) {
     0, 0, 0, 1,
   ));
   waterGeometry.computeVertexNormals();
-  {
-    const position = waterGeometry.attributes.position;
-    const colors = new Float32Array(position.count * 4);
-    for (let index = 0; index < position.count; index += 1) {
-      const depthFraction = -position.getY(index) / waterSheetDepth;
-      colors.set([1, 1, 1, 1 - depthFraction], index * 4);
-    }
-    waterGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
-  }
-  const waterMaterial = waterVolumeMaterial({opacity: 0.5});
-  waterMaterial.vertexColors = true;
+  const waterMaterial = waterVolumeMaterial({opacity: .31});
   const water = new THREE.Mesh(waterGeometry, waterMaterial);
   water.renderOrder = 1;
   water.userData.role = 'moving-tide-water-level-reference';
@@ -801,6 +788,7 @@ function selfAdjustingWharfLadder(movement) {
     const state = stateAtTime(time);
     floatAssembly.position.copy(state.floatLower);
     water.position.y = state.waterLevel;
+    water.scale.y = state.waterLevel - tideBedY;
 
     for (let index = 0; index < 2; index += 1) {
       const side = index === 0 ? -1 : 1;

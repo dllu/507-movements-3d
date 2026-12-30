@@ -472,7 +472,10 @@ test('movement 478 condensate runs as one sheet from the gap at valve a, down C 
     for (let i = 0; i < position.count; i += 1) {
       point.fromBufferAttribute(position, i);
       if (point.y > geometry.pipeAxisY - geometry.pipeOuterRadius) {
-        assert.ok(point.x > state.pipeEndX && point.x < state.valveTipX,
+        if (Math.abs(point.x - state.pipeEndX) < 1e-6) {
+          assert.ok(Math.hypot(point.y - geometry.pipeAxisY, point.z) < geometry.pipeBoreRadius);
+        }
+        assert.ok(point.x >= state.pipeEndX - 1e-6 && point.x < state.valveTipX,
           `inside the gap at ${time}: ${point.x}`);
       } else if (point.y > neckTop) {
         assert.ok(point.distanceTo(c) < geometry.sphereInnerRadius, `inside C at ${time}`);
@@ -483,6 +486,7 @@ test('movement 478 condensate runs as one sheet from the gap at valve a, down C 
     }
     // One continuous sheet: first and last sections at the gap and outlet.
     const top = drain.path.points[0], bottom = drain.path.points.at(-1);
+    assert.ok(Math.abs(top.x - state.pipeEndX) < 1e-6);
     assert.ok(top.y > geometry.pipeAxisY - geometry.pipeBoreRadius);
     assert.ok(bottom.y < -2.3);
   }

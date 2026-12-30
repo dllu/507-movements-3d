@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import polygonClipping from 'polygon-clipping';
-import { WaterStream, guidedPath } from './water-stream.js';
+import { WaterStream, guidedPath, joinPaths } from './water-stream.js';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {cutFaceMaterial} from './cutaway-section.js';
 import {plate} from './finite-plate-geometry.js';
@@ -1188,18 +1188,31 @@ function rayExpansionSteamTrap(movement) {
         const normal = new THREE.Vector2(cx - px, cy - wallY(px)).normalize();
         return new THREE.Vector3(px + along * normal.x, wallY(px) + along * normal.y, 0);
       });
-      return guidedPath([
-        new THREE.Vector3(x, pipeAxisY - pipeBoreRadius + 0.02, 0),
+      // Leave the round end of A horizontally, then turn down into
+      // the clearance. The bend contracts with the valve opening.
+      const bend = x - pipeEndX;
+      const origin = pipeAxisY - .045;
+      const arc = new THREE.EllipseCurve(pipeEndX, origin - bend, bend, bend, Math.PI / 2, 0, true);
+      const turn = new THREE.Curve();
+      turn.getPoint = t => {
+        const p = arc.getPoint(t);
+        return new THREE.Vector3(p.x, p.y, 0);
+      };
+      const entry = guidedPath(turn, {speed: .6, samples: 12});
+      entry.points[1].y = origin;
+      const fall = guidedPath([
+        entry.points.at(-1),
         new THREE.Vector3(x, pipeAxisY - pipeOuterRadius - 0.05, 0),
         ...wall,
         new THREE.Vector3(cx + 0.02, cy - innerJoin(outletBoreRadius) - 0.12, 0),
         new THREE.Vector3(cx, -1.6, 0),
         new THREE.Vector3(cx, outletBottomY + 0.02, 0),
       ], { speedAt: (u) => 0.6 + 2.4 * u, samples: 48 });
+      return joinPaths(entry, fall);
     };
     const drain = new WaterStream(pathFor(coolPipeEndX, coolValveTipX), {
-      width: 0.07, thickness: 0.055, widthExponent: 0, cyclePeriod: cycleDuration,
-      streakRate: 1.5, opacity: 0.55, minThickness: 0.003,
+      width: .07, thickness: .052, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0, cyclePeriod: cycleDuration,
+      streakRate: 1.5, opacity: .55, minThickness: .00001, radialSegments: 24,
     });
     drain.userData.role = 'condensate-falling-through-sphere-C-and-its-outlet';
     root.add(drain);
@@ -1208,9 +1221,8 @@ function rayExpansionSteamTrap(movement) {
       const flow = THREE.MathUtils.clamp(state.flowFraction, 0, 1);
       drain.visible = flow > 1e-3;
       if (!drain.visible) return;
-      drain.flow = -1;
+      drain.flow = Math.min(flow, (state.valveTipX - state.pipeEndX) * 5);
       drain.setPath(pathFor(state.pipeEndX, state.valveTipX));
-      drain.setFlow(Math.max(0.02, flow));
       // A trickle is faint as well as thin, so it fades out as the gap shuts.
       drain.material.opacity = 0.55 * THREE.MathUtils.smoothstep(flow, 0, 0.12);
       drain.update(time);

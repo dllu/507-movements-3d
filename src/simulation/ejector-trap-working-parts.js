@@ -4,7 +4,7 @@ import {horizontalRing,horizontalTurned} from './horizontal-turbine-solids.js';
 import {smoothShadeExtrusion} from './smooth-extrusion.js';
 import {curvedPipeWall} from './finite-fluid-passages.js';
 import {mirroredForkWall} from './mirrored-fork-pipe.js';
-import {waterFountainGeometry,waterJetMaterial,waterVolumeMaterial} from './water-volume.js';
+import {waterJetMaterial,waterVolumeMaterial} from './water-volume.js';
 import {waterStreamMaterial} from './water-stream.js';
 import {fitPistonGuide} from './piston-guide-parts.js';
 import {helicalThread,threadAngles} from './mujoco-screw/thread-geometry.js';
@@ -82,7 +82,7 @@ const sweepShape=(curve,r)=>{const points=curve.getPoints(40);return clip.union(
 export function ejectorOperatingStage(phase) {
   const s=THREE.MathUtils.smoothstep,running=phase<.85;
   const stage=phase<.08?'purging-air-from-D-and-C':phase<.40?'water-rising-to-the-mouth-of-C':running?'running-discharging-through-C':'steam-off-water-falling-back';
-  return {stage,steamSupplyOpen:running,levelFraction:running?s(phase,.08,.40):1-s(phase,.85,1),
+  return {stage,steamSupplyOpen:running,levelFraction:running?s(phase,.08,.40):1-s(phase,.89,1),
     dischargeFraction:running?s(phase,.40,.48):1-s(phase,.85,.89)};
 }
 // Pass 109: the running ejector's water moves. B, D and C wear the shared
@@ -111,27 +111,62 @@ function scrollEjectorStreaks(meshes,phase,tilesPerCycle){
   const offset=-THREE.MathUtils.euclideanModulo(tilesPerCycle*EJECTOR_FLOW(phase),1);
   for(const mesh of meshes)for(const m of[].concat(mesh.material)){if(m.map)m.map.offset.y=offset;if(m.normalMap)m.normalMap.offset.y=offset;}
 }
-// The free discharge issuing from the open mouth of C: a translucent water
-// column the width of the bore, slightly swelling as it slows, with a rounded
-// crown. Its height follows the discharge fraction of the state.
-// The discharge wells up out of the open mouth of C and spills over its lip
-// as a thin sheet running down round the outside of the pipe, thinning out:
-// water attached to the mouth, not a cap standing on it. It grows with the
-// discharge fraction (vertical scale), keeping its clearance to the lip.
-function dischargeJet(root,mouthY,bore,outer,role,sector={}) {
-  const apex=.2,fallY=-.85,thickness=.03,columnRadius=bore*.98,r0=columnRadius*.72;
-  // Fraction of the crown where its inner skin passes the mouth plane.
-  const s0=Math.sqrt(apex/(apex+thickness-fallY));
-  const crownRadius=r0+(outer+.05+thickness-r0)/s0;
-  const geometry=waterFountainGeometry({nozzleY:-.04,apexY:apex,columnRadius,crownRadius,fallY,crownThickness:thickness,fadeStart:.5,crownAlpha:.8,...sector});
-  // Pass 109: a streaked spill sheet. v runs with the water: up the column
-  // (uv.x = fraction of its 0.24 rise), then out and down the crown
-  // (uv.x = fraction of its path); the crown is the last 2 x 29 x 33 vertices.
-  {
-    const uv=geometry.getAttribute('uv'),count=uv.count,crownStart=count-2*29*33,crownLength=Math.hypot(crownRadius-r0,apex+thickness-fallY);
-    for(let i=0;i<count;i++){const along=uv.getX(i),around=uv.getY(i);uv.setXY(i,4*around,(i<crownStart?.24*along:.24+crownLength*along)*1.6);}
-    uv.needsUpdate=true;
+// One half-revolution from the open bore to the underside of the spill,
+// round the falling rim and back over the crown. The liquid is attached
+// even as it shuts off. Only after the sheet dies can the level drop.
+function dischargeJet(root, mouthY, bore, outer, role, {sides, behind, flowAt, across}) {
+  const positions = [], colors = [], uv = [], indices = [], profile = [];
+  const shoulder = outer + .045;
+  // A quarter ellipse turns the flow outwards above the pipe rim.
+  for (let i = 0; i <= 12; i++) {
+    const t = i * Math.PI / 24;
+    profile.push([shoulder - (shoulder - bore) * Math.cos(t), .13 * Math.sin(t), 1, .2 * i / 12]);
   }
+  for (let i = 1; i <= 36; i++) {
+    const t = i / 36;
+    profile.push([shoulder + .42 * t, .13 - .98 * t * t, 1 - THREE.MathUtils.smoothstep(t, .55, 1), .2 + t]);
+  }
+  for (let i = 36; i > 0; i--) {
+    const t = i / 36;
+    profile.push([shoulder + .42 * t + .032, .19 - 1.04 * t * t, 1 - THREE.MathUtils.smoothstep(t, .55, 1), .2 + t]);
+  }
+  for (let i = 12; i >= 0; i--) {
+    const t = i / 12;
+    profile.push([(shoulder + .032) * t, .23 - .04 * t * t, 1, .2 * t]);
+  }
+  const vertex = (x, y, z, alpha, distance) => {
+    positions.push(x, y, z);
+    colors.push(1, 1, 1, alpha);
+    uv.push(across * (Math.atan2(z, x) / (2 * Math.PI) + .5) + (behind ? .8 * x : 0),
+      flowAt + distance * 1.6);
+  };
+  for (const [i, [r, y, alpha, distance]] of profile.entries()) {
+    for (let j = 0; j <= sides; j++) {
+      const theta = Math.PI * (1 + j / sides);
+      const k = positions.length / 3;
+      vertex(r * Math.cos(theta), y, Math.min(-behind, r * Math.sin(theta)), alpha, distance);
+      if (i && j) {
+        indices.push(k - sides - 2, k - 1, k - sides - 1);
+        if (r) indices.push(k - 1, k, k - sides - 1);
+      }
+    }
+  }
+  // The fork has a flat section face. Continue it onto the cut crown.
+  if (behind) {
+    const edge = [...profile, [0, 0, 1, 0]];
+    const triangles = THREE.ShapeUtils.triangulateShape(edge.map(([r,y]) => new THREE.Vector2(r, y)), []);
+    for (const sign of [-1, 1]) {
+      const base = positions.length / 3;
+      for (const [r,y,a,d] of edge) vertex(sign * r, y, -behind, a, d);
+      for (const [a,b,c] of triangles) indices.push(base + a, base + (sign > 0 ? b : c), base + (sign > 0 ? c : b));
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
   const material=waterStreamMaterial({color:0x8fd3ee,opacity:.5,normalScale:.5});material.color.copy(material.userData.tint);
   const jet=add(root,geometry,material,role);
   jet.renderOrder=2;jet.position.y=mouthY;
@@ -202,21 +237,24 @@ export function correctEjectorTrapParts(root,id,update) {
         for(let i=0;i<=segments;i++){const a=i/segments*2*Math.PI,c=Math.sin(a),e=Math.cos(a);
           for(let j=0;j<rows;j++){const y=dBottom+j*(top-dBottom)/(rows-1),r=rD(y);position.setXYZ(i*rows+j,r*c,y,r*e);}}
         position.needsUpdate=true;lathe.computeVertexNormals();lathe.computeBoundingSphere();lathe.computeBoundingBox();
-        streakUVs(lathe,p=>STREAK_PER_UNIT*flightAt(p.y),8);
+        streakUVs(lathe,p=>STREAK_PER_UNIT*flightAt(p.y));
       };
       b.waterFill=[inD,inB,inC];b.waterSurface=surface;
-      const jet=dischargeJet(root,outlet,rC,.54,'free-discharge-issuing-from-mouth-of-C',{thetaStart:Math.PI,thetaLength:Math.PI});b.dischargeJet=root.children.at(-1);
+      const jet=dischargeJet(root,outlet,rC,.54,'free-discharge-issuing-from-mouth-of-C',{sides:32,behind:0,across:3,flowAt:STREAK_PER_UNIT*flightAt(outlet)});b.dischargeJet=root.children.at(-1);
       d.updateWorkingParts=(time,state)=>{
         jet(state.dischargeFraction);
-        scrollEjectorStreaks([inB,inD,inC],state.phase,5);scrollEjectorStreaks([b.dischargeJet],state.phase,6);
+        scrollEjectorStreaks([inB,inD,inC],state.phase,5);scrollEjectorStreaks([b.dischargeJet],state.phase,5);
         const level=state.waterLevelY;
-        // The columns never switch on: empty, each collapses to a flat
-        // ring at its foot, and it grows from there as the level rises.
-        inB.scale.y=Math.max(1e-4,Math.min(level,dBottom)-bilge);inB.visible=true;
-        inD.visible=true;sweepD(Math.max(level,dBottom));
-        inC.scale.y=Math.max(1e-4,Math.min(level,outlet)-dTop);inC.visible=true;
+        // Ease in the first meniscus. The cutaway clones the materials,
+        // so carry the opacity into all three connected passages.
+        const wet = THREE.MathUtils.smoothstep(level, bilge, bilge + .035);
+        inB.material.opacity = inD.material.opacity = inC.material.opacity = surface.material.opacity = .62 * wet;
+        // Empty sections have zero drawn area, including during purge.
+        inB.scale.y=Math.max(1e-4,Math.min(level,dBottom)-bilge);inB.visible=level>bilge;
+        inD.visible=level>dBottom;sweepD(Math.max(level,dBottom));
+        inC.scale.y=Math.max(1e-4,Math.min(level,outlet)-dTop);inC.visible=level>dTop;
         const r=level<dBottom?rB:level<dTop?rD(level):rC;
-        surface.position.y=level;surface.scale.set(r,1,r);surface.visible=level>bilge+1e-3;
+        surface.position.y=level;surface.scale.set(r,1,r);surface.visible=level>bilge+1e-3&&!b.dischargeJet.visible;
       };
     }
     replace(b.dischargePipe,horizontalRing(.475,.54,-.92,.92,128));b.dischargePipe.position.y=2.48;
@@ -265,13 +303,16 @@ export function correctEjectorTrapParts(root,id,update) {
     b.forkFlowAt=forkFlowAt;streakUVs(water.geometry,p=>forkFlowAt(p.y),2);
     water.renderOrder=1;b.waterFill=[water];
     const levelPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),footY);
-    const jet=dischargeJet(root,mouthY,.38,.46,'free-discharge-issuing-from-mouth-of-C',{thetaStart:Math.PI,thetaLength:Math.PI});b.dischargeJet=root.children.at(-1);
+    const jet=dischargeJet(root,mouthY,.372,.46,'free-discharge-issuing-from-mouth-of-C',{sides:40,behind:.0005,across:2,flowAt:forkFlowAt(mouthY)});b.dischargeJet=root.children.at(-1);
     d.localClippingEnabled=true;
     d.updateWorkingParts=(time,state)=>{
       jet(state.dischargeFraction);
-      scrollEjectorStreaks([water],state.phase,5);scrollEjectorStreaks([b.dischargeJet],state.phase,6);
+      scrollEjectorStreaks([water],state.phase,5);scrollEjectorStreaks([b.dischargeJet],state.phase,5);
       const level=footY+(mouthY-footY)*state.levelFraction;
-      levelPlane.constant=level;
+      const wet = THREE.MathUtils.smoothstep(level, footY, footY + .035);
+      levelPlane.constant = level;
+      water.material.opacity = .62 * wet;
+      if (b.waterSurface) b.waterSurface.material.opacity = .62 * wet;
       for(const m of[].concat(water.material))if(!m.clippingPlanes?.includes(levelPlane))m.clippingPlanes=[...(m.clippingPlanes??[]),levelPlane];
       // Always drawn: at the foot of B the level plane clips it all away,
       // so it grows from nothing instead of switching on.

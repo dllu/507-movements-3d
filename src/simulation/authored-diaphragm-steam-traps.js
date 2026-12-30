@@ -198,26 +198,37 @@ function condensateWater(root, stateAtTime, cycleDuration, liftScale) {
   // Pass 88: the water sealing the seat bore and the pool standing on the
   // seat are one connected body, so they are one half lathe (two bodies
   // shared the face at the seat top and drew an internal sheet there).
-  const pool = addWater(halfLatheBuffer(7), 'condensate-gathering-in-A-on-the-seat-and-sealing-its-bore');
-  const film = addWater(halfLatheBuffer(22), 'condensate-running-down-D-to-the-box-floor', true);
-  const outlet = addWater(halfLatheBuffer(5), 'condensate-leaving-through-B', true);
-  writeHalfLathe(outlet.geometry, [[0.001, -1.70], [0.66, -1.70], [0.66, -3.18], [0.001, -3.18], [0.001, -1.70]]);
+  const pool = addWater(halfLatheBuffer(6), 'condensate-gathering-in-A-on-the-seat-and-sealing-its-bore');
+  pool.userData.waterSurface = {levels: new THREE.Vector2()};
+  const film = addWater(halfLatheBuffer(25), 'condensate-running-down-D-to-the-box-floor', true);
+  const outlet = addWater(halfLatheBuffer(3), 'condensate-leaving-through-B', true);
+  writeHalfLathe(outlet.geometry, [[.66, -1.70], [.66, -3.18], [0, -3.18]]);
   const store = { area, levelAt, levelRange, lowestLevel, mean };
   const update = (time, state) => {
     const level = levelAt(time);
-    writeHalfLathe(pool.geometry, [[seatBore[0], 1.50], [seatBore[1], 1.50], [seatBore[1], seatTop], [annulus[1], seatTop],
-      [annulus[1], level], [annulus[0], level], [seatBore[0], 1.50]]);
     const lift = state.valveLiftMetre * liftScale;
+    const clearance = Math.max(0, .325 - lift);
+    // The cone meets the seat at y=1.5 when shut. Follow its small
+    // chamfer as it rises, closing the inlet against the shoulder.
+    const edge = Math.max(seatBore[0], seatBore[1] - 3.2 * clearance);
+    writeHalfLathe(pool.geometry, [[seatBore[1], 1.50], [seatBore[1], seatTop], [annulus[1], seatTop],
+      [annulus[1], level], [annulus[0], level], [edge, 1.50]]);
+    pool.userData.waterSurface.levels.x = level;
     // Over D's shoulder edge, its waist and dished foot to the flange rim,
-    // down to the floor and in to the mouth of B. It starts 0.005 under the
-    // seat's lower face (y 1.10), so no film face lies on it as D closes.
+    // down to the floor and in to the mouth of B. The upper edge stays
+    // inside the conical seat, even as D nearly touches it. Both ends of
+    // the curtain share open rings with their adjoining water.
     // p93: the stretch over D's waist and dished foot is a smooth curve
     // through the same points (4 samples per span), as D's own profile is.
     const curtain = [[0.815, 0.775 + lift], [0.83, 0.62 + lift], [0.90, 0.30 + lift], [0.995, 0.08 + lift], [1.025, -0.07 + lift]]
       .map(([r, y]) => new THREE.Vector2(r, y));
     const smoothCurtain = new THREE.SplineCurve(curtain).getPoints(16).map((p) => [p.x, p.y]);
-    writeHalfLathe(film.geometry, [[0.82, 1.095], ...smoothCurtain, [1.03, -1.40], [1.02, -1.665], [0.85, -1.672], [0.70, -1.69]]);
+    const inset = Math.min(.005, .4 * clearance);
+    writeHalfLathe(film.geometry, [[seatBore[1], 1.50], [.56 - inset, 1.40], [.80 - inset, 1.10],
+      [.81, 1.10 - clearance * .35], ...smoothCurtain,
+      [1.03, -1.40], [1.02, -1.665], [.85, -1.672], [.66, -1.70]]);
     const flow = THREE.MathUtils.clamp(state.flowFraction, 0, 1);
+    film.visible = outlet.visible = flow > 1e-5;
     film.material.opacity = material.opacity * THREE.MathUtils.smoothstep(flow, 0, 0.25);
     outlet.material.opacity = material.opacity * THREE.MathUtils.smoothstep(flow, 0, 0.25);
   };

@@ -124,8 +124,8 @@ function eisachPotWheel(movement) {
   const potLozengeCenterY = -0.30;
   const potMouthHalfAngle = THREE.MathUtils.degToRad(38);
   const potCapacity = 0.0036;
-  const pickupStartAngle = THREE.MathUtils.degToRad(220);
-  const pickupEndAngle = THREE.MathUtils.degToRad(305);
+  const pickupStartAngle = THREE.MathUtils.degToRad(239);
+  const pickupEndAngle = THREE.MathUtils.degToRad(258);
   const dumpStartAngle = THREE.MathUtils.degToRad(78);
   const dumpPeakAngle = Math.PI / 2;
   const dumpEndAngle = THREE.MathUtils.degToRad(102);
@@ -379,7 +379,7 @@ function eisachPotWheel(movement) {
     const discharge = new WaterStream(dischargePath, {
       // A sheet as wide as the pot's mouth, pouring over its whole length.
       width: 0.42, thickness: 0.05, widthAxis: new THREE.Vector3(0, 0, 1), widthExponent: 0.2,
-      spread: {start: 0.4, width: 1.12, thickness: 1.8}, fadeIn: 0.12,
+      spread: {start: .4, width: 1.12, thickness: 1.8}, capStart: false, capEnd: false,
       foam: {start: 0.85, amount: 0.45}, cyclePeriod: cycleDuration, streakRate: 1.6, opacity: 0.45,
     });
     discharge.userData.dischargePath = dischargePath;
@@ -455,20 +455,16 @@ function eisachPotWheel(movement) {
   streamWater.userData.role =
     'rightward-stream-partly-immersing-peripheral-pots';
   root.add(streamWater);
-  // Pass 104: the current itself, a streaked sheet just under the surface
-  // running rightward under the wheel at the stream speed.
-  root.add(flowingStreamSurface({
+  // Paint the current onto the free face of the actual river.
+  flowingStreamSurface({
+    body: streamWater,
     start: new THREE.Vector3(-3.8, streamSurfaceY, 0),
     end: new THREE.Vector3(3.8, streamSurfaceY, 0),
     halfWidth: 1.24,
-    depth: 0.48,
-    thickness: 0.42,
-    opacity: .25,
     streakLength: 1.8,
     speed: streamVelocityX,
     cyclePeriod: cycleDuration,
-    role: 'rightward-river-current-surface-driving-pots',
-  }));
+  });
   const currentMarkers = [];
   for (let index = 0; index < 15; index += 1) {
     const marker = new THREE.Mesh(
@@ -490,9 +486,7 @@ function eisachPotWheel(movement) {
   const troughLength = 4.36;
   // Pass 93: one U-section trough (it was a plank with 0.03 lips): floor
   // 0.10 thick, walls 0.04 thick standing 0.22 above the floor, and the
-  // raised water 0.13 deep (about 60% up the walls). The water's sides and
-  // bottom run 0.01 into the walls and floor, so none of its faces lie on
-  // theirs.
+  // raised water 0.13 deep (about 60% up the walls).
   const troughFloorTop = 0.05, troughWallTop = troughFloorTop + 0.22, troughWaterTop = troughFloorTop + 0.13;
   const troughSection = poly([[-.45, -.05], [.45, -.05], [.45, troughWallTop], [.41, troughWallTop],
     [.41, troughFloorTop], [-.41, troughFloorTop], [-.41, troughWallTop], [-.45, troughWallTop]]);
@@ -504,28 +498,16 @@ function eisachPotWheel(movement) {
   dischargeTrough.add(troughBottom);
   // The U is one extrusion; its walls are part of it.
   const troughSides = [];
-  const troughWater = new THREE.Mesh(
-    new THREE.BoxGeometry(troughLength - 0.18, troughWaterTop - troughFloorTop + 0.01, .84),
-    waterMaterial,
-  );
-  troughWater.position.y = (troughWaterTop + troughFloorTop - 0.01) / 2;
+  // A single rectangular wetted section carries the surface streaks.
+  const troughWater = new WaterStream(guidedPath([
+    new THREE.Vector3(troughLength / 2 - .002, .116, 0),
+    new THREE.Vector3(-troughLength / 2 + .002, .116, 0),
+  ], {speed: .7, samples: 24}), {
+    rectangular: true, width: .408, thickness: .064,
+    cyclePeriod: cycleDuration, streakRate: 1.4, opacity: .52,
+  });
   troughWater.userData.role = 'raised-water-flow-in-discharge-trough';
   dischargeTrough.add(troughWater);
-  // Pass 101: the delivered water visibly runs along the trough toward the
-  // near (bank) end: a thin streaked sheet over the trough water's
-  // surface, so the delivery reads from the default view even while the
-  // pour itself is hidden behind the front rim (its underside 0.008 clear
-  // of the trough water's top face).
-  const troughSurfaceY = dischargeTroughY + troughWaterTop + 0.012;
-  const troughRun = new WaterStream(guidedPath([
-    new THREE.Vector3(dischargeTroughX, troughSurfaceY, 1.50 - (troughLength - 0.24) / 2),
-    new THREE.Vector3(dischargeTroughX, troughSurfaceY, 1.50 + (troughLength - 0.24) / 2),
-  ], {speed: 0.7, samples: 24}), {
-    width: 0.39, thickness: 0.004, widthAxis: 'horizontal', widthExponent: 1,
-    fadeIn: 0.04, fadeOut: 0.04, cyclePeriod: cycleDuration, streakRate: 1.4, opacity: 0.4,
-  });
-  troughRun.userData.role = 'delivered-water-running-along-discharge-trough';
-  root.add(troughRun);
   const troughSupports = [dischargeTroughX-.25, dischargeTroughX+.25].map((x) => {
     const support = new THREE.Mesh(
       new THREE.BoxGeometry(
@@ -557,7 +539,15 @@ function eisachPotWheel(movement) {
     const geometry = water.geometry, p = geometry.attributes.position;
     let count = 0, previous = ringA, next = ringB;
     const put = v => p.setXYZ(count++, v.x, v.y, v.z);
-    const arc = Math.acos(1 - 1.82 * fill);
+    // A horizontal cap of normalized height h holds h²(3-h)/4 of
+    // the ellipsoid. Invert it so the surface reaches the submerged slot.
+    let low = 0, high = 2;
+    for (let i = 0; i < 18; i++) {
+      const h = (low + high) / 2;
+      if (h*h*(3-h) < 4*fill) low = h;
+      else high = h;
+    }
+    const arc = Math.acos(1 - (low + high) / 2);
     for (let j = 0; j <= 10; j++) {
       const latitude = arc * j / 10;
       const r = Math.sin(latitude), y = -0.205 * Math.cos(latitude);
@@ -595,14 +585,15 @@ function eisachPotWheel(movement) {
     const x0 = mouth.x - mouthY * Math.sin(potState.potWorldRotation);
     const y0 = mouth.y + mouthY * Math.cos(potState.potWorldRotation);
     const vx = -inputAngularSpeed * (y0 - wheelCenter.y);
-    const vy = inputAngularSpeed * (x0 - wheelCenter.x);
+    const vy = Math.min(0, inputAngularSpeed * (x0 - wheelCenter.x)) - .8;
     const landY = dischargeTroughY + troughWaterTop;
     const g = 9.81;
     // Time to fall to the trough water: y0 + vy t - g t^2 / 2 = landY.
     const tEnd = (vy + Math.sqrt(vy * vy + 2 * g * (y0 - landY))) / g;
     // Bound the lateral component at the edges of the fan so even the
     // last trickle clears the inboard face of the receiving wall.
-    const vxOut = Math.max(vx, (dischargeTroughX - 0.35 - x0) / tEnd);
+    const vxOut = THREE.MathUtils.clamp(vx,
+      (dischargeTroughX - .32 - x0) / tEnd, (dischargeTroughX + .32 - x0) / tEnd);
     const n = path.points.length - 1;
     for (let k = 0; k <= n; k += 1) {
       const t = tEnd * k / n;
