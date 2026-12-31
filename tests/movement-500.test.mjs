@@ -65,10 +65,9 @@ test('movement 500 is a rim-fixed corrugated disk A driving sector e and one poi
   assert.equal(blocks.diaphragm.userData.radius,
     geometry.diaphragmRadius);
   assert.equal(blocks.sectorTeeth.length, 5);
-  // Brown's dial is graduated all round: 60 graduations, every fifth long,
-  // centred on the pointer spindle, which sits on the dial axis.
-  assert.equal(blocks.scaleTicks.length, 60);
-  assert.equal(blocks.scaleTicks.filter((tick) => tick.userData.major).length, 12);
+  // Brown's sixteen graduations surround the central spindle.
+  assert.equal(blocks.scaleTicks.length, 16);
+  assert.equal(blocks.scaleTicks.filter((tick) => tick.userData.major).length, 16);
   near(geometry.pinionCenter.x, 0, 1e-15, 'pointer spindle on dial axis x');
   near(geometry.pinionCenter.y, 0, 1e-15, 'pointer spindle on dial axis y');
   for (const tick of blocks.scaleTicks) {
@@ -80,6 +79,13 @@ test('movement 500 is a rim-fixed corrugated disk A driving sector e and one poi
   assert.equal(blocks.pinion.parent, model.root);
   assert.equal(blocks.pointer.parent, model.root);
   assert.equal(blocks.pointerCounterweight.parent, blocks.pointer);
+  near(blocks.pointerCounterweight.rotation.z, Math.PI, 1e-15, 'opposed forks');
+  for (const [arm, reach] of [[blocks.pointerNeedle, 2.29], [blocks.pointerCounterweight, 2.09]]) {
+    const p = arm.geometry.getAttribute('position');
+    const tip = Array.from({ length: p.count }, (_, i) => i).filter(i => p.getX(i) > reach + .12);
+    assert.ok(tip.some(i => p.getY(i) < -.12) && tip.some(i => p.getY(i) > .12));
+    assert.ok(tip.every(i => Math.abs(p.getY(i)) > .1), 'open outer rim');
+  }
   assert.equal(degreesOfFreedom.independentPressureInputs, 1);
   assert.equal(degreesOfFreedom.independentDiaphragmCoordinates, 0);
   assert.equal(degreesOfFreedom.independentSectorCoordinates, 0);
@@ -188,8 +194,8 @@ test('movement 500 sector and pinion satisfy the external pitch equation and car
   const sweep = geometry.maximumSectorAngle * transmission.gearRatio;
   assert.ok(sweep > THREE.MathUtils.degToRad(200) && sweep < THREE.MathUtils.degToRad(220),
     `pointer sweeps about 210 degrees of the full dial (${sweep})`);
-  near(geometry.pointerZeroAngle, Math.PI / 2 + sweep / 2, 1e-15,
-    'sweep centred on the top of the dial');
+  near(geometry.pointerZeroAngle, Math.atan2(74, -82), 1e-15,
+    'unloaded pointer is clocked to the upper-left fork in Brown’s dial');
   assert.equal(transmission.pointerTurnsWithPinion, true);
   for (let sample = 0; sample <= 900; sample += 1) {
     const state = stateAtTime(geometry.cycleDuration * sample / 900);

@@ -795,6 +795,45 @@ test('movement 206 runtime binds the common pin, both pawls, wheel, and visible 
   disposeModel(model.root);
 });
 
+test('movement 206 carries both independent bored eyes in front of the narrow lever', () => {
+  const model = createMovementModel(catalog.movements[205]);
+  const { blocks: b, geometry: g } = model.root.userData;
+  const rotor = b.rocker.userData.rotor;
+  const eyes = [b.rightPawlPivotHub, b.leftPawlPivotHub, b.rockerBody];
+  const boss = [b.rockerHub, b.rockerBody];
+  const hits = (x, y, parts) => {
+    const origin = rotor.localToWorld(new THREE.Vector3(x, y, 0));
+    origin.z = 3;
+    const ray = new THREE.Raycaster(origin, new THREE.Vector3(0, 0, -1));
+    return [...new Set(ray.intersectObjects(parts, false).map(hit => parts.indexOf(hit.object)))];
+  };
+  const bounds = mesh => new THREE.Box3().setFromObject(mesh, true);
+  const pin = -g.pawlCarrierRadius;
+  try {
+    for (let i = 0; i <= 128; ++i) {
+      model.update(g.inputCyclePeriod * i / 128);
+      model.root.updateMatrixWorld(true);
+      assert.deepEqual(hits(pin + 0.14, 0, eyes), [0, 1, 2]);
+      assert.deepEqual(hits(0, 0.25, boss), [0, 1]);
+      assert.equal(hits(pin / 2, 0.18, [b.rockerBody]).length, 0);
+      assert.equal(hits(pin / 2, 0.10, [b.rockerBody]).length, 1);
+      assert.ok(bounds(b.commonPawlStud).min.z < bounds(b.rockerBody).min.z);
+      assert.ok(bounds(b.commonPawlStud).max.z > bounds(b.commonPawlHead).min.z);
+      assert.ok(bounds(b.rockerBody).max.z < bounds(b.leftPawlPivotHub).min.z);
+      assert.ok(bounds(b.leftPawlPivotHub).max.z < bounds(b.rightPawlPivotHub).min.z);
+      assert.ok(bounds(b.rightPawlPivotHub).max.z < bounds(b.commonPawlHead).min.z);
+      // Sample just outside the 0.085 stud and 0.15 fixed shaft. The band
+      // ends, lever and raised rings must all leave the bores open.
+      const angle = FULL_TURN * i / 128;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      assert.equal(hits(pin + 0.087 * c, 0.087 * s, [...eyes, b.leftPawlBody, b.rightPawlBody]).length, 0);
+      assert.equal(hits(0.153 * c, 0.153 * s, boss).length, 0);
+    }
+  } finally {
+    disposeModel(model.root);
+  }
+});
+
 test('movement 206 left band tapers and hugs the tips at its square end, as Brown draws it', () => {
   const model = createMovementModel(catalog.movements[205]);
   const { leftPawlBody, leftPawlContactFinger, ratchet, ratchetBody } = model.root.userData.blocks;

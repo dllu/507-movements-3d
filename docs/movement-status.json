@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedOn": "2026-12-30",
+  "updatedOn": "2026-12-31",
   "evidencePolicy": "Historical source inspections without attributable reviewer identity remain unverified. Scoped nonpenetration is not global clearance. MuJoCo follows installed production routes; rejected studies are separate.",
   "movements": [
     {
@@ -1071,16 +1071,19 @@
       "id": 27,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-111 lane, integrated by primary agent",
-        "reviewPass": 111,
-        "reviewedOn": "2026-09-30",
-        "evidence": "docs/p111-a-review.md",
-        "note": "Pass 111: the central nub the user saw colliding with the rollers is removed; centre close-ups over 8 phases and a 257-sample intersection screen are clean."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-early.md",
+        "note": "The input shaft projects beyond both ends and the camera shows its inclination."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/review-progress.md",
-        "note": "Actual roller/wall/floor queries clear in 48 poses; ideal zero-clearance channel. Pass-50 relative-motion screen: see docs/gears-24-46-review.md."
+        "evidence": [
+          "docs/review-progress.md",
+          "docs/p123-early.md"
+        ],
+        "note": "Actual roller/wall/floor queries clear in 48 poses; ideal zero-clearance channel. Pass-50 relative-motion screen: see docs/gears-24-46-review.md. Pass 123. In 257 sampled poses the largest roller-to-groove depth was 5.35 × 10⁻⁹."
       },
       "references": [
         "docs/review-progress.md",
@@ -1094,16 +1097,18 @@
         "docs/p99-a-review.md",
         "docs/p104-g1-review.md",
         "docs/p109-f1-review.md",
-        "docs/p111-a-review.md"
+        "docs/p111-a-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gears-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-30",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Zero-clearance ideal slot constraint; roller spin during central disengagement is prescribed. p89: the roller hubs stand 0.01 proud of the drum faces and the drums are bored to the hub radius (flush hub ends and a shared bore flickered). p99: one-piece carrier plate with eyes concentric with the pins and hex nuts; exact chamfer normals (no bumpy shading); Brown's raised sector frames on the wheel. His central knob is omitted because the rollers pass through the wheel centre. p104: the drum's rim and back are frame blue (no black disc from behind). p111: p109's domed central hub is removed again: the rollers sweep through the centre (0.139 solid overlap before; zero over 256 phases after).",
+      "limits": "Zero-clearance ideal slot constraint; roller spin during central disengagement is prescribed. p89: the roller hubs stand 0.01 proud of the drum faces and the drums are bored to the hub radius (flush hub ends and a shared bore flickered). p99: one-piece carrier plate with eyes concentric with the pins and hex nuts; exact chamfer normals (no bumpy shading); Brown's raised sector frames on the wheel. His central knob is omitted because the rollers pass through the wheel centre. p104: the drum's rim and back are frame blue (no black disc from behind). p111: p109's domed central hub is removed again: the rollers sweep through the centre (0.139 solid overlap before; zero over 256 phases after). p123. Shaft length and radius inferred from the engraving.",
       "assessment": "reasonable"
     },
     {
@@ -1508,16 +1513,19 @@
       "id": 39,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-63 read-only audit lane",
-        "reviewPass": 63,
-        "reviewedOn": "2026-09-26",
-        "evidence": "docs/p63-audit-review.md",
-        "note": "Pass-63 audit: clean in default, rotated, top, back and near-seam phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-early.md",
+        "note": "The camera follows the printed crop of the connecting rod and fits the flywheel orbit."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane1-belts-gears-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs."
+        "evidence": [
+          "docs/lane1-belts-gears-review.md",
+          "docs/p123-early.md"
+        ],
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 123. Framing only. Gear geometry and earlier scope retained."
       },
       "references": [
         "docs/review-progress.md",
@@ -1533,16 +1541,18 @@
         "docs/p59-fixes-review.md",
         "docs/p61-spokes-review.md",
         "docs/p62-followup-review.md",
-        "docs/p63-audit-review.md"
+        "docs/p63-audit-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-early.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gears-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-26",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Flywheel is Brown's narrow hoop with four thin filleted spokes (his paired radial lines) turning with the sun gear; rim radii and spoke width measured on the plate; the hub is hidden behind the sun gear and inferred.",
+      "limits": "Flywheel is Brown's narrow hoop with four thin filleted spokes (his paired radial lines) turning with the sun gear; rim radii and spoke width measured on the plate; the hub is hidden behind the sun gear and inferred. p123. The upper wrist is beyond the opening crop.",
       "assessment": "reasonable"
     },
     {
@@ -4723,16 +4733,19 @@
       "id": 119,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-93 lane, integrated by primary agent",
-        "reviewPass": 93,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p93-fb-review.md",
-        "note": "Pass 93: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-early.md",
+        "note": "The slot and moving pinion show through the guide in both playback modes."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/mujoco-119-endless-rack.md",
-        "note": "Intended tooth overlap up to 0.01083340 source pixel; no unintended intersections in 33-pose audit.",
+        "evidence": [
+          "docs/mujoco-119-endless-rack.md",
+          "docs/p123-early.md"
+        ],
+        "note": "Intended tooth overlap up to 0.01083340 source pixel; no unintended intersections in 33-pose audit. Pass 123. Guide material only. Existing tooth contacts retained.",
         "kind": "contact-overlap"
       },
       "references": [
@@ -4748,7 +4761,9 @@
         "docs/p53-fix-a-review.md",
         "docs/p60-bake-b-review.md",
         "docs/p62-audit-review.md",
-        "docs/p93-fb-review.md"
+        "docs/p93-fb-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-early.md"
       ],
       "mujoco": {
         "mode": "baked",
@@ -4756,11 +4771,11 @@
           "src/simulation/baked/mujoco-baked-routes.js",
           "src/simulation/mujoco-endless-rack/visual.js"
         ],
-        "note": "Production model-loader plays a baked, whole-period looping recording of the live MuJoCo solve (src/simulation/baked/assets/mujoco-NNN.json.gz); ?live runs the live physics."
+        "note": "Production model-loader plays a baked, whole-period looping recording of the live MuJoCo solve (src/simulation/baked/assets/mujoco-NNN.json.gz); ?live runs the live physics. Pass 123. Refreshed the baked presentation and retained the rack solve."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "The whole beams run off the view; the camera fits the rack's full sweep. Production plays a baked, seamlessly looping MuJoCo recording; the live simulation remains available with ?live. p93: two end rods replace the long back rod.",
+      "limits": "The whole beams run off the view; the camera fits the rack's full sweep. Production plays a baked, seamlessly looping MuJoCo recording; the live simulation remains available with ?live. p93: two end rods replace the long back rod. p123. Translucency represents the crossing lines of the print.",
       "assessment": "reasonable"
     },
     {
@@ -4847,16 +4862,19 @@
       "id": 122,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-98 lane, integrated by primary agent",
-        "reviewPass": 98,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p98-a-review.md",
-        "note": "Pass 98: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "Both wrist pins return to the fitted opening positions after motor run-up."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/mujoco-122-variable-traverse.md",
-        "note": "Intended visible working-gear overlap up to 0.037603 source pixel; other sampled hardware clear.",
+        "evidence": [
+          "docs/mujoco-122-variable-traverse.md",
+          "docs/p123-engraving-review.md"
+        ],
+        "note": "Intended visible working-gear overlap up to 0.037603 source pixel; other sampled hardware clear. Pass 123. No change to the contact model. Checked both ends of the 116 s loop and compared 171 part samples with the live simulation.",
         "kind": "contact-overlap"
       },
       "references": [
@@ -4871,7 +4889,8 @@
         "docs/p62-audit-review.md",
         "docs/p90-fa-review.md",
         "docs/p96-fb-review.md",
-        "docs/p98-a-review.md"
+        "docs/p98-a-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "baked",
@@ -4879,11 +4898,11 @@
           "src/simulation/baked/mujoco-baked-routes.js",
           "src/simulation/mujoco-variable-traverse/visual.js"
         ],
-        "note": "Production model-loader plays a baked, whole-period looping recording of the live MuJoCo solve (src/simulation/baked/assets/mujoco-NNN.json.gz); ?live runs the live physics."
+        "note": "Production model-loader plays a baked, whole-period looping recording of the live MuJoCo solve (src/simulation/baked/assets/mujoco-NNN.json.gz); ?live runs the live physics. Pass 123. Rebaked from the first full return of both cranks."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Crank radii reduced 15% (up to 10.04555 pixels) to avoid toggle; source/depth and ideal-joint assumptions remain. Production plays a baked, seamlessly looping MuJoCo recording; the live simulation remains available with ?live. Undrawn supports and extensions removed (pass 60); rods end straight and cleanly. p90: low audit finding fixed (rebaked). p96: low audit findings fixed (see review). p98: output-bar eye is a true arc about the centre pin (rebaked).",
+      "limits": "Crank radii reduced 15% (up to 10.04555 pixels) to avoid toggle; source/depth and ideal-joint assumptions remain. Production plays a baked, seamlessly looping MuJoCo recording; the live simulation remains available with ?live. Undrawn supports and extensions removed (pass 60); rods end straight and cleanly. p90: low audit finding fixed (rebaked). p96: low audit findings fixed (see review). p98: output-bar eye is a true arc about the centre pin (rebaked). p123. The bake begins at 116.256 s. Fitted crank stations retain the 15% radius reduction.",
       "assessment": "reasonable"
     },
     {
@@ -5841,16 +5860,16 @@
       "id": 147,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-90 lane, integrated by primary agent",
-        "reviewPass": 90,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p90-fb-review.md",
-        "note": "Pass 90: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "The near dish wall hides more of the working ramp than the section in the engraving."
       },
       "intersections": {
         "status": "sampled-clear",
         "evidence": "docs/movement-147.md",
-        "note": "Refined sampled assembly passes its tolerance; working contact soft allowances and transient sensitivity remain. Pass-49 relative-motion screen reports 0.9487 solid overlap (continuous-vertical-engine-governor-shaft x heavy-bulb-providing-crosshead-return-and-governor-load); unclassified, may be intended contact."
+        "note": "Refined sampled assembly passes its tolerance; working contact soft allowances and transient sensitivity remain. Pass-49 relative-motion screen reports 0.9487 solid overlap (continuous-vertical-engine-governor-shaft x heavy-bulb-providing-crosshead-return-and-governor-load); unclassified, may be intended contact. Pass 123. Opening comparison only. Existing intersection scope retained."
       },
       "references": [
         "docs/movement-147.md",
@@ -5866,17 +5885,18 @@
         "docs/p56-b-review.md",
         "docs/p64-fix-a1-review.md",
         "docs/p66-audit-review.md",
-        "docs/p90-fb-review.md"
+        "docs/p90-fb-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "baked",
         "evidence": "src/simulation/baked/fan-governor.js",
-        "note": "Production model-loader loads recorded offline MuJoCo motion; no live browser solve."
+        "note": "Production model-loader loads recorded offline MuJoCo motion; no live browser solve. Pass 123. Existing recording retained."
       },
-      "updatedOn": "2026-09-27",
-      "visibleFlaws": "",
+      "updatedOn": "2026-12-31",
+      "visibleFlaws": "The near dish wall hides more of the working ramp than the section in the engraving.",
       "limits": "The loop starts where both ramp crests stand at the dish edges, so the fans are turned about 30° from face-on; the working ramps show as the dish turns. The pivot pin at Brown's break is unsupported; the shaft passes through the solid bulb. p90: the bulb carries a stepped finial and knob read from the plate; the spindle stays inside the bore at every lift.",
-      "assessment": "reasonable"
+      "assessment": "minor"
     },
     {
       "id": 148,
@@ -6707,16 +6727,19 @@
       "id": 168,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-fb-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-middle.md",
+        "note": "The slotted crank and auxiliary crank now cross in front of the widening pitman."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/movement-168.md",
-        "note": "Latest movement review reports scoped finite-surface/contact or assembly checks passing; historical sampled evidence, not continuous collision certification or a fresh audit. Pass-49 relative-motion screen reports 0.1139 solid overlap (dark-recess-visible-through-main-crank-slot x pitman-pin-sliding-radially-in-the-main-crank-slot); unclassified, may be intended contact."
+        "evidence": [
+          "docs/movement-168.md",
+          "docs/p123-middle.md"
+        ],
+        "note": "Latest movement review reports scoped finite-surface/contact or assembly checks passing; historical sampled evidence, not continuous collision certification or a fresh audit. Pass-49 relative-motion screen reports 0.1139 solid overlap (dark-recess-visible-through-main-crank-slot x pitman-pin-sliding-radially-in-the-main-crank-slot); unclassified, may be intended contact. Pass 123. 129-pose production solid screen and pin-depth checks found no cross-body penetrations."
       },
       "references": [
         "docs/movement-168.md",
@@ -6736,32 +6759,37 @@
         "docs/p62-audit-review.md",
         "docs/p90-fg-review.md",
         "docs/p93-fb-review.md",
-        "docs/p96-fb-review.md"
+        "docs/p96-fb-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-middle.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/variable-radius-crank.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Rocker fulcrum inferred, 2.5 from the wrist (about one pitman length) on Brown's broken-off continuation, with a minimal round bearing boss; the site animation's 30:10 rocker ratio is not used (pin orbit within ~1%). Oracle dimensions intentionally differ from the engraving fit. p93: the slotted crank is one extrusion, arm 3.3× the pin width with a slot just wider than the pin and a large boss. p96: low audit findings fixed (see review).",
+      "limits": "Rocker fulcrum inferred, 2.5 from the wrist (about one pitman length) on Brown's broken-off continuation, with a minimal round bearing boss; the site animation's 30:10 rocker ratio is not used (pin orbit within ~1%). Oracle dimensions intentionally differ from the engraving fit. p93: the slotted crank is one extrusion, arm 3.3× the pin width with a slot just wider than the pin and a large boss. p96: low audit findings fixed (see review). p123. The concealed journals and extension to the rocker pivot remain inferred.",
       "assessment": "reasonable"
     },
     {
       "id": 169,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-fb-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-middle.md",
+        "note": "The pitman has concentric eyes and its middle joint sits behind the short crank."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/movement-169.md",
-        "note": "Latest movement review reports scoped finite-surface/contact or assembly checks passing; historical sampled evidence, not continuous collision certification or a fresh audit. Pass-49 relative-motion screen reports 0.1024 solid overlap (null); unclassified, may be intended contact."
+        "evidence": [
+          "docs/movement-169.md",
+          "docs/p123-middle.md"
+        ],
+        "note": "Latest movement review reports scoped finite-surface/contact or assembly checks passing; historical sampled evidence, not continuous collision certification or a fresh audit. Pass-49 relative-motion screen reports 0.1024 solid overlap (null); unclassified, may be intended contact. Pass 123. 129-pose production solid screen and pin-depth checks found no cross-body penetrations."
       },
       "references": [
         "docs/movement-169.md",
@@ -6779,16 +6807,18 @@
         "docs/p59-audit-bd-review.md",
         "docs/p62-audit-review.md",
         "docs/p90-fg-review.md",
-        "docs/p96-fb-review.md"
+        "docs/p96-fb-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-middle.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/linked-variable-crank.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Rocker fulcrum inferred, 2.5 from the wrist on the drawn continuation, with a minimal round bearing boss; drawn pitman joints not exactly collinear; no joint/load dynamics. p96: low audit findings fixed (see review).",
+      "limits": "Rocker fulcrum inferred, 2.5 from the wrist on the drawn continuation, with a minimal round bearing boss; drawn pitman joints not exactly collinear; no joint/load dynamics. p96: low audit findings fixed (see review). p123. Unequal pitman spans and the inferred rocker support are retained.",
       "assessment": "reasonable"
     },
     {
@@ -8351,16 +8381,20 @@
       "id": 206,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f2-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-middle.md",
+        "note": "Both pawl eyes are visible over the narrow lever and the fulcrum boss is round about its shaft."
       },
       "intersections": {
-        "status": "sampled-clear",
-        "evidence": "docs/w3g-intermittent-review.md",
-        "note": "Pass-51 screen: no penetrating pairs."
+        "status": "known",
+        "evidence": [
+          "docs/w3g-intermittent-review.md",
+          "docs/p123-middle.md"
+        ],
+        "note": "Pass-51 screen: no penetrating pairs. Pass 123. At 129 poses the two previous working contacts measured 0.0000755 and 0.0000286 deep. Bores and stud reach checked.",
+        "kind": "contact-overlap"
       },
       "references": [
         "docs/review-progress.md",
@@ -8384,17 +8418,19 @@
         "docs/p86-9-review.md",
         "docs/p90-fa-review.md",
         "docs/p93-g-review.md",
-        "docs/p101-f2-review.md"
+        "docs/p101-f2-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-middle.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-intermittent-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
-      "visibleFlaws": "",
-      "limits": "Teeth raked as drawn (long back, undercut working face, 0.17 deep); both fingers seat in the root; the loaded wheel slips back 0.16 pitch (about 1°) each cycle so the left finger drops into its root; amplitude 6.72°; the right contact is 2.4° from Brown's point; returns are solved to ride the teeth. p90: the left pawl is one smooth plate. p93: low audit finding fixed (see review). p101: the face ring is a true 256-sided ring.",
-      "assessment": "reasonable"
+      "updatedOn": "2026-12-31",
+      "visibleFlaws": "The fixed pivot is about 12 plate pixels low, leaving the handle slightly flatter.",
+      "limits": "Teeth raked as drawn (long back, undercut working face, 0.17 deep); both fingers seat in the root; the loaded wheel slips back 0.16 pitch (about 1°) each cycle so the left finger drops into its root; amplitude 6.72°; the right contact is 2.4° from Brown's point; returns are solved to ride the teeth. p90: the left pawl is one smooth plate. p93: low audit finding fixed (see review). p101: the face ring is a true 256-sided ring. p123. The original calibrated hinge stations and contact timing remain.",
+      "assessment": "minor"
     },
     {
       "id": 207,
@@ -9120,16 +9156,19 @@
       "id": 225,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-106 lane, integrated by primary agent",
-        "reviewPass": 106,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p106-f1-review.md",
-        "note": "Pass 106: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "The arched pawl eye overlaps the upright. Both hinge pins span their bearings."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w4b-164-253-review.md",
-        "note": "Pass-51 screen: marker overlaps 0.055 → clear."
+        "evidence": [
+          "docs/w4b-164-253-review.md",
+          "docs/p123-engraving-review.md"
+        ],
+        "note": "Pass-51 screen: marker overlaps 0.055 → clear. Pass 123. Checked 0.005 bearing gaps, hinge reach and 65 sampled poses of the working bodies."
       },
       "references": [
         "docs/carrier-pawl-225-contact-review.md",
@@ -9151,32 +9190,33 @@
         "docs/p94-p-review.md",
         "docs/p101-f2-review.md",
         "docs/p104-g1-review.md",
-        "docs/p106-f1-review.md"
+        "docs/p106-f1-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-intermittent-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "The nose seats in the root, 0.002 clear of the back; the bar's end turns down along the tooth space so the bar clears the tooth behind through the pawl's 16° turn against the wheel; return lift and load are prescribed. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p94: the drive is re-phased (pawl 2.3, carrier 2° right of plumb) so the bar is Brown's shallow arch (sagitta 0.12) with the nose seated in the root; tracked return with 1.5° overtravel. p101: the plinth has darker side faces. p104: carrier flush with the pawl eye (ochre); lug extended; pins trimmed. p106: output shaft trimmed just past the hub and journal.",
+      "limits": "The nose seats in the root, 0.002 clear of the back; the bar's end turns down along the tooth space so the bar clears the tooth behind through the pawl's 16° turn against the wheel; return lift and load are prescribed. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p94: the drive is re-phased (pawl 2.3, carrier 2° right of plumb) so the bar is Brown's shallow arch (sagitta 0.12) with the nose seated in the root; tracked return with 1.5° overtravel. p101: the plinth has darker side faces. p104: carrier flush with the pawl eye (ochre); lug extended; pins trimmed. p106: output shaft trimmed just past the hub and journal. p123. Lug depth and pin lengths inferred. The shorter pawl retains its fitted drive.",
       "assessment": "reasonable"
     },
     {
       "id": 226,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-93 lane, integrated by primary agent",
-        "reviewPass": 93,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p93-fc-review.md",
-        "note": "Pass 93: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "The near bevel masks part of frame A. The small two-hole detail on D is indistinct."
       },
       "intersections": {
         "status": "sampled-clear",
         "evidence": "docs/w2a-gears-core-review.md",
-        "note": "Pass-51 screen: 0.0145 → clear."
+        "note": "Pass-51 screen: 0.0145 → clear. Pass 123. Opening comparison only. Existing intersection scope retained."
       },
       "references": [
         "docs/movement-200-226.md",
@@ -9188,32 +9228,36 @@
         "docs/p59-audit-bd-review.md",
         "docs/p62-audit-review.md",
         "docs/p90-fc-review.md",
-        "docs/p93-fc-review.md"
+        "docs/p93-fc-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gears-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-27",
-      "visibleFlaws": "",
+      "updatedOn": "2026-12-31",
+      "visibleFlaws": "The near bevel masks part of frame A. The small two-hole detail on D is indistinct.",
       "limits": "Back-cone tooth flanks approximate exact bevel conjugacy; mounting depths and some tooth counts inferred. Load, friction and dynamic backlash unsolved. p90: frame A is a flat band; the two-hole crank lever is seen edge-on. p93: frame A is one flat frame centred on F; D stands on a radial stud; the undrawn struts are gone.",
-      "assessment": "reasonable"
+      "assessment": "minor"
     },
     {
       "id": 227,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-107 lane, integrated by primary agent",
-        "reviewPass": 107,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p107-a-review.md",
-        "note": "Pass 107: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "The six rounded teeth open with the top link level and opposing tips horizontal."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/chain-drive-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. The chain follows a prescribed open path. The tests qualify selected finite interfaces at sampled poses; they do not establish a continuous collision proof or load-bearing dynamics. The small working gaps require backlash take-up before force transfer. Tension, joint play, gravity-induced sag, elastic stretch, friction, load sharing and transient tooth loading are not…"
+        "evidence": [
+          "docs/chain-drive-family-review.md",
+          "docs/p123-engraving-review.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. The chain follows a prescribed open path. The tests qualify selected finite interfaces at sampled poses; they do not establish a continuous collision proof or load-bearing dynamics. The small working gaps require backlash take-up before force transfer. Tension, joint play, gravity-induced sag, elastic stretch, friction, load sharing and transient tooth loading are not… Pass 123. At 65 poses the finite link-to-wheel gap was at least 0.00068. Rechecked rigid pitch and all handoffs."
       },
       "references": [
         "docs/chain-drive-family-review.md",
@@ -9231,16 +9275,17 @@
         "docs/p66-audit-review.md",
         "docs/p93-fc-review.md",
         "docs/p106-f1-review.md",
-        "docs/p107-a-review.md"
+        "docs/p107-a-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "The straps cross in front of the tooth tips. The wheel rocks a finite chain two links each way (a hoist stroke); the site's animation turns it continuously. p93: each edge-on link is one piece in the caption's alternating planes; the star flanks are hollow as drawn. p106: shaft trimmed 0.025 past the hub (no clock-hand shadow). p107: plate links at Brown's width (0.41 pitch); the links across the teeth are pinned side-bar pairs with rivet heads, the teeth entering between the bars.",
+      "limits": "The straps cross in front of the tooth tips. The wheel rocks a finite chain two links each way (a hoist stroke); the site's animation turns it continuously. p93: each edge-on link is one piece in the caption's alternating planes; the star flanks are hollow as drawn. p106: shaft trimmed 0.025 past the hub (no clock-hand shadow). p107: plate links at Brown's width (0.41 pitch); the links across the teeth are pinned side-bar pairs with rivet heads, the teeth entering between the bars. p123. The tip radius is 2.55 to clear departing plates. Opening phase is half a pitch past handoff.",
       "assessment": "reasonable"
     },
     {
@@ -9328,16 +9373,19 @@
       "id": 230,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f3-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "The front disks appear half as wide as tall, exposing the rear cranks."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/coupling-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. This is a bounded correction pass, not exhaustive physical qualification. The original drawings do not specify precise depth, running clearance or material dimensions. Those are reconstruction choices. The 220 roller has visible running clearance in the slot; the analytical solution places it on the centerline and does not model lateral backlash or impact. The 230 rods use…"
+        "evidence": [
+          "docs/coupling-family-review.md",
+          "docs/p123-engraving-review.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. This is a bounded correction pass, not exhaustive physical qualification. The original drawings do not specify precise depth, running clearance or material dimensions. Those are reconstruction choices. The 220 roller has visible running clearance in the slot; the analytical solution places it on the centerline and does not model lateral backlash or impact. The 230 rods use… Pass 123. Camera change only. Retested the rod and shaft passages at dead centres."
       },
       "references": [
         "docs/coupling-family-review.md",
@@ -9348,16 +9396,17 @@
         "docs/p64-audit-review.md",
         "docs/p78-b-review.md",
         "docs/p81-audit-review.md",
-        "docs/p101-f3-review.md"
+        "docs/p101-f3-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-cranks.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Analytical coupling motion omits joint play, friction and load response; hidden depths and running clearances inferred. Each crank's own pin is fitted in its eye; the rod liners run with 0.005 clearance. p101: hubs stand 0.02 proud of the faces, the rods ride 0.02 off them, and the pins end just past the rods (no bare pins).",
+      "limits": "Analytical coupling motion omits joint play, friction and load response; hidden depths and running clearances inferred. Each crank's own pin is fitted in its eye; the rod liners run with 0.005 clearance. p101: hubs stand 0.02 proud of the faces, the rods ride 0.02 off them, and the pins end just past the rods (no bare pins). p123. The chosen projection approximates the engraving perspective.",
       "assessment": "reasonable"
     },
     {
@@ -9401,16 +9450,19 @@
       "id": 232,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f2-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "A has a concentric top eye and tangent blends into its flared base."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w4b-164-253-review.md",
-        "note": "Pass-51 screen: 0.030 → clear."
+        "evidence": [
+          "docs/w4b-164-253-review.md",
+          "docs/p123-engraving-review.md"
+        ],
+        "note": "Pass-51 screen: 0.030 → clear. Pass 123. Checked both pin passages, the crown and 65 poses. A seated coupler interface measured 1.1 × 10⁻⁸ coaxial depth."
       },
       "references": [
         "docs/lift-draw-pawl-232-review.md",
@@ -9426,7 +9478,8 @@
         "docs/p81-fa-review.md",
         "docs/p85-review.md",
         "docs/p86-1-review.md",
-        "docs/p101-f2-review.md"
+        "docs/p101-f2-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "validation-only",
@@ -9434,11 +9487,11 @@
           "src/simulation/authored-intermittent-core.js",
           "scripts/study-rocking-pawl-232.mjs"
         ],
-        "note": "Trial MuJoCo passive branch jammed; no playback data installed."
+        "note": "Trial MuJoCo passive branch jammed; no playback data installed. Pass 123. The production path remains kinematic."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "A is a rocking carrier on the wheel axis (a fixed A cannot index: C would drop into the space it left); its two drawn holes are plain, and the fixed guide pins, slots and undrawn brace are removed. Pawl C is one flat plate in the wheel's tooth plane whose oblong finger lies on the radial face, dropping in behind it with 0.02 backlash before it draws; carrier lift, backlash and friction dwell are prescribed. The wheel is fast on its output shaft. p101: pawl C's eyes carry bosses and the upper pin is trimmed.",
+      "limits": "A is a rocking carrier on the wheel axis (a fixed A cannot index: C would drop into the space it left); its two drawn holes are plain, and the fixed guide pins, slots and undrawn brace are removed. Pawl C is one flat plate in the wheel's tooth plane whose oblong finger lies on the radial face, dropping in behind it with 0.02 backlash before it draws; carrier lift, backlash and friction dwell are prescribed. The wheel is fast on its output shaft. p101: pawl C's eyes carry bosses and the upper pin is trimmed. p123. The rocking carrier and its two free holes retain the earlier kinematic interpretation.",
       "assessment": "reasonable"
     },
     {
@@ -9527,19 +9580,20 @@
       "id": 235,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — spring review",
-        "reviewPass": 122,
-        "reviewedOn": "2026-12-30",
-        "evidence": "docs/springs-catches.md",
-        "note": "The clamped leaf bears against the moving lobe and continues into the curl in the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "A broad notched nose, thin hinge eye and spring tail now form one stepped piece behind the angled carrier end."
       },
       "intersections": {
         "status": "known",
         "evidence": [
           "docs/w4b-164-253-review.md",
-          "docs/springs-catches.md"
+          "docs/springs-catches.md",
+          "docs/p123-engraving-review.md"
         ],
-        "note": "Pass-51 screen: only the return spring seated in its anchors (0.089/0.028, intended). Pass 122. Checked sliding lobe contact and the tip curl. Earlier seated-joint flags remain historical."
+        "note": "Pass-51 screen: only the return spring seated in its anchors (0.089/0.028, intended). Pass 122. Checked sliding lobe contact and the tip curl. Earlier seated-joint flags remain historical. Pass 123. Checked the closed mesh, pins, spring contact and a 4,001-pose projected sweep. Minimum blade and shoulder gaps were 0.00050 and 0.03195. Release gaps are temporary."
       },
       "references": [
         "docs/star-tappet-235-review.md",
@@ -9557,32 +9611,36 @@
         "docs/p96-fc-review.md",
         "docs/p101-f2-review.md",
         "docs/spring-deformation.md",
-        "docs/springs-catches.md"
+        "docs/springs-catches.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-intermittent-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 122 retains the existing production route. The spring shape follows geometric constraints."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 122 retains the existing production route. The spring shape follows geometric constraints. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-12-30",
-      "visibleFlaws": "",
-      "limits": "Teeth are raked as drawn (8° working faces). The holding click is one smooth crescent with a round eye 12 px above Brown's hole, its nose seated low on the face; the star's pivot pin shows as a small black stud. Tappet return and click drop follow prescribed clearance paths; spring force and impact are not simulated. p90: the tappet is one flat beak blade with a notch. p93: audit finding fixed (see review). p96-fc: audit 'long spikes' disputed. Root/tip is 0.59 against the plate's 0.60, tip angle 47° against the plate's 34–41°. The star is about 13% larger overall than Brown's (tip 1.22 against 1.07); rescaling needs the core contact solve and the star-tappet bake. p101: the star's hub is flush with its faces; arbor and arm pin trimmed. p122. The return curl and sliding contact are reconstructed.",
-      "assessment": "reasonable"
+      "updatedOn": "2026-12-31",
+      "visibleFlaws": "The working star remains about 13% larger than the plate estimate.",
+      "limits": "Teeth are raked as drawn (8° working faces). The holding click is one smooth crescent with a round eye 12 px above Brown's hole, its nose seated low on the face; the star's pivot pin shows as a small black stud. Tappet return and click drop follow prescribed clearance paths; spring force and impact are not simulated. p90: the tappet is one flat beak blade with a notch. p93: audit finding fixed (see review). p96-fc: audit 'long spikes' disputed. Root/tip is 0.59 against the plate's 0.60, tip angle 47° against the plate's 34–41°. The star is about 13% larger overall than Brown's (tip 1.22 against 1.07); rescaling needs the core contact solve and the star-tappet bake. p101: the star's hub is flush with its faces; arbor and arm pin trimmed. p122. The return curl and sliding contact are reconstructed. p123. Depths follow the owner’s sketch. The earlier star size, spring geometry and return law are retained.",
+      "assessment": "minor"
     },
     {
       "id": 236,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-106 lane, integrated by primary agent",
-        "reviewPass": 106,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p106-f1-review.md",
-        "note": "Pass 106: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "Both pawls sit in front. The grip and short arm meet at the actual fulcrum with concentric outer rounding."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/alternating-pawl-236-contact-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. `node --test tests/movement-236.test.mjs tests/alternating-pawl-236-contact.test.mjs` runs **13 checks**. The existing dense state checks cover 32,768 return samples, exact pitch advance, monotone output and analytical velocities. Dedicated checks inspect actual triangle normals at 65 poses, enclosing nose circles against float32 tooth edges over two cycles, actual finite…"
+        "evidence": [
+          "docs/alternating-pawl-236-contact-review.md",
+          "docs/p123-engraving-review.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. `node --test tests/movement-236.test.mjs tests/alternating-pawl-236-contact.test.mjs` runs **13 checks**. The existing dense state checks cover 32,768 return samples, exact pitch advance, monotone output and analytical velocities. Dedicated checks inspect actual triangle normals at 65 poses, enclosing nose circles against float32 tooth edges over two cycles, actual finite… Pass 123. Checked toe drive, pins and 0.002 bearing gaps. The 65-pose screen found at most 3.84 × 10⁻⁸ depth at seated teeth."
       },
       "references": [
         "docs/alternating-pawl-236-contact-review.md",
@@ -9604,17 +9662,18 @@
         "docs/p101-u3-review.md",
         "docs/p101-f2-review.md",
         "docs/p102-b-review.md",
-        "docs/p106-f1-review.md"
+        "docs/p106-f1-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-intermittent-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
-      "visibleFlaws": "",
-      "limits": "The idle pawl rides back over the teeth; its drop off each tooth corner uses a prescribed angular acceleration; hinge bias, spring and contact forces are not solved. p86: the pawls' eye bosses are solid. p90: the pawls are broad bars. p94: the toes sit in the roots touching face and back; straight bars with valley-fitted wedge ends; the idle pawl is tracked on the tooth outline. p99: the two pawls share each cycle's two teeth by leverage (1.175/0.825); the lever stroke is a rounded triangle wave whose top is Brown's drawn angle; the tooth face leans 21°. Zero stand is unreachable: a seated toe needs the face to lean at least as far as the pawl, whose lean falls about 30° per stroke. p101: flywheel drive. The wheel never stands: each pawl drives at a steady speed, lets go 0.05 pitch before its end seat, and the wheel coasts (at least 88% of its speed) until the other pawl, slid into its root, catches the face at the wheel's own speed. Lever reversals are prescribed quintics turning exactly at Brown's top and at the bottom of the swing; flywheel inertia and load are prescribed, not integrated. p101: the lever's back face sits on the pawl eyes (b carries a boss to it); pins end at the lever. p102: shaped reversals, peak/median lever speed 1.68 (was 2.94); the unloaded return runs about 1.7× the driving speed, forced by the 28° backlash each returning pawl must close; coast dip ≤15%; c drives at least 0.15 pitch. p106: contact-tracked pawl returns drop in about 0.005 cycle; idle pawls rest on the teeth 97.7% of the cycle. Where a crest bears on b's straight flank the toe stands up to 0.020 above the tooth back (still in contact on the flank).",
-      "assessment": "reasonable"
+      "updatedOn": "2026-12-31",
+      "visibleFlaws": "The short pawl c remains shorter and steeper than drawn to seat on the working teeth.",
+      "limits": "The idle pawl rides back over the teeth; its drop off each tooth corner uses a prescribed angular acceleration; hinge bias, spring and contact forces are not solved. p86: the pawls' eye bosses are solid. p90: the pawls are broad bars. p94: the toes sit in the roots touching face and back; straight bars with valley-fitted wedge ends; the idle pawl is tracked on the tooth outline. p99: the two pawls share each cycle's two teeth by leverage (1.175/0.825); the lever stroke is a rounded triangle wave whose top is Brown's drawn angle; the tooth face leans 21°. Zero stand is unreachable: a seated toe needs the face to lean at least as far as the pawl, whose lean falls about 30° per stroke. p101: flywheel drive. The wheel never stands: each pawl drives at a steady speed, lets go 0.05 pitch before its end seat, and the wheel coasts (at least 88% of its speed) until the other pawl, slid into its root, catches the face at the wheel's own speed. Lever reversals are prescribed quintics turning exactly at Brown's top and at the bottom of the swing; flywheel inertia and load are prescribed, not integrated. p101: the lever's back face sits on the pawl eyes (b carries a boss to it); pins end at the lever. p102: shaped reversals, peak/median lever speed 1.68 (was 2.94); the unloaded return runs about 1.7× the driving speed, forced by the 28° backlash each returning pawl must close; coast dip ≤15%; c drives at least 0.15 pitch. p106: contact-tracked pawl returns drop in about 0.005 cycle; idle pawls rest on the teeth 97.7% of the cycle. Where a crest bears on b's straight flank the toe stands up to 0.020 above the tooth back (still in contact on the flank). p123. Hinge depths and inner fillet inferred. The existing contact law fixes the toe stations.",
+      "assessment": "minor"
     },
     {
       "id": 237,
@@ -10243,16 +10302,19 @@
       "id": 252,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-62 read-only audit lane",
-        "reviewPass": 62,
-        "reviewedOn": "2026-09-26",
-        "evidence": "docs/p62-audit-review.md",
-        "note": "Pass-62 audit: clean in default, ±60°, back, top and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-middle.md",
+        "note": "The slotted arms cross the roller faces and the web meets its central boss."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/slot-family-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. 203 retains the official animation's abrupt changes between constant-speed strokes and dwells. 210 retains a smooth prescribed rocker and the existing illustrative loaded-wall rolling law; the engraving does not determine load, friction or which wall carries the roller. The small rendered clearance means that law is not a solved physical contact trajectory. 252's unindexed…"
+        "evidence": [
+          "docs/slot-family-review.md",
+          "docs/p123-middle.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. 203 retains the official animation's abrupt changes between constant-speed strokes and dwells. 210 retains a smooth prescribed rocker and the existing illustrative loaded-wall rolling law; the engraving does not determine load, friction or which wall carries the roller. The small rendered clearance means that law is not a solved physical contact trajectory. 252's unindexed… Pass 123. 129-pose production screen found no cross-body penetrations. Checked pin and flange order."
       },
       "references": [
         "docs/slot-family-review.md",
@@ -10263,16 +10325,18 @@
         "docs/pass53-user-review.md",
         "docs/p55-ends-review.md",
         "docs/p61-a-review.md",
-        "docs/p62-audit-review.md"
+        "docs/p62-audit-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-middle.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-crossed-slots.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-26",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "D's stroke (3.6) is shorter than the official animation's so its crossbar stays below slot C; running clearances and friction are unvalidated. Undrawn supports and extensions removed (pass 60); rods end straight and cleanly.",
+      "limits": "D's stroke (3.6) is shorter than the official animation's so its crossbar stays below slot C; running clearances and friction are unvalidated. Undrawn supports and extensions removed (pass 60); rods end straight and cleanly. p123. Depths inferred. The shorter stroke still keeps the web clear of C.",
       "assessment": "reasonable"
     },
     {
@@ -12769,11 +12833,11 @@
       "id": 312,
       "visual": {
         "status": "yes",
-        "reviewer": "GPT-6.3 Astra — gravity escapements, pass 115",
-        "reviewPass": 115,
-        "reviewedOn": "2026-12-21",
-        "evidence": "docs/p115-gravity.md",
-        "note": "Compared the sequence of alternate lifting and locking with the engraving and Bloxam description."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-middle.md",
+        "note": "The two narrow arms meet at a point where the engraving shows a wide flat bridge."
       },
       "intersections": {
         "status": "sampled-clear",
@@ -12781,7 +12845,7 @@
           "docs/lane8-escapements-engines-review.md",
           "docs/p115-gravity.md"
         ],
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope."
+        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs. Pass 115 checked the operating sequence. Earlier intersection checks retain their scope. Pass 123. Opening comparison only. Existing intersection scope retained."
       },
       "references": [
         "docs/gravity-escapement-309-312-review.md",
@@ -12800,17 +12864,19 @@
         "docs/p96-fd-review.md",
         "docs/p99-d-review.md",
         "docs/movement-status.md",
-        "docs/p115-gravity.md"
+        "docs/p115-gravity.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-middle.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-gravity-escapements.js",
-        "note": "Prescribed pendulum and geometric arm motion. No production MuJoCo."
+        "note": "Prescribed pendulum and geometric arm motion. No production MuJoCo. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-12-21",
-      "visibleFlaws": "",
+      "updatedOn": "2026-12-31",
+      "visibleFlaws": "The two narrow arms meet at a point where the engraving shows a wide flat bridge.",
       "limits": "Straight spokes with T-heads approximate Brown's stops. Motion is prescribed. p86: each pallet-face stem is sunk into a round pad on its arm; plates rebaked. p93: the wheel turns clockwise with Brown's arrow; one fixed stud at C carries both arm eyes and the pendulum; the pendulum rod and eye are one bored plate (plates rebaked). p93: outline zigzags trimmed (material only). p96: E and F are flat oblong tabs in the arm colour (plates rebaked). p99: back to front, the order is large wheel, small wheel, arm A, arm B, rod. The rod hangs 0.03 in front of arm B, see-through; E and F are short tabs (0.28–0.39). The rod cannot hang behind the large wheel because E and F lie inside its spokes. Brown's dashed line crosses open space above the wheel, so it is a centre line. p101: accepted by the user: the mechanism works without self-intersections or glitches.",
-      "assessment": "reasonable"
+      "assessment": "minor"
     },
     {
       "id": 313,
@@ -15774,16 +15840,19 @@
       "id": 383,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-90 lane, integrated by primary agent",
-        "reviewPass": 90,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p90-fe-review.md",
-        "note": "Pass 90: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-engraving-review.md",
+        "note": "The two end plates align. The bearing webs reveal the open spokes and eight boards."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w2g-341-400-review.md",
-        "note": "Pass-51 screen: 0.030 → clear."
+        "evidence": [
+          "docs/w2g-341-400-review.md",
+          "docs/p123-engraving-review.md"
+        ],
+        "note": "Pass-51 screen: 0.030 → clear. Pass 123. Checked both rims, spoke opening and brush radii. A 65-pose screen found no penetrating solids. The open cloth is excluded."
       },
       "references": [
         "docs/textile-planer-family-review.md",
@@ -15795,16 +15864,17 @@
         "docs/p55-geo-b-review.md",
         "docs/p64-audit-review.md",
         "docs/p88-y-review.md",
-        "docs/p90-fe-review.md"
+        "docs/p90-fe-review.md",
+        "docs/p123-engraving-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-textile-dressing.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Minimal undrawn supports are added so nothing floats. p88: the roll bodies and brush tips stand 0.002 under the web, which lay in them. p90: arched end plates bear the axles; spoked brush cylinder with 8 boards; see-through near web.",
+      "limits": "Minimal undrawn supports are added so nothing floats. p88: the roll bodies and brush tips stand 0.002 under the web, which lay in them. p90: arched end plates bear the axles; spoked brush cylinder with 8 boards; see-through near web. p123. Both thin bearing webs are translucent. The board angles and inferred ribs follow the end elevation.",
       "assessment": "reasonable"
     },
     {
@@ -16708,16 +16778,19 @@
       "id": 404,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-90 lane, integrated by primary agent",
-        "reviewPass": 90,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p90-u1-review.md",
-        "note": "Pass 90: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "The rounded uprights cross in front of the curved strip and base."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/cyclograph-403-404-review.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. Both models use a source-facing initial view, sampled whole-cycle bounds, no ground, and fog-free materials. The physical depths, equal pin/pencil radii, rounded pad, screw section and support clearances are reconstruction choices, not dimensions supplied by Brown. 404's intermediate bending family and hand adjustment remain prescribed: no elastic constitutive law, stress,…"
+        "evidence": [
+          "docs/cyclograph-403-404-review.md",
+          "docs/p123-late.md"
+        ],
+        "note": "Selected interfaces only; no global/continuous collision certificate. Both models use a source-facing initial view, sampled whole-cycle bounds, no ground, and fog-free materials. The physical depths, equal pin/pencil radii, rounded pad, screw section and support clearances are reconstruction choices, not dimensions supplied by Brown. 404's intermediate bending family and hand adjustment remain prescribed: no elastic constitutive law, stress,… Pass 123. In 257 poses the rollers and strip stayed over 0.09 behind the uprights."
       },
       "references": [
         "docs/cyclograph-403-404-review.md",
@@ -16728,16 +16801,18 @@
         "docs/pass53-user-review.md",
         "docs/p55-geo-b-review.md",
         "docs/p64-audit-review.md",
-        "docs/p90-u1-review.md"
+        "docs/p90-u1-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-flexible-cyclographs.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "The bend is interpolated between a circle and a parabola, not an elastic-beam solution. p90: Brown's wing thumbscrew (collar, neck lobe and two round grip lobes, all arcs and lines), facing the viewer at phase 0; the grip lobes are circles where Brown's are slightly egg-shaped.",
+      "limits": "The bend is interpolated between a circle and a parabola, not an elastic-beam solution. p90: Brown's wing thumbscrew (collar, neck lobe and two round grip lobes, all arcs and lines), facing the viewer at phase 0; the grip lobes are circles where Brown's are slightly egg-shaped. p123. The roller positions and prescribed strip bend remain.",
       "assessment": "reasonable"
     },
     {
@@ -18744,11 +18819,11 @@
       "id": 448,
       "visual": {
         "status": "yes",
-        "reviewer": "GPT-6.3 Astra — water review, pass 119",
-        "reviewPass": 119,
-        "reviewedOn": "2026-12-30",
-        "evidence": "docs/p119-pumps.md",
-        "note": "The barrel backing no longer projects a moving dark band through the primed cutaway."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "The pump handle has an arched shoulder and a returning curve to a solid knob."
       },
       "intersections": {
         "status": "sampled-clear",
@@ -18756,9 +18831,10 @@
           "docs/lift-pump-family-review.md",
           "docs/p116-pumps.md",
           "docs/p119-pumps.md",
-          "docs/p119-hydraulics.md"
+          "docs/p119-hydraulics.md",
+          "docs/p123-late.md"
         ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. The focused run passes 28 tests (including timing checks for four earlier models). The finite tests use actual rendered triangles, vertices, edge midpoints and face centroids through 65 poses. Named pairs cover bucket/barrel, yoke/check, check/seat, rod/cover/packing, lever journals and the delivery flap's chamber, seat and hinge. The flap lug is also checked against its seat… Pass 116. Sampled the pump water and check passages through 33 stroke poses. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained."
+        "note": "Selected interfaces only; no global/continuous collision certificate. The focused run passes 28 tests (including timing checks for four earlier models). The finite tests use actual rendered triangles, vertices, edge midpoints and face centroids through 65 poses. Named pairs cover bucket/barrel, yoke/check, check/seat, rod/cover/packing, lever journals and the delivery flap's chamber, seat and hinge. The flap lug is also checked against its seat… Pass 116. Sampled the pump water and check passages through 33 stroke poses. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained. Pass 123. Minimum bar-to-cylinder gap 0.0395 at 65 poses. The previous narrow spout joint remains."
       },
       "references": [
         "docs/lift-pump-family-review.md",
@@ -18781,16 +18857,18 @@
         "docs/p116-pumps.md",
         "docs/p116-water.md",
         "docs/p119-pumps.md",
-        "docs/p119-hydraulics.md"
+        "docs/p119-hydraulics.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-lift-pumps.js",
-        "note": "Kinematic drive and prescribed primed water passages."
+        "note": "Kinematic drive and prescribed primed water passages. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-12-30",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Primed volume model; check lifts prescribed; the head water level is fixed; the spout stream thins and fades with the flow. The lower and bucket checks are hinged flaps (Brown's flat plates with a dome), opening 30°; flap motion is prescribed. Pass 88: the waters stand 0.006 behind the section; the bucket and head water are one stepped body; the suction pipe ends under the seat; the flap rims are trimmed clear of their pins. p96: each joint is a pin in a round eye, as wide as the parts it joins, with small heads; the handle knob is grey. p101: the lever is one flat curved bar with eyes concentric with its pins and Brown's ring end; the fulcrum bracket is cast with the barrel rim. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified. Priming and flow are prescribed. Moving solid displacement is approximate.",
+      "limits": "Primed volume model; check lifts prescribed; the head water level is fixed; the spout stream thins and fades with the flow. The lower and bucket checks are hinged flaps (Brown's flat plates with a dome), opening 30°; flap motion is prescribed. Pass 88: the waters stand 0.006 behind the section; the bucket and head water are one stepped body; the suction pipe ends under the seat; the flap rims are trimmed clear of their pins. p96: each joint is a pin in a round eye, as wide as the parts it joins, with small heads; the handle knob is grey. p101: the lever is one flat curved bar with eyes concentric with its pins and Brown's ring end; the fulcrum bracket is cast with the barrel rim. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified. Priming and flow are prescribed. Moving solid displacement is approximate. p123. Shoulder adjusted to clear the cylinder on the downstroke.",
       "assessment": "reasonable"
     },
     {
@@ -18850,11 +18928,11 @@
       "id": 450,
       "visual": {
         "status": "yes",
-        "reviewer": "GPT-6.3 Astra — water review, pass 119",
-        "reviewPass": 119,
-        "reviewedOn": "2026-12-30",
-        "evidence": "docs/p119-pumps.md",
-        "note": "Opened the lower pressure column at the side branch into the delivery check."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "The handle curves down from the two pins to a solid grip."
       },
       "intersections": {
         "status": "sampled-clear",
@@ -18862,9 +18940,10 @@
           "docs/force-pump-family-review.md",
           "docs/p116-pumps.md",
           "docs/p119-pumps.md",
-          "docs/p119-hydraulics.md"
+          "docs/p119-hydraulics.md",
+          "docs/p123-late.md"
         ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. This is a geometric and prescribed-motion reconstruction. Check timing is phase driven; valve masses, pressure-induced opening, priming, leakage and sealing have not been validated. Water/air fractions use an idealized volume law and do not subtract all immersed solid volumes. The chamber profile, obscured pipe junctions and support depths are reconstructed rather than exact… Pass 116. Sampled the pump water and check passages through 33 stroke poses. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained."
+        "note": "Selected interfaces only; no global/continuous collision certificate. This is a geometric and prescribed-motion reconstruction. Check timing is phase driven; valve masses, pressure-induced opening, priming, leakage and sealing have not been validated. Water/air fractions use an idealized volume law and do not subtract all immersed solid volumes. The chamber profile, obscured pipe junctions and support depths are reconstructed rather than exact… Pass 116. Sampled the pump water and check passages through 33 stroke poses. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained. Pass 123. Minimum bar-to-cylinder gap 0.0338 at 65 poses."
       },
       "references": [
         "docs/force-pump-family-review.md",
@@ -18888,27 +18967,29 @@
         "docs/p116-pumps.md",
         "docs/p116-water.md",
         "docs/p119-pumps.md",
-        "docs/p119-hydraulics.md"
+        "docs/p119-hydraulics.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-force-pumps.js",
-        "note": "Kinematic drive and prescribed primed water passages."
+        "note": "Kinematic drive and prescribed primed water passages. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-12-30",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "The handle is pinned to a clevis on the rod top, and its left end rides a swing link pinned in a lug on the barrel; primed incompressible volume model. The delivery elbow seals a round hole in the barrel wall; the suction pipe reaches its seat. Both checks are Brown's clack flaps: a bored lug hinged on a pin in two journals on the seat ring, with a knob, flat on the seat when shut and turned up to 30° on a prescribed curve rather than a solved pressure balance; the valve chamber stands full of water; priming, leakage and seal forces are not modelled. Pass 88: the suction water stops under the check seat; the piston packing is a flat ring on the piston, clear of the bore. p92: both handle pins stand centred in the handle's round eyes. p101: the handles end in rings as drawn. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified. Priming and flow are prescribed. Moving solid displacement is approximate.",
+      "limits": "The handle is pinned to a clevis on the rod top, and its left end rides a swing link pinned in a lug on the barrel; primed incompressible volume model. The delivery elbow seals a round hole in the barrel wall; the suction pipe reaches its seat. Both checks are Brown's clack flaps: a bored lug hinged on a pin in two journals on the seat ring, with a knob, flat on the seat when shut and turned up to 30° on a prescribed curve rather than a solved pressure balance; the valve chamber stands full of water; priming, leakage and seal forces are not modelled. Pass 88: the suction water stops under the check seat; the piston packing is a flat ring on the piston, clear of the bore. p92: both handle pins stand centred in the handle's round eyes. p101: the handles end in rings as drawn. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified. Priming and flow are prescribed. Moving solid displacement is approximate. p123. Pin stations retained. The curve fits the existing pump proportions.",
       "assessment": "reasonable"
     },
     {
       "id": 451,
       "visual": {
         "status": "yes",
-        "reviewer": "GPT-6.3 Astra — water review, pass 119",
-        "reviewPass": 119,
-        "reviewedOn": "2026-12-30",
-        "evidence": "docs/p119-pumps.md",
-        "note": "Open elbow and vessel joins. The annular level meets the dip tube without cutting through it."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "The handle returns to a solid knob and arches over the pump rim."
       },
       "intersections": {
         "status": "sampled-clear",
@@ -18916,9 +18997,10 @@
           "docs/force-pump-family-review.md",
           "docs/p116-pumps.md",
           "docs/p119-pumps.md",
-          "docs/p119-hydraulics.md"
+          "docs/p119-hydraulics.md",
+          "docs/p123-late.md"
         ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. This is a geometric and prescribed-motion reconstruction. Check timing is phase driven; valve masses, pressure-induced opening, priming, leakage and sealing have not been validated. Water/air fractions use an idealized volume law and do not subtract all immersed solid volumes. The chamber profile, obscured pipe junctions and support depths are reconstructed rather than exact… Pass 116. Sampled the pump water and check passages through 33 stroke poses. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained."
+        "note": "Selected interfaces only; no global/continuous collision certificate. This is a geometric and prescribed-motion reconstruction. Check timing is phase driven; valve masses, pressure-induced opening, priming, leakage and sealing have not been validated. Water/air fractions use an idealized volume law and do not subtract all immersed solid volumes. The chamber profile, obscured pipe junctions and support depths are reconstructed rather than exact… Pass 116. Sampled the pump water and check passages through 33 stroke poses. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained. Pass 123. Minimum bar-to-cylinder gap 0.0370 at 65 poses."
       },
       "references": [
         "docs/force-pump-family-review.md",
@@ -18945,16 +19027,18 @@
         "docs/p116-pumps.md",
         "docs/p116-water.md",
         "docs/p119-pumps.md",
-        "docs/p119-hydraulics.md"
+        "docs/p119-hydraulics.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-force-pumps.js",
-        "note": "Kinematic drive and prescribed primed water passages."
+        "note": "Kinematic drive and prescribed primed water passages. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-12-30",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Brown draws no lower pin on 451's link; it is inferred from 450 ('same as above'); primed incompressible volume model. The pump pipe seals the barrel; the valve box has a floor the pipe enters; the vessel's top opening fits the dip tube. Both checks are Brown's hinged clack flaps (a bored lug on a journalled pin, with a knob), flat when shut and turned up to 30° on a prescribed curve; playback starts half a cycle in so the default pose is Brown's downstroke (delivery flap open); air pressure and flow are scripted. p86: the outlet end is trimmed to the neck's mid-wall and seated round the port. Pass 88: the suction water stops under the check seat; the piston packing is a flat ring on the piston; the dip-tube water stands inside the tube's bore. p92: both handle pins stand centred in the handle's round eyes. p101: the handles end in rings as drawn; the air vessel's waisted left wall is simplified to an egg. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified. Priming and flow are prescribed. Moving solid displacement is approximate.",
+      "limits": "Brown draws no lower pin on 451's link; it is inferred from 450 ('same as above'); primed incompressible volume model. The pump pipe seals the barrel; the valve box has a floor the pipe enters; the vessel's top opening fits the dip tube. Both checks are Brown's hinged clack flaps (a bored lug on a journalled pin, with a knob), flat when shut and turned up to 30° on a prescribed curve; playback starts half a cycle in so the default pose is Brown's downstroke (delivery flap open); air pressure and flow are scripted. p86: the outlet end is trimmed to the neck's mid-wall and seated round the port. Pass 88: the suction water stops under the check seat; the piston packing is a flat ring on the piston; the dip-tube water stands inside the tube's bore. p92: both handle pins stand centred in the handle's round eyes. p101: the handles end in rings as drawn; the air vessel's waisted left wall is simplified to an egg. The fluid near hinged flaps approximates their swept space. Pressure sealing is unverified. Priming and flow are prescribed. Moving solid displacement is approximate. p123. The lower pin and stroke remain inferred.",
       "assessment": "reasonable"
     },
     {
@@ -19061,11 +19145,11 @@
       "id": 454,
       "visual": {
         "status": "yes",
-        "reviewer": "GPT-6.3 Astra — water review, pass 119",
-        "reviewPass": 119,
-        "reviewedOn": "2026-12-30",
-        "evidence": "docs/p119-pumps.md",
-        "note": "The branch, chamber and checks use the same submerged tint through the diaphragm stroke."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "The left grip drops away from the pivot. The other arm arches to a bored eye."
       },
       "intersections": {
         "status": "sampled-clear",
@@ -19073,9 +19157,10 @@
           "docs/flexible-pump-family-review.md",
           "docs/p116-pumps.md",
           "docs/p119-pumps.md",
-          "docs/p119-hydraulics.md"
+          "docs/p119-hydraulics.md",
+          "docs/p123-late.md"
         ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. Bellows skins and the diaphragm remain prescribed thin rendering surfaces; material thickness, elastic stresses, buckling and fatigue are not solved. The water volumes and tracers are schematic. In particular, 454's average-height water cylinder does not conform to the local membrane profile. The port and valve clearances do not constitute a watertight or pressure-qualified… Pass-49 relative-motion screen reports 0.0485 solid overlap (flexing-diaphragm-concentric-seam-4 x fixed-left-standard-supporting-hand-lever-pivot/BoxGeometry); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained."
+        "note": "Selected interfaces only; no global/continuous collision certificate. Bellows skins and the diaphragm remain prescribed thin rendering surfaces; material thickness, elastic stresses, buckling and fatigue are not solved. The water volumes and tracers are schematic. In particular, 454's average-height water cylinder does not conform to the local membrane profile. The port and valve clearances do not constitute a watertight or pressure-qualified… Pass-49 relative-motion screen reports 0.0485 solid overlap (flexing-diaphragm-concentric-seam-4 x fixed-left-standard-supporting-hand-lever-pivot/BoxGeometry); unclassified, may be intended contact. Pass 116. Visual water review only. Earlier clearance scope retained. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained. Pass 123. Minimum bracket gap 0.025 at 65 poses. A small existing coplanar patch remains at the delivery branch."
       },
       "references": [
         "docs/flexible-pump-family-review.md",
@@ -19099,16 +19184,18 @@
         "docs/p116-pumps.md",
         "docs/p116-water.md",
         "docs/p119-pumps.md",
-        "docs/p119-hydraulics.md"
+        "docs/p119-hydraulics.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-diaphragm-pumps.js",
-        "note": "Kinematic drive and prescribed primed water passages."
+        "note": "Kinematic drive and prescribed primed water passages. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-12-30",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Diaphragm shape and check timing prescribed. The delivery branch passes through its chamber port with about 0.023 clearance. Pass 86: both flap knuckles turn in two bored lugs cast on their seats (flaps 0.42 deep to clear them); the delivery branch is sealed in a round chamber port fitted to it, its end a saddle on the wall's mid-radius. Pass 88: the chamber wall stands on the bottom flange and ends under the clamping ring; the suction check body flares below the floor and passes through it in a 0.502 bore; the link clevis's foot stands 0.006 inside the centre clamp. p96: the hand lever is one smooth arc from grip to pin. p101: the lever tapers to a rounded end; the T-grip is gone. p109: pins span lever and link with small heads; the lug is in the plate colour with the pin through its full depth. p110 (user): the water is one continuous body 0.008 off every wall: suction pipe, check body and seat ports, chamber (top follows the membrane and clamp every frame; wall bored and matched to the delivery pipe's water), delivery check and delivery pipe (top left open where the plate crops it, as in 453). Streaks advance by displaced volume, suction only while the diaphragm rises and delivery only while it falls. The membrane is flat under a 0.30 clamp plate; the link eye stands 0.32 above it and the lug stands wholly on the plate (no overhang). Priming and flow are prescribed. Moving solid displacement is approximate.",
+      "limits": "Diaphragm shape and check timing prescribed. The delivery branch passes through its chamber port with about 0.023 clearance. Pass 86: both flap knuckles turn in two bored lugs cast on their seats (flaps 0.42 deep to clear them); the delivery branch is sealed in a round chamber port fitted to it, its end a saddle on the wall's mid-radius. Pass 88: the chamber wall stands on the bottom flange and ends under the clamping ring; the suction check body flares below the floor and passes through it in a 0.502 bore; the link clevis's foot stands 0.006 inside the centre clamp. p96: the hand lever is one smooth arc from grip to pin. p101: the lever tapers to a rounded end; the T-grip is gone. p109: pins span lever and link with small heads; the lug is in the plate colour with the pin through its full depth. p110 (user): the water is one continuous body 0.008 off every wall: suction pipe, check body and seat ports, chamber (top follows the membrane and clamp every frame; wall bored and matched to the delivery pipe's water), delivery check and delivery pipe (top left open where the plate crops it, as in 453). Streaks advance by displaced volume, suction only while the diaphragm rises and delivery only while it falls. The membrane is flat under a 0.30 clamp plate; the link eye stands 0.32 above it and the lug stands wholly on the plate (no overhang). Priming and flow are prescribed. Moving solid displacement is approximate. p123. The bracket foot is 0.68 deep and the pillar is straighter than drawn.",
       "assessment": "reasonable"
     },
     {
@@ -19971,16 +20058,16 @@
       "id": 471,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "The connecting link is hard to distinguish behind the dark cylinder in the opening view."
       },
       "intersections": {
         "status": "sampled-clear",
         "evidence": "docs/w2h-401-507-review.md",
-        "note": "Pass-51 screen: 0.0464 solid / 0.1045 coaxial → clear."
+        "note": "Pass-51 screen: 0.0464 solid / 0.1045 coaxial → clear. Pass 123. Opening comparison only. Existing intersection scope retained."
       },
       "references": [
         "docs/hammer-family-review.md",
@@ -19999,17 +20086,19 @@
         "docs/p88-y-review.md",
         "docs/p90-ff-review.md",
         "docs/p91-w-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-atmospheric-hammers.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
-      "visibleFlaws": "",
+      "updatedOn": "2026-12-31",
+      "visibleFlaws": "The connecting link is hard to distinguish behind the dark cylinder in the opening view.",
       "limits": "The air pressures and hammer motion are prescribed. p88: crank pin A ends 0.01 inside the arm (it was flush). p90: cylinder B shell and heads are see-through, so crank A, rod D and the piston show. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p101: the loop column and back bar are see-through in the shared style, so crank A and rod D show at every phase.",
-      "assessment": "reasonable"
+      "assessment": "minor"
     },
     {
       "id": 472,
@@ -20923,16 +21012,19 @@
       "id": 492,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-109 lane, integrated by primary agent",
-        "reviewPass": 109,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p109-f3-review.md",
-        "note": "Pass 109: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "A reverse curve carries the lower eye. The lead turns through the bored eye."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w5d-mixed-review.md",
-        "note": "Direct measurement: rope overlap ≤0.0007 (the screen's 0.033 is an artefact)."
+        "evidence": [
+          "docs/w5d-mixed-review.md",
+          "docs/p123-late.md"
+        ],
+        "note": "Direct measurement: rope overlap ≤0.0007 (the screen's 0.033 is an artefact). Pass 123. Checked six transverse sections and rope-to-rim clearance at 21 poses. The old tongue end retains a small coplanar patch."
       },
       "references": [
         "docs/boat-detacher-contact-review.md",
@@ -20955,16 +21047,18 @@
         "docs/p83-c-review.md",
         "docs/p96-ff-review.md",
         "docs/p101-f6-review.md",
-        "docs/p109-f3-review.md"
+        "docs/p109-f3-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-boat-detachers.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Rebuilt from the plate as one unit (Brown's second unit is off the plate); timing and the reverse reset are a staged demonstration; the hook rising stands in for the boat dropping; gravity and rope tension are not solved. The release rope and tackle falls end off-view. The block hangs by a laid-rope strop through a forged eye on the hook; the seizing is a plain band; Brown's sheave slot in the shell is not modelled. p96: the hook's free rise is 0.5 and the frame raised so the hook stays in view. p101: the release lever is one constant-width circular arc. p109: the release tongue is one smooth curve with a proper hook.",
+      "limits": "Rebuilt from the plate as one unit (Brown's second unit is off the plate); timing and the reverse reset are a staged demonstration; the hook rising stands in for the boat dropping; gravity and rope tension are not solved. The release rope and tackle falls end off-view. The block hangs by a laid-rope strop through a forged eye on the hook; the seizing is a plain band; Brown's sheave slot in the shell is not modelled. p96: the hook's free rise is 0.5 and the frame raised so the hook stays in view. p101: the release lever is one constant-width circular arc. p109: the release tongue is one smooth curve with a proper hook. p123. The rope fold represents a tied end with an ideal taut lead.",
       "assessment": "reasonable"
     },
     {
@@ -21250,16 +21344,19 @@
       "id": 500,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-93 lane, integrated by primary agent",
-        "reviewPass": 93,
-        "reviewedOn": "2026-09-27",
-        "evidence": "docs/p93-ff-review.md",
-        "note": "Pass 93: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "The opposed fork ends, cross and sixteen scale divisions follow the face view."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/w4d-401-507-review.md",
-        "note": "Pass-51 screen: 0.079 cleared; a 0.065 seated ball joint remains."
+        "evidence": [
+          "docs/w4d-401-507-review.md",
+          "docs/p123-late.md"
+        ],
+        "note": "Pass-51 screen: 0.079 cleared; a 0.065 seated ball joint remains. Pass 123. Rechecked the hand sweep and sector and pinion motion. The earlier ball joint qualification remains."
       },
       "references": [
         "docs/elastic-gauge-family-review.md",
@@ -21284,16 +21381,18 @@
         "docs/p86-8-review.md",
         "docs/p88-y-review.md",
         "docs/p90-ff-review.md",
-        "docs/p93-ff-review.md"
+        "docs/p93-ff-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-diaphragm-pressure-gauges.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-27",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "One gauge: the case drum is see-through, showing diaphragm A, the linkage and the dial; the separate section copy is removed. From the side the chamber wall hides disk A's rim. Brown's stem and hex union nut are modelled below the case. p93: ivory dial.",
+      "limits": "One gauge: the case drum is see-through, showing diaphragm A, the linkage and the dial; the separate section copy is removed. From the side the chamber wall hides disk A's rim. Brown's stem and hex union nut are modelled below the case. p93: ivory dial. p123. The unloaded angle is inferred. Face and section share one cutaway.",
       "assessment": "reasonable"
     },
     {
@@ -21417,16 +21516,16 @@
       "id": 504,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-101 lane, integrated by primary agent",
-        "reviewPass": 101,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p101-f6-review.md",
-        "note": "Pass 101: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — opening view review",
+        "reviewPass": 123,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p123-late.md",
+        "note": "The full orbit fits in the view, leaving the opening mechanism smaller than in the engraving."
       },
       "intersections": {
         "status": "sampled-clear",
         "evidence": "docs/movement-503-504-contact.md",
-        "note": "Selected interfaces only; no global/continuous collision certificate. - 503: 409,058 surface queries, zero sampled penetrations; maximum closest-surface gap 0.003011. The back-cone approximation gives contact ratio 1.638936. - 504: 852,549 surface queries, zero sampled penetrations. Maximum closest-surface gaps are 0.000582 for A–B and B–F, 0.000600 for B–E, and 0.000596 for B–G. - Focused tests also check actual 503 hub/sleeve/head surfaces…"
+        "note": "Selected interfaces only; no global/continuous collision certificate. - 503: 409,058 surface queries, zero sampled penetrations; maximum closest-surface gap 0.003011. The back-cone approximation gives contact ratio 1.638936. - 504: 852,549 surface queries, zero sampled penetrations. Maximum closest-surface gaps are 0.000582 for A–B and B–F, 0.000600 for B–E, and 0.000596 for B–G. - Focused tests also check actual 503 hub/sleeve/head surfaces… Pass 123. Opening comparison only. Existing intersection scope retained."
       },
       "references": [
         "docs/movement-503-504-contact.md",
@@ -21449,17 +21548,19 @@
         "docs/p93-ff-review.md",
         "docs/p93-g-review.md",
         "docs/p96-ff-review.md",
-        "docs/p101-f6-review.md"
+        "docs/p101-f6-review.md",
+        "docs/p123-engraving-review.md",
+        "docs/p123-late.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-epicyclic-trains.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
       },
-      "updatedOn": "2026-09-28",
-      "visibleFlaws": "",
+      "updatedOn": "2026-12-31",
+      "visibleFlaws": "The full orbit fits in the view, leaving the opening mechanism smaller than in the engraving.",
       "limits": "Generated tooth thicknesses and supports inferred. Framed on Brown's pose, so the carried wheels briefly leave the frame near the far side of the turn. p93: smaller pin heads inside the round eyes and larger bosses at M and N. p93: the gear screen now pairs the drawn gears; the mesh is clear over 33 poses. p96: framed on the whole swept orbit. p101: re-examined: the camera aims at the orbit centre; tighter framing would crop mid-cycle.",
-      "assessment": "reasonable"
+      "assessment": "minor"
     },
     {
       "id": 505,

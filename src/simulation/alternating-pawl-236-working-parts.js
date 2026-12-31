@@ -1,11 +1,27 @@
 import * as THREE from 'three';
 import { circle, poly, plate, ring, polygonClipping } from './finite-plate-geometry.js';
 
-// The pawl plates share the wheel's plane and their integral round toes bear
-// on its teeth. No beveled surface extends into the analytical contact.
-// c's eye bushing ends at 0.42 + 0.117; the lever plate (0.18 deep) rests on it.
-const LEVER_BACK_Z = 0.539;
-const LEVER_Z = LEVER_BACK_Z + 0.09;
+import { tangentNormal, tangentProfile } from './tangent-profile.js';
+
+// Both pawls work in the tooth band, in front of the bent handle. The
+// rear face of b's eye is 0.30 - 0.117. Allow 0.002 running clearance.
+const LEVER_FRONT_Z = 0.181;
+const LEVER_Z = LEVER_FRONT_Z - 0.09;
+
+// The centreline runs from the small rounded grip through a to the c pin.
+// Offset both lower tangents by the return radius to find the centre of
+// the hollow fillet. The outer elbow is a circular land centred on a itself.
+function leverOutline(g) {
+  const grip = [...g.sourceHandlePoint.clone().sub(g.fulcrum).toArray(), 0.078];
+  const pivot = [0, 0, 0.25];
+  const end = [...g.sourceShortAnchor.clone().sub(g.fulcrum).toArray(), 0.19];
+  const a = tangentNormal(grip, pivot), b = tangentNormal(pivot, end);
+  const radius = 0.78;
+  const offset = (pivot[2] + radius) / Math.cos((b - a) / 2);
+  const mid = (a + b) / 2;
+  const fillet = [offset * Math.cos(mid), offset * Math.sin(mid), -radius];
+  return poly(tangentProfile([grip, fillet, end, pivot]));
+}
 
 export function installAlternatingPawl236(root) {
   const { blocks: b, geometry: g } = root.userData;
@@ -30,41 +46,36 @@ export function installAlternatingPawl236(root) {
     // A round eye boss with a solid wall round the hinge pin's bore.
     ]), poly(circle([0, 0], 0.14, 64)));
     replace(body, plate(polygonClipping.difference(outline, poly(circle([0, 0], 0.075, 64))), -0.065, 0.065)); // bore opened past the hub's own bore
-    // p101: the lever's back face sits on c's eye bushing, and b's eye
-    // carries a boss of its own colour forward to the same face, so neither
-    // pawl hangs on a bare length of pin behind the lever.
-    const front = LEVER_BACK_Z - plane;
-    replace(pivotHub, ring(0.071, 0.105, -0.117, Math.max(0.117, front), 64));
+    // c stands farther forward. Extend just its eye back to the handle.
+    const back = LEVER_FRONT_Z + 0.002 - plane;
+    replace(pivotHub, ring(0.071, 0.105, back, 0.076, 64));
     pivotHub.rotation.set(0, 0, 0);
-    if (front > 0.117 + 1e-6) {
-      const boss = new THREE.Mesh(ring(0.105, 0.14, 0.064, front, 64), body.material);
+    if (back < -0.117 - 1e-6) {
+      const boss = new THREE.Mesh(ring(0.105, 0.14, back, -0.065, 64), body.material);
       boss.userData.role = `${pawl.userData.role}-eye-boss-to-lever`;
       pawl.add(boss);
     }
-    const pinTop = LEVER_Z + 0.14;
-    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, pinTop - (plane - 0.14), 64), pivotHub.material);
+    const pinBack = LEVER_Z - 0.13, pinFront = plane + 0.10;
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, pinFront - pinBack, 64), pivotHub.material);
     pin.rotation.x = Math.PI / 2;
-    pin.position.z = (pinTop + plane - 0.14) / 2 - plane;
+    pin.position.z = (pinFront + pinBack) / 2 - plane;
     pin.userData.role = `${pawl.userData.role}-hinge-pin`;
     pawl.add(pin); pins.push(pin);
   }
   // Drill the actual lever web as well as its visible eye rings.
-  const sourceShape = b.leverBody.geometry.parameters.shapes;
-  const outline = poly(sourceShape.getPoints().map(p => [p.x, p.y]));
-  // The web's holes stand 0.002 outside the eye rings' bores, so the two bores
-  // are not coincident surfaces.
-  const holes = b.leverJoints.map((joint, i) => poly(circle([joint.position.x, joint.position.y], i === 1 ? 0.083 : 0.073, 64)));
-  replace(b.leverBody, plate(polygonClipping.difference(outline, ...holes), -0.09, 0.09));
-  // The eye rings stand proud of the lever's front only; behind, the lever's
-  // own back face bears on the pawl eyes (the joints sit 0.02 forward).
-  b.leverJoints.forEach((joint, i) => replace(joint.children[0], ring(i === 1 ? 0.081 : 0.071, 0.14, -0.105, 0.1, 64)));
+  const holes = b.leverJoints.map(joint => poly(circle([joint.position.x, joint.position.y], 0.141, 64)));
+  replace(b.leverBody, plate(polygonClipping.difference(leverOutline(g), ...holes), -0.09, 0.09));
+  b.leverJoints.forEach((joint, i) => {
+    joint.position.z = 0;
+    replace(joint.children[0], ring(i === 1 ? 0.081 : 0.071, 0.14, -0.105, i === 1 ? 0.105 : 0.09, 64));
+  });
   b.lever.position.z = LEVER_Z;
   // Brown draws fulcrum a and the wheel arbor as plain pins with no studs,
   // bosses or framing, so each fixed pin is only as long as the parts it
   // carries: a clears the lever's joint eye and the arbor the wheel's hub.
   const shaft = b.fulcrumShaft.userData.rotor.children.find(o => o.isMesh);
   shaft.geometry.scale(1, 0.28 / 0.82, 1);
-  b.fulcrumShaft.position.z = LEVER_Z + 0.02;
+  b.fulcrumShaft.position.z = LEVER_Z;
   b.fulcrumShaft.userData.length = 0.28;
   const arbor = b.ratchetShaft.userData.rotor.children.find(o => o.isMesh);
   arbor.geometry.scale(1, 0.56 / 0.96, 1);

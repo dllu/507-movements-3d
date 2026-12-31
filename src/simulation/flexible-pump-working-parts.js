@@ -1,3 +1,4 @@
+import { curvedBarOutline, plateBarPath } from './curved-plate-bar.js';
 import * as THREE from 'three';
 import {horizontalRing, horizontalTurned, horizontalPlate} from './horizontal-turbine-solids.js';
 import {curvedPipeWall, mergePassageParts} from './finite-fluid-passages.js';
@@ -159,17 +160,19 @@ export function correctFlexiblePumpParts(root,id) {
     // authored-lantern-bellows-pumps.js to Brown's section.
     d.updateSolids=()=>{b.leftConnectingRod.position.z=.34;b.rightConnectingRod.position.z=.34;};
   }else{
-    const curve=body.geometry.parameters.path,left=[],right=[];
-    // Pass 101: Brown's lever tapers to a plain rounded end at the grip
-    // (it carried a black cylinder set crosswise, a T-grip he does not draw).
+    // The grip dips to a rounded tip on the left. The opposite span
+    // arches above its chord and ends in a bored boss at the rod pin.
+    const curve = plateBarPath([-1.80, -1.95],
+      [[-.72, -1.54], [-.56, -.63], [0, 0]],
+      [[.39, .42], [1.06, .54], [g.leverPinRadius, 0]]);
     const tipU=.30,tipWidth=.065,taper=u=>u>=tipU?.115:tipWidth+(.115-tipWidth)*(u/tipU)**2*(3-2*u/tipU);
-    for(let i=0;i<=64;i++){const u=i/64,w=taper(u),p=curve.getPoint(u),t=curve.getTangent(u).normalize();left.push([p.x-t.y*w,p.y+t.x*w]);right.push([p.x+t.y*w,p.y-t.x*w]);}
+    const band=curvedBarOutline(curve, (p, u) => taper(u));
     const tip=curve.getPoint(0);
-    planarLever(body,polygonClipping.union(poly([...left,...right.reverse()]),poly(circle([tip.x,tip.y],tipWidth,48))),[{x:0,y:0,inner:.214,outer:.30}],.23);
-    lever.children[1].visible=false;
+    planarLever(body,polygonClipping.union(band,poly(circle([tip.x,tip.y],tipWidth,48))),
+      [{x:0,y:0,inner:.214,outer:.30},{x:g.leverPinRadius,y:0,inner:.144,outer:.21}],.23);
     normalizedLink(b.connectingRod,g.connectingRodLength,.144);
     // Pass 109: the lever pin spans the lever (0.23) and the link only.
-    replace(lever.children[2],headedPinGeometry(.14,-.135,.42));lever.children[2].position.z=0;
+    replace(lever.children[1],headedPinGeometry(.14,-.135,.42));lever.children[1].position.z=0;
     // Pass 88: the clevis foot stands 0.006 up inside the clamp's upper
     // disk, off the plane of the disk's underside.
     // Pass 110: the lug's plan (x ±0.10, z 0.05 to 0.28) lies wholly on the

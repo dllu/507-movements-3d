@@ -40,15 +40,29 @@ function cylinderAlongZ(radius, depth, material, segments = 36) {
   return cylinder;
 }
 
-function beamBetween(start, end, width, depth, material) {
-  const delta = end.clone().sub(start);
-  const beam = new THREE.Mesh(
-    new THREE.BoxGeometry(delta.length(), width, depth),
-    material,
-  );
-  beam.position.copy(start).add(end).multiplyScalar(0.5);
-  beam.rotation.z = Math.atan2(delta.y, delta.x);
-  return beam;
+// Brown's two standards are the near cheeks. Each rounded head is
+// centred on its axle and the three rivets fasten the foot to the base.
+function rollerStandard(height, thickness, material, headMaterial) {
+  const radius = 0.214;
+  const shape = new THREE.Shape();
+  shape.moveTo(-radius, -height);
+  shape.lineTo(radius, -height);
+  shape.lineTo(radius, 0);
+  shape.absarc(0, 0, radius, 0, Math.PI, false);
+  shape.closePath();
+  const bore = new THREE.Path();
+  bore.absarc(0, 0, 0.055, 0, FULL_TURN, true);
+  shape.holes.push(bore);
+  const standard = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, {
+    depth: thickness, bevelEnabled: false, curveSegments: 48,
+  }), material);
+  for (const [x, y] of [[-0.07, 0.07], [0.07, 0.17], [-0.07, 0.27]]) {
+    const head = cylinderAlongZ(0.036, 0.024, headMaterial);
+    head.position.set(x, y - height, thickness + 0.012);
+    head.userData.role = 'roller-standard-rivet-head';
+    standard.add(head);
+  }
+  return standard;
 }
 
 // Brown's thumbscrew head (plate 404): a washer collar under the screw, then
@@ -602,13 +616,11 @@ function flexibleBarCyclograph(movement) {
   const rollerAssemblies = [-1, 1].map((side) => {
     const x = side * rollerCenterX;
     const role = side < 0 ? 'left' : 'right';
-    const standard = beamBetween(
-      new THREE.Vector3(x, -.28, -.08),
-      new THREE.Vector3(x, rollerCenterY, -.08),
-      0.18,
-      0.30,
-      frameMaterial,
-    );
+    const back = base.position.z + 0.45;
+    const thickness = 0.14;
+    const standard = rollerStandard(rollerCenterY - (base.position.y - 0.17),
+      thickness, frameMaterial, darkMaterial);
+    standard.position.set(x, rollerCenterY, back);
     standard.userData.role = `${role}-fixed-roller-standard`;
     root.add(standard);
     const roller = new THREE.Group();
@@ -616,7 +628,10 @@ function flexibleBarCyclograph(movement) {
     roller.userData.role = `${role}-small-confining-roller`;
     const body = boredJournal(rollerRadius, .058, rollerDepth, accentMaterial);
     body.userData.role = `${role}-roller-body`;
-    const axle = cylinderAlongZ(0.055, 0.58, darkMaterial, 26);
+    const tail = roller.position.z - rollerDepth / 2 - 0.02;
+    const nose = back + thickness + 0.025;
+    const axle = cylinderAlongZ(0.055, nose - tail, darkMaterial, 48);
+    axle.position.set(x, rollerCenterY, (tail + nose) / 2);
     axle.userData.role = `${role}-fixed-roller-axle`;
     const index = new THREE.Mesh(
       new THREE.SphereGeometry(0.040, 14, 10),
@@ -624,8 +639,8 @@ function flexibleBarCyclograph(movement) {
     );
     index.position.set(rollerRadius * 0.72, 0, rollerDepth * 0.57);
     index.userData.role = `${role}-white-roller-angular-index`;
-    roller.add(body, axle, index);
-    root.add(roller);
+    roller.add(body, index);
+    root.add(roller, axle);
     return { axle, body, index, roller, standard };
   });
 

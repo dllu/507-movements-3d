@@ -1,3 +1,4 @@
+import { curvedBarOutline, plateBarPath } from './curved-plate-bar.js';
 import * as THREE from 'three';
 import { PALETTE, markShadows, matte } from './primitives.js';
 import { LaidRopeGeometry } from './laid-rope.js';
@@ -331,35 +332,19 @@ function boatDetachingHook(movement) {
   const downward = upward.clone().negate();
   const eyeOuterHalfWidth = eyeInnerHalfWidth + eyeWall;
   const armAttach = eyeCenterRest.clone().addScaledVector(downward, eyeOuterHalfWidth - 0.02);
-  // Pass 101: the long lower arm is one circular arc of constant width from
-  // the fulcrum to the rope eye, bowed to the outside by Brown's sagitta
-  // (8 px; his traced points lie 0-9 px off the chord, all on that side),
-  // instead of a spline through hand-traced points that wobbled into an S.
-  const lowerArmSagitta = 8 / PX, lowerArmHalfWidth = 0.11;
-  const lowerArmOutline = (() => {
-    const chord = ropeEyeRest.length(), half = chord / 2;
-    const radius = (half * half + lowerArmSagitta * lowerArmSagitta) / (2 * lowerArmSagitta);
-    const along = ropeEyeRest.clone().normalize();
-    // The bow lies on Brown's side of the chord, up and to the right.
-    const bow = new THREE.Vector2(-along.y, along.x);
-    const center = along.clone().multiplyScalar(half).addScaledVector(bow, lowerArmSagitta - radius);
-    const a0 = Math.atan2(-center.y, -center.x), a1 = Math.atan2(ropeEyeRest.y - center.y, ropeEyeRest.x - center.x);
-    let sweep = a1 - a0;
-    if (sweep > Math.PI) sweep -= 2 * Math.PI;
-    if (sweep < -Math.PI) sweep += 2 * Math.PI;
-    const side = (r) => Array.from({length: 97}, (_, i) => {
-      const a = a0 + sweep * i / 96;
-      return [center.x + r * Math.cos(a), center.y + r * Math.sin(a)];
-    });
-    const outer = side(radius + lowerArmHalfWidth), inner = side(radius - lowerArmHalfWidth).reverse();
-    return poly([...outer, ...inner]);
-  })();
+  // Brown's arm sweeps out from behind the standard, then turns back
+  // towards the rope at the lower end. Match tangents at (319,337).
+  const span = (...points) => points.map(p => fromPlate(p).toArray());
+  const lowerArm = plateBarPath([0, 0],
+    span([298, 260], [312, 296], [319, 337]),
+    span([326, 378], [326, 402], plateRopeEye));
+  const lowerArmOutline = curvedBarOutline(lowerArm, () => 9 / PX);
   const leverOutline = clip.difference(clip.union(
     poly(circle([0, 0], 0.21, 96)),
     capsule([0, 0], [armAttach.x, armAttach.y], 0.14, 24),
     lowerArmOutline,
-    poly(circle([ropeEyeRest.x, ropeEyeRest.y], 0.19, 96))),
-  poly(circle([0, 0], boreRadius, 48)), poly(circle([ropeEyeRest.x, ropeEyeRest.y], 0.09, 48)));
+    poly(circle([ropeEyeRest.x, ropeEyeRest.y], 0.24, 96))),
+  poly(circle([0, 0], boreRadius, 48)), poly(circle([ropeEyeRest.x, ropeEyeRest.y], 0.10, 48)));
   const leverBody = addRole(new THREE.Mesh(plate(leverOutline, -leverThickness / 2, leverThickness / 2), leverMaterial),
     'bent-lever-arms-fulcrum-boss-and-rope-eye');
   lever.add(leverBody);
@@ -514,24 +499,27 @@ function boatDetachingHook(movement) {
 
   // --- Release rope: seized to the lower eye, running straight off right.
   const ropeDirection = new THREE.Vector2(Math.cos(THREE.MathUtils.degToRad(-5)), Math.sin(THREE.MathUtils.degToRad(-5)));
-  // It runs on straight well past every rotated view, so no cut end shows.
-  const ropeLength = 16;
-  const releaseRope = addRole(new THREE.Mesh(new LaidRopeGeometry(new THREE.LineCurve3(new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(ropeDirection.x * ropeLength, ropeDirection.y * ropeLength, 0)), 300, 0.05, 8, false), ropeMaterial),
-  'release-rope-attached-to-lower-lever');
+  // Return the short tail behind the plate, through the eye, then out
+  // along the front. The eye and the whole taut lead translate together.
+  const at = (u, z) => new THREE.Vector3(ropeDirection.x * u, ropeDirection.y * u, z);
+  const ropePath = new THREE.CurvePath();
+  ropePath.add(new THREE.CatmullRomCurve3([
+    at(.58, -.05), at(.46, -.054), at(.31, -.133), at(.12, -.14),
+    at(.06, -.117), at(.039, -.07), at(.039, 0), at(.039, .07),
+    at(.06, .117), at(.12, .14), at(.31, .133), at(.46, .054), at(.58, .05),
+  ]));
+  ropePath.add(new THREE.LineCurve3(at(.58, .05), at(16, .05)));
+  const releaseRope = addRole(new THREE.Mesh(new LaidRopeGeometry(ropePath, 800, .05, 8, false), ropeMaterial),
+    'release-rope-attached-to-lower-lever');
   releaseRope.userData.beyondPlateCrop = true;
   root.add(releaseRope);
-  // The rope is seized round the eye; it leaves the rim along its own lead.
-  const ropeAttachOffset = ropeDirection.clone().multiplyScalar(0.2);
 
   const update = time => {
     const state = stateAtTime(time);
     lever.rotation.z = state.leverAngle;
     tongue.rotation.z = state.tongueAngle;
     tackle.position.set(hookThroatX, state.throatHeight, mechanismZ);
-    const attach = rotate2(ropeEyeRest, state.leverAngle).add(ropeAttachOffset);
-    releaseRope.position.set(attach.x, attach.y, mechanismZ);
-    releaseRope.geometry.setTravel?.(state.ropePull);
+    releaseRope.position.set(state.ropeEyeCenter.x, state.ropeEyeCenter.y, mechanismZ);
     for (const fall of falls) fall.geometry.setTravel?.(state.hookLift);
   };
 

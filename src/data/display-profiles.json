@@ -499,20 +499,20 @@
     },
     "27": {
       "peakAngularSpeed": 6.155898691324988,
-      "peakVisibleAngularSpeed": 5.411448874499688,
-      "sustainedVisibleAngularSpeed": 5.024313197224209,
+      "peakVisibleAngularSpeed": 4.0844228806175735,
+      "sustainedVisibleAngularSpeed": 3.7922227961598716,
       "floorY": -1.8399665852373523,
       "fastestPart": "Group",
       "motionBounds": {
         "min": [
           -1.8399665852373523,
           -1.8399665852373523,
-          -1.045000011920929
+          -4.240000038146973
         ],
         "max": [
           1.8399665852373523,
           1.8399665852373523,
-          1.600000023841858
+          2.9
         ]
       }
     },
@@ -2260,7 +2260,7 @@
     "119": {
       "peakAngularSpeed": 3.5342917352949543,
       "peakVisibleAngularSpeed": 3.5342917352949543,
-      "sustainedVisibleAngularSpeed": 3.534291735291068,
+      "sustainedVisibleAngularSpeed": 3.5342917352905134,
       "floorY": -3.869999885559082,
       "fastestPart": "Group",
       "motionBounds": {
@@ -3920,12 +3920,12 @@
         "min": [
           -2.7511211031942215,
           -2.3799990031317657,
-          -0.09500000238418585
+          -0.3150000071525574
         ],
         "max": [
           2.3800000375527257,
-          3.829245798158493,
-          0.7800000071525575
+          3.8605647429475014,
+          0.5250000023841859
         ]
       }
     },
@@ -4281,12 +4281,12 @@
         "min": [
           -1.5599978131182182,
           -2.6183999994039535,
-          -0.3500000059604645
+          -0.5000000059604645
         ],
         "max": [
           2.840000019454956,
           2.476194878978325,
-          0.4700000041723251
+          0.4490000076293945
         ]
       }
     },
@@ -4310,21 +4310,21 @@
       }
     },
     "227": {
-      "peakAngularSpeed": 1.6449340195133924,
-      "peakVisibleAngularSpeed": 1.6449340195085742,
-      "sustainedVisibleAngularSpeed": 1.5197703503951154,
-      "floorY": -11.218037913438835,
+      "peakAngularSpeed": 1.6448668434825935,
+      "peakVisibleAngularSpeed": 1.644866843482316,
+      "sustainedVisibleAngularSpeed": 1.5252529501804588,
+      "floorY": -11.217956830650385,
       "fastestPart": "pinned-outer-link-side-plates-across-tooth",
       "motionBounds": {
         "min": [
           -3.5999999046325684,
-          -11.218037913438835,
+          -11.217956830650385,
           -0.20399999618530285
         ],
         "max": [
           3.5999999046325684,
           3.6799999046325684,
-          0.20399999618530287
+          0.20399999618530285
         ]
       }
     },
@@ -4465,16 +4465,16 @@
       "peakAngularSpeed": 5.317454805657137,
       "peakVisibleAngularSpeed": 5.317454805657137,
       "sustainedVisibleAngularSpeed": 0.7643494339861971,
-      "floorY": -2.7557880236113554,
+      "floorY": -3.0523579694297593,
       "fastestPart": "separately-hinged-spring-held-tappet",
       "motionBounds": {
         "min": [
           -1.3972979029809904,
-          -2.7557880236113554,
-          -0.010000002384185802
+          -3.0523579694297593,
+          -0.010000003576278699
         ],
         "max": [
-          4.9319999752881865,
+          4.932999702385303,
           1.7239999921409306,
           0.739999994635582
         ]
@@ -4488,14 +4488,14 @@
       "fastestPart": "long-alternating-pawl-b",
       "motionBounds": {
         "min": [
-          -3.8080002025998554,
+          -3.870000005049698,
           -1.6199995139293968,
-          0.07999999880790709
+          -0.04900000059604648
         ],
         "max": [
-          1.695999942028958,
-          5.785306457725151,
-          0.7890000005960465
+          1.61999773164441,
+          5.757866418449879,
+          0.6400000011920929
         ]
       }
     },
@@ -4788,18 +4788,18 @@
       "peakAngularSpeed": 0,
       "peakVisibleAngularSpeed": 0,
       "sustainedVisibleAngularSpeed": 0,
-      "floorY": -9.417999935150148,
+      "floorY": -10.346199935150146,
       "fastestPart": "",
       "motionBounds": {
         "min": [
           -5.4862398910522465,
-          -9.417999935150148,
-          -0.5236000010132793
+          -10.346199935150146,
+          -0.526999985408783
         ],
         "max": [
           6.336239891052246,
-          4.518604031629074,
-          0.46919999837875376
+          4.668203935928997,
+          0.2992000008106232
         ]
       }
     },
@@ -7687,7 +7687,7 @@
         "max": [
           3.405475616455078,
           1.350000023841858,
-          0.7333527081247679
+          0.7349999904632569
         ]
       }
     },
@@ -8511,7 +8511,7 @@
     "448": {
       "peakAngularSpeed": 0.7020075135639608,
       "peakVisibleAngularSpeed": 0.7020075135536913,
-      "sustainedVisibleAngularSpeed": 0.4954151641106288,
+      "sustainedVisibleAngularSpeed": 0.49439547977486537,
       "floorY": -2.6199999982118607,
       "fastestPart": "bucket-check-valve-opening-only-on-downstroke-hinge-pin",
       "motionBounds": {
@@ -8521,7 +8521,7 @@
           -1.600000023841858
         ],
         "max": [
-          3.728085468017828,
+          3.6,
           4.0073784284317355,
           1.600000023841858
         ]
@@ -8560,15 +8560,15 @@
         ],
         "max": [
           3.3999999523162843,
-          3.7011186977797275,
+          3.6161284969793672,
           1.600000023841858
         ]
       }
     },
     "451": {
       "peakAngularSpeed": 0.7290080631574033,
-      "peakVisibleAngularSpeed": 0.709223351053798,
-      "sustainedVisibleAngularSpeed": 0.5429455211029061,
+      "peakVisibleAngularSpeed": 0.7106547748072607,
+      "sustainedVisibleAngularSpeed": 0.5440413467191779,
       "floorY": -2.5399999982118606,
       "fastestPart": "delivery-check-opening-on-piston-downstroke-hinge-pin",
       "motionBounds": {
@@ -8578,7 +8578,7 @@
           -1.649999976158142
         ],
         "max": [
-          4.435019926153349,
+          4.7633815243836395,
           4.099999904632568,
           1.649999976158142
         ]
@@ -8624,13 +8624,13 @@
     },
     "454": {
       "peakAngularSpeed": 0.594641983650182,
-      "peakVisibleAngularSpeed": 0.518805977357073,
-      "sustainedVisibleAngularSpeed": 0.4415280775698351,
+      "peakVisibleAngularSpeed": 0.5413547454842864,
+      "sustainedVisibleAngularSpeed": 0.46071813064804823,
       "floorY": -2.1049999997019766,
       "fastestPart": "lower-hinged-suction-check-opening-only-on-diaphragm-rise",
       "motionBounds": {
         "min": [
-          -4.2557845106889385,
+          -3.758363649453411,
           -2.1049999997019766,
           -1.340000033378601
         ],
@@ -9346,18 +9346,18 @@
     },
     "492": {
       "peakAngularSpeed": 1.834960701216666,
-      "peakVisibleAngularSpeed": 1.0018705649213357,
-      "sustainedVisibleAngularSpeed": 0.476022071990473,
-      "floorY": -4.6066245165076,
+      "peakVisibleAngularSpeed": 1.006798368489312,
+      "sustainedVisibleAngularSpeed": 0.4783634355826594,
+      "floorY": -4.590764784812928,
       "fastestPart": "hinged-tongue",
       "motionBounds": {
         "min": [
           -1.523845659542987,
-          -4.6066245165076,
+          -4.590764784812928,
           -0.65668668365399
         ],
         "max": [
-          19.07053380477142,
+          18.871843227885,
           19.178710810343397,
           0.4000000059604645
         ]
@@ -9497,11 +9497,11 @@
       }
     },
     "500": {
-      "peakAngularSpeed": 1.5100375674384332,
-      "peakVisibleAngularSpeed": 1.5100375674384332,
-      "sustainedVisibleAngularSpeed": 1.352262700324879,
+      "peakAngularSpeed": 1.5100375674373232,
+      "peakVisibleAngularSpeed": 1.5100375674373232,
+      "sustainedVisibleAngularSpeed": 1.3522627003270995,
       "floorY": -5.27000093460083,
-      "fastestPart": "pointer-rigidly-keyed-to-pinion-spindle",
+      "fastestPart": "Group",
       "motionBounds": {
         "min": [
           -3.450000047683716,
@@ -9511,7 +9511,7 @@
         "max": [
           3.450000047683716,
           3.450000047683716,
-          0.8249999967217445
+          0.7849999976158142
         ]
       }
     },

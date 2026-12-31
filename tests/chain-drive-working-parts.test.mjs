@@ -94,10 +94,13 @@ for(const id of [227,228,229])test(`${id}: stable buffers, readable timing, comp
 
 test('227: the sprocket is a clean, regular six-pointed analytic profile', () => {
  const m=create({id:227}),g=m.root.userData.geometry,[[outer]]=m.root.userData.blocks.sprocket.geometry.userData.plate.polygons;
- const radius=p=>Math.hypot(p[0],p[1]),tips=outer.slice(0,-1).filter(p=>radius(p)>2.6199);
+ const radius=p=>Math.hypot(p[0],p[1]),tips=outer.slice(0,-1).filter(p=>radius(p)>2.5499);
  assert.equal(tips.length,6);
  for(const [i,tip] of tips.entries()){
-  assert.ok(Math.abs(radius(tip)-2.62)<1e-6);
+  assert.ok(Math.abs(radius(tip)-2.55)<1e-6);
+  // At a rounded crown the chord off the tip is almost transverse.
+  const next=outer[outer.indexOf(tip)+1],dx=tip[0]-next[0],dy=tip[1]-next[1];
+  assert.ok(Math.abs(tip[0]*dx+tip[1]*dy)<.09*radius(tip)*Math.hypot(dx,dy));
   const turn=((Math.atan2(tip[1],tip[0])-g.toothCenterPhase)/g.toothStep%1+1)%1;
   assert.ok(Math.min(turn,1-turn)<1e-6,`tooth ${i} is off its six-fold station`);
  }

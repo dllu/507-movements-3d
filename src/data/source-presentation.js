@@ -630,7 +630,7 @@ export default {
   },
   383: {
     remove: ['white-winding-roll-rotation-index', 'white-dressing-cylinder-rotation-index', 'moving-transverse-cloth-material-registration-stripe'],
-    note: 'End elevation of the arched end plates (flanged rim, ribs under the rolls, see-through near web) bearing the two winding rolls and the spoked brush cylinder with its eight bristle boards between them, the cloth running on its S path; no white indices or cloth stripes are drawn.',
+    note: 'End elevation of the arched end plates (flanged rim, ribs relieved around the rolls, two translucent bearing webs) bearing the two winding rolls and the spoked brush cylinder with its eight bristle boards between them, the cloth running on its S path; no white indices or cloth stripes are drawn.',
   },
   384: {
     camera: [0.3, 0.36, 1],

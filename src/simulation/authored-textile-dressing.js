@@ -330,10 +330,13 @@ function textileDressingElements(movement) {
   // Brown's section.
   const archInterior = [...archInner, archInner[0]];
   const ribHeight = 0.20;
+  // The ribs meet the sides of each roll below centre in the elevation.
+  // Relieve both ribs round the roll so the near rib leaves its face open.
   const ribClearance = 0.03;
   const ribRegion = (rollY) => {
-    const top = rollY - rollRadius - ribClearance;
-    return poly([[-2.2, top - ribHeight], [2.2, top - ribHeight], [2.2, top], [-2.2, top]]);
+    const top = rollY - 0.29 * rollRadius;
+    const bar = poly([[-2.2, top - ribHeight], [2.2, top - ribHeight], [2.2, top], [-2.2, top]]);
+    return polygonClipping.difference(bar, poly(circle([0, rollY], rollRadius + ribClearance, 144)));
   };
   const interior = [[archInterior]];
   const ribs = polygonClipping.intersection(
@@ -399,7 +402,9 @@ function textileDressingElements(movement) {
   const nearArchWeb = nearPlate.web;
   nearArchWeb.userData.role = 'source-arched-end-plate-near-web-see-through';
   fixedFrame.add(nearArchWeb);
-  makeSeeThrough(nearArchWeb);
+  // The engraving shows the drum in section. Keep the full bearing webs
+  // visible edge-on, with a light tint across the open spokes on both sides.
+  for (const web of [nearArchWeb, archWeb]) makeSeeThrough(web, { opacity: 0.1 });
   for (const foot of [...frameFeet]) {
     const pair = foot.clone();
     pair.position.z = -foot.position.z;
@@ -479,8 +484,9 @@ function textileDressingElements(movement) {
   // eight boards, each faced with bristles out to the cloth. The spoked ring
   // is one extrusion along the cylinder; boards and bristle pads are staves.
   const hubRadius = 0.23;
-  const ringInner = 0.32;
-  const ringOuter = 0.40;
+  // The spoke openings extend to about half the brush radius in the plate.
+  const ringInner = 0.47;
+  const ringOuter = 0.54;
   const boardOuter = 0.82;
   const spokeHalfWidth = 0.045;
   const spokes = [0, 1, 2, 3].map((k) => {
@@ -500,11 +506,11 @@ function textileDressingElements(movement) {
   const dressingCore = new THREE.Mesh(plate(spiderRegion, -coreLength / 2, coreLength / 2), dressingMaterial);
   dressingCore.userData.role = 'dressing-cylinder-spoked-hub-and-ring';
   dressingCylinder.add(dressingCore);
-  const boardGap = 0.05;
+  const boardGap = 0.08;
   const boards = [];
   const brushBars = [];
   for (let index = 0; index < brushCount; index += 1) {
-    const angle = (index + 0.5) * FULL_TURN / brushCount;
+    const angle = (index + 0.25) * FULL_TURN / brushCount;
     const half = Math.PI / brushCount - boardGap;
     const board = new THREE.Mesh(
       plate(sector(ringOuter - 0.01, boardOuter, -half, half, 48), -webWidth * 0.48, webWidth * 0.48),
@@ -722,16 +728,17 @@ function textileDressingElements(movement) {
   };
 
   finishProcessPresentation(root, demonstrationPeriod, 'Equal winding radii and constant cloth transport are prescribed. The official animation also calls roller direction and ratio conjectural. Brush tips follow the cloth envelope; cloth thickness, tension, bristle deflection and finishing forces are not simulated.');
-  root.userData.workingInterfaces = { windingRadius: rollRadius, brushOuterRadius: dressingContactRadius - 0.0002, nominalBrushClearance: 0.0002, clothThickness: 0 };
+  root.userData.workingInterfaces = { windingRadius: rollRadius, brushOuterRadius: dressingContactRadius - webRelief, nominalBrushClearance: webRelief, clothThickness: 0 };
   update(0);
   root.userData.cameraFitBounds = new THREE.Box3(
     new THREE.Vector3(-2.30, -2.92, -1.58),
     new THREE.Vector3(2.30, 3.25, 1.58),
   );
   root.userData.groundFloorY = -2.84;
+  root.userData.cameraFov = 6;
   markShadows(root);
   return {
-    cameraDirection: new THREE.Vector3(2.5, 1.2, 16),
+    cameraDirection: new THREE.Vector3(0, 0, 1),
     root,
     update,
   };

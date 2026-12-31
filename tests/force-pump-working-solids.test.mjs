@@ -12,9 +12,10 @@ for(const id of [450,451])test(`${id} actual moving piston, rod journals and che
   const pairs=[[b.pistonBody,b.barrel],[b.pumpRod,b.barrel],[b.rodClevis,b.barrel],[b.swingLink,b.barrel],
     [b.swingLink,b.pivotSupport],[b.swingLink,b.lugPin],[b.swingLink,b.lever.children[0]],[b.swingLink,b.lever.children[1]],
     [b.lever.children[0],b.rodClevis],[b.lever.children[2],b.rodClevis],[b.lever.children[1],b.lever.children[0]],
-    [b.lever.children[0],id===450?b.deliveryPipe:b.barrel],
+    [b.lever.children[0],b.barrel],
     [b.suctionValveDisk,b.suctionValveSeat],[b.deliveryValveDisk,b.deliveryValveSeat],
     [b.deliveryValveDisk,id===450?b.deliveryValveBody:b.chamberNeck]];
+  if(id===450)pairs.push([b.lever.children[0],b.deliveryPipe]);
   // Pass 82: both checks are hinged clack flaps (plate, knob, bored lug and
   // pin on two journals standing on the seat ring).
   for(const [f,seat,wall] of [[b.suctionFlap,b.suctionValveSeat,b.barrel],[b.deliveryFlap,b.deliveryValveSeat,id===450?b.deliveryValveBody:b.chamberNeck]]){

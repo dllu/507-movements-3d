@@ -94,8 +94,13 @@ test('225 separate pawl and carrier hinge bores clear their actual shafts', () =
     const s = at(model, phase), hinge = w.hinge.getWorldPosition(new THREE.Vector3());
     assert.ok(Math.hypot(hinge.x - s.pawlPivot.x, hinge.y - s.pawlPivot.y) < 1e-12);
     const carrier = new THREE.Box3().setFromObject(w.carrier), pawl = new THREE.Box3().setFromObject(b.pawlBody);
-    // p104: flush as drawn, with a 0.005 running gap.
-    assert.ok(carrier.min.z - pawl.max.z > 0.004 && carrier.min.z - pawl.max.z < 0.006);
+    const lug = new THREE.Box3().setFromObject(b.bottomBearing);
+    const upper = new THREE.Box3().setFromObject(w.hinge);
+    const lower = new THREE.Box3().setFromObject(w.floorPin);
+    assert.ok(Math.abs(pawl.min.z - carrier.max.z - 0.005) < 1e-6);
+    assert.ok(Math.abs(carrier.min.z - lug.max.z - 0.005) < 1e-6);
+    assert.ok(upper.min.z < carrier.min.z && upper.max.z > pawl.max.z);
+    assert.ok(lower.min.z < lug.min.z && lower.max.z > carrier.max.z);
   }
 });
 

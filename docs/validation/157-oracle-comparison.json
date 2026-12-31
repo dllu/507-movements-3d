@@ -8,7 +8,7 @@
     "library": "722066891914ec70fd4d0ebc903c7850069cd54d17015e7ab0a57cfbbe35ac2b"
   },
   "maximumWorldErrors": {
-    "pin": 8.671119018262736e-16,
+    "pin": 8.005932084973443e-16,
     "bellInput": 4.989831893063952e-15,
     "bellOutput": 5.068262347813025e-15,
     "slider": 5.687116766346677e-15
@@ -249,7 +249,7 @@
     },
     {
       "file": "src/simulation/authored-cranks.js",
-      "sha256": "9dffb5662f81c96435fb6faa8306c2cf217635a04cda6d0a9d0f70f26227713e"
+      "sha256": "c53cd0bb485f6efa9aa2c0cdb5ce1b59bf9b9dde80f8daeb1686148bc5b565ad"
     },
     {
       "file": "src/simulation/pinned-elbow-motion.js",

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import paths from './baked/star-tappet-paths.js';
-import {plate,poly,circle,capsule,ring,add,sub,rotate,polygonClipping as clip} from './finite-plate-geometry.js';
-const TAPPET_NOSE_START=-2.6,TAPPET_EDGE_REACH=.65,TAPPET_NOSE_END=1.2;
+import {plate,poly,circle,ring,add,sub,rotate,polygonClipping as clip} from './finite-plate-geometry.js';
+import { tangentArcs, tangentProfile } from './tangent-profile.js';
 function sample(values,q){const x=q*(values.length-1),i=Math.min(values.length-2,Math.floor(x)),f=x-i;return{angle:values[i]*(1-f)+values[i+1]*f,derivative:(Math.abs(f)<1e-7&&i>0?(values[i+1]-values[i-1])/2:values[i+1]-values[i])*(values.length-1)};}
 export function starTappetState(s,g,profileClearanceAt){
   if(s.stage==='arm-rising-clear-after-index')s.stage='handoff-dwell-after-index';
@@ -57,56 +57,95 @@ export function holdingClickOutline(g){
   const ringPoints=[...upper,...nose,...lower.reverse()];
   return clip.union(poly(ringPoints),poly(circle([0,0],CLICK_EYE_RADIUS,64)));
 }
-export const TAPPET_BLADE_235={back:[[.02,-.19],[1.3,-.12],[1.42,-.04]],notch:[1.76,.19],beakBack:[1.99,.08],front:[[2.0,.25],[1.55,.45],[.52,.3]],eye:.15};
-export function tappetBladeOutline(g){
-  // The blade was set out for a 2.0808 hinge-to-nose length; it scales along
-  // the tappet with the nose on Brown's dashed swing arc.
-  const L=g.tappetLength,rn=g.tappetNoseRadius-.0005,k=L/2.0808,sx=([x,y])=>[x*k,y];
-  const B={...TAPPET_BLADE_235,back:TAPPET_BLADE_235.back.map(sx),notch:sx(TAPPET_BLADE_235.notch),beakBack:sx(TAPPET_BLADE_235.beakBack),front:TAPPET_BLADE_235.front.map(sx)};
-  // Along the arm's edge, then the notch's two straight sides: the star's
-  // point sits in the notch while the nose drives its face.
-  const points=[...B.back,B.notch,B.beakBack];
-  for(let i=0;i<=24;i++){const a=TAPPET_NOSE_START+(TAPPET_NOSE_END-TAPPET_NOSE_START)*i/24;points.push([L+rn*Math.cos(a),rn*Math.sin(a)]);}
-  // One cubic from the nose's end round the front to the arm's edge.
-  const p0=points.at(-1),[c1,c2,p3]=B.front;
-  for(let i=1;i<=32;i++){const t=i/32,u=1-t;points.push([0,1].map(k=>u**3*p0[k]+3*u*u*t*c1[k]+3*u*t*t*c2[k]+t**3*p3[k]));}
-  points.push([.08,.2],[-.06,.16]);
-  return clip.union(poly(points),poly(circle([0,0],B.eye,96)));
+// Measured in the carrier frame at rest, from the hinge, +x towards the
+// star and +y down the page. Preserve the solved contact circles at the
+// nose and the spring. All intervening edges are arcs and common tangents.
+function steppedTappet(g) {
+  const angle = g.tappetRestRelativeAngle;
+  const nose = rotate([g.tappetLength, 0], angle);
+  const lobe = g.tappetTailLobe;
+  const crown = [1.035, -0.235, 0.04];
+  const notch = [1.35, -0.135, -0.052];
+  const belly = [1.045, -0.56, 0.827];
+  const working = [crown, notch, [...nose, g.tappetNoseRadius - 0.0005], belly];
+
+  // The broad end stands proud of the thin tail. Its rounded shoulder
+  // turns away from the oblique end of the red arm on the return stroke.
+  const local = p => rotate(p, -angle);
+  const arcs = tangentArcs([...working, [0.737, 0.012, 0.255], [0.587, -0.17, 0.105]], 144);
+  const shoulder = arcs.slice(4).flat().map(local);
+  const blade = arcs.slice(0, 4).flat().map(local);
+  const back = tangentArcs([...working, [0.14, 0.48, -0.213],
+    [...rotate(lobe.center, angle), lobe.radius], [-0.066, -0.03, 0.245]], 144)
+    .slice(4).flat().map(local);
+  const head = [...blade, ...shoulder];
+  const tail = [...back, ...shoulder.slice().reverse()];
+  const bore = circle([0, 0], 0.12, 96).reverse();
+
+  // One closed solid. Triangulate both sides of the step separately and
+  // share the shoulder edge, leaving no buried walls between the layers.
+  const low = -0.49, step = -0.31, high = 0.09;
+  const vertices = [];
+  function face(contour, hole, z, front) {
+    const vectors = ring => ring.map(p => new THREE.Vector2(...p));
+    const points = [...contour, ...hole];
+    const faces = THREE.ShapeUtils.triangulateShape(vectors(contour), hole.length ? [vectors(hole)] : []);
+    for (const triangle of faces) {
+      for (const index of front ? triangle : triangle.reverse()) vertices.push(...points[index], z);
+    }
+  }
+  function walls(points, from, to) {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      vertices.push(...a, from, ...b, from, ...b, to, ...a, from, ...b, to, ...a, to);
+    }
+  }
+  face(head, [], low, false);
+  face(tail, bore, low, false);
+  face(head, [], high, true);
+  face(tail, bore, step, true);
+  walls([shoulder.at(-1), ...blade, shoulder[0]], low, step);
+  walls([shoulder[0], ...back, shoulder.at(-1)], low, step);
+  walls([...bore, bore[0]], low, step);
+  walls([...head, head[0]], step, high);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
+  // The return-path generator checks the section in the star's plane.
+  geometry.userData.plate = {low: step, high, polygons: poly(head)};
+  geometry.userData.tappet = {head, tail, bore, low, step, high};
+  return geometry;
 }
+
+// The left end of the arm is a scarf beside the moving shoulder. The
+// nearly horizontal edges taper to the rounded seat at the far pivot.
+function carrierProfile(length) {
+  return poly(tangentProfile([
+    [-0.12, 0, 0.221], [length + 0.053, -0.215, 0.055],
+    [length + 0.432, 0.196, 0.067],
+  ]));
+}
+
 export function finishStarTappet(root){
   const d=root.userData,b=d.blocks,g=d.geometry;
   const replace=(mesh,geometry,reset=false)=>{mesh.geometry.dispose();mesh.geometry=geometry;if(reset)mesh.rotation.set(0,0,0);};
-  // Brown draws each nose as the rounded end of its own flat hook. The star,
-  // the tappet's hook and the holding click share one plane (world z 0.5), so
-  // each nose is part of its plate outline and bears on the star directly.
-  // Ideal smooth hooked plate and narrow carrier strip preserve the solved
-  // source hinge/tip; their layer separation is unchanged.
-  // Brown's arm is a broad flat bar (about 0.48 across at the plate's scale)
-  // with a rounded end round its pivot, carrying the tappet near its left end.
-  const carrierOutline=capsule([-.12,0],[g.carrierLength+.8,0],.22,48);
-  replace(b.carrierBody,plate(clip.difference(carrierOutline,poly(circle([0,0],.089,128)),poly(circle([g.carrierLength,0],.074,128))),-.085,.085));
-  // Brown's tappet is one flat blade with a pointed beak: from the beak its
-  // back (the star side) runs straight down to a notch and steps up onto the
-  // arm's edge; its front sweeps round from the beak in one convex curve to
-  // the arm's other edge; and it closes round the hinge in a plain eye. Set
-  // out from the plate in the tappet's frame (hinge at the origin, the nose
-  // centre on +x). The working nose arc covers every drive contact direction.
-  replace(b.tappetBody,plate(clip.difference(tappetBladeOutline(g),poly(circle([0,0],.074,128))),-.09,.09));
-  // Brown's tappet continues past its hinge into a tail lobe that he dashes
-  // behind the arm; only its lower edge shows below the arm. The tail is a
-  // second plate behind the arm (world z 0.01..0.19; arm 0.215..0.385), keyed
-  // with the front hook to a hinge pin that turns in the arm's bore. The small
-  // return spring, also behind the arm, bears up on the lobe (tailLobe).
-  const tailLobe={center:[-.5,.28],radius:.2};
-  const tail=new THREE.Mesh(plate(clip.difference(clip.union(capsule([0,.04],tailLobe.center,.15,48),poly(circle(tailLobe.center,tailLobe.radius,96)),poly(circle([0,0],.13,96))),poly(circle([0,0],.074,128))),-.49,-.31),b.tappetBody.material);
-  tail.userData.role='tappet-tail-lobe-behind-arm';b.tappet.add(tail);
-  g.tappetTailLobe=tailLobe;
+  const carrierOutline = carrierProfile(g.carrierLength);
+  replace(b.carrierBody, plate(clip.difference(carrierOutline,
+    poly(circle([0, 0], 0.089, 128)), poly(circle([g.carrierLength, 0], 0.074, 128))), -0.085, 0.085));
+  g.tappetTailLobe = {center: [-0.5, 0.28], radius: 0.2};
+  replace(b.tappetBody, steppedTappet(g));
   replace(b.ratchet.userData.indicator,new THREE.BoxGeometry(.04,.16,.008));
   b.ratchet.userData.indicator.position.set(0,.21,g.ratchetDepth/2+.004);
-  b.tappetHingeIndex.position.z=.09;
-  replace(b.tappetHingeHub,ring(.074,.13,-.07,.07,128),true);
+  // The pin crosses the arm and the thin rear eye only. No boss floats
+  // on the viewer's side of the arm.
+  b.tappetHingeIndex.position.z = -0.10;
+  replace(b.tappetHingeHub, ring(0.074, 0.119, -0.499, -0.30, 96), true);
   replace(b.carrierBearing,ring(.089,.15,-.03,.03,128),true);
-  const pin=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.62,64),b.tappetBody.material);pin.rotation.x=Math.PI/2;pin.position.set(0,0,-.2);pin.userData.role='finite-independent-tappet-hinge-pin';b.tappet.add(pin);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.43, 64), b.carrierBearing.material);
+  pin.rotation.x = Math.PI / 2;
+  pin.position.z = -0.295;
+  pin.userData.role = 'finite-independent-tappet-hinge-pin';
+  b.tappet.add(pin);
   replace(b.holdingClickBody,plate(clip.difference(holdingClickOutline(g),poly(circle([0,0],.074,128))),-.06,.06));
   replace(b.holdingClickBearing,ring(.074,.12,-.035,.035,128),true);
   const shaft=b.holdingClickShaft.userData.rotor.children.find(o=>o.isMesh);replace(shaft,new THREE.CylinderGeometry(.07,.07,.34,64));
@@ -127,7 +166,7 @@ export function finishStarTappet(root){
   // and the fixed bearing washers are only a rim round their pins.
   b.ratchet.userData.hub.material=b.ratchet.userData.body.material;b.tappetHingeHub.material=b.tappetBody.material;
   b.springClamp.material=b.carrierBody.material;clampBridge.material=b.carrierBody.material;
-  d.workingParts={pin,tail,clampBridge,paths};d.minimumDisplayCycleSeconds=6;d.hideGround=true;
+  d.workingParts={pin,clampBridge,paths};d.minimumDisplayCycleSeconds=6;d.hideGround=true;
   d.sourceAnimation.reason='Animation unavailable: fetched source has no inline add_model registration or mm_present program.';
   d.reconstructionNote='The spring-held tappet drives the rising face of the six-point star; finite noses reach the wheel. The return and holding-click drop follow continuous prescribed clearance paths, with inferred spring bias and a dwell for transfer. Spring forces, impact, friction and loaded transfer are not dynamically validated.';
   d.dynamics={forceValidated:false,prescribedReturnAndHolding:true,velocityContinuous:false};

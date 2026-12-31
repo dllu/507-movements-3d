@@ -318,15 +318,8 @@ function ordinaryForcePump(movement) {
     'hand-lever-pinned-to-rod-top-rocking-on-swing-link');
   lever.position.copy(leverPivot);
   root.add(lever);
-  const leverCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(leverRodPinRadius, 0, 0),
-    new THREE.Vector3(2.12, -0.12, 0),
-    new THREE.Vector3(3.00, -0.50, 0),
-    new THREE.Vector3(handleLength, -1.06, 0),
-  ], false, 'centripetal');
   const leverArm = new THREE.Mesh(
-    new THREE.TubeGeometry(leverCurve, 88, 0.12, 14, false),
+    new THREE.BufferGeometry(),
     frameMaterial,
   );
   lever.add(leverArm);
@@ -340,12 +333,6 @@ function ordinaryForcePump(movement) {
   rodPin.scale.setScalar(0.76);
   rodPin.position.x = leverRodPinRadius;
   lever.add(rodPin);
-  const handleKnob = new THREE.Mesh(
-    new THREE.SphereGeometry(0.22, 28, 18),
-    darkMaterial,
-  );
-  handleKnob.position.set(handleLength, -1.06, 0);
-  lever.add(handleKnob);
 
   // Brown's lug on the barrel side and the swing link carrying the handle's
   // left end (their plate geometry is built in correctForcePumpParts).
@@ -490,7 +477,6 @@ function ordinaryForcePump(movement) {
       deliveryValveDisk,
       deliveryValveSeat,
       deliveryWater,
-      handleKnob,
       lever,
       piston,
       pistonBody,
@@ -925,15 +911,8 @@ function airChamberForcePump(movement) {
     'hand-lever-pinned-to-rod-top-rocking-on-swing-link');
   lever.position.copy(leverPivot);
   root.add(lever);
-  const leverCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(leverRodPinRadius, 0, 0),
-    new THREE.Vector3(2.06, -0.12, 0),
-    new THREE.Vector3(2.92, -0.49, 0),
-    new THREE.Vector3(handleLength, -1.04, 0),
-  ], false, 'centripetal');
   const leverArm = new THREE.Mesh(
-    new THREE.TubeGeometry(leverCurve, 88, 0.12, 14, false),
+    new THREE.BufferGeometry(),
     frameMaterial,
   );
   lever.add(leverArm);
@@ -947,12 +926,6 @@ function airChamberForcePump(movement) {
   rodPin.scale.setScalar(0.76);
   rodPin.position.x = leverRodPinRadius;
   lever.add(rodPin);
-  const handleKnob = new THREE.Mesh(
-    new THREE.SphereGeometry(0.22, 28, 18),
-    darkMaterial,
-  );
-  handleKnob.position.set(handleLength, -1.04, 0);
-  lever.add(handleKnob);
 
   // Brown's lug on the barrel side and the swing link carrying the handle's
   // left end (their plate geometry is built in correctForcePumpParts).
@@ -1172,6 +1145,7 @@ function airChamberForcePump(movement) {
     deliveredVolumePerCycle,
     deliveryValveSeatY,
     groundY,
+    handleLength,
     inputAngularSpeed,
     leverAmplitude,
     leverPivot: leverPivot.clone(),

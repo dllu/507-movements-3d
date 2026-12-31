@@ -94,7 +94,20 @@ test('movement 383 is one S-path textile web between two winding rolls and one i
   ]) assert.equal(component.parent, blocks.fixedFrame);
   // Brown's arched end plates carry all three axles; no bar crosses the rolls.
   assert.deepEqual(blocks.bearingBars, []);
-  assert.equal(blocks.nearArchWeb.userData.seeThrough, true);
+  for (const web of [blocks.nearArchWeb, blocks.archWeb]) {
+    assert.equal(web.userData.seeThrough, true);
+    assert.ok(web.material.opacity <= 0.15);
+    assert.equal(web.castShadow, false);
+  }
+  assert.ok(model.cameraDirection.clone().normalize().z > 0.999);
+  const [[outline]] = blocks.boards[0].geometry.userData.plate.polygons;
+  const inner = Math.min(...outline.map(p => Math.hypot(...p)));
+  assert.ok(inner > 0.5 && inner < 0.55, 'boards surround the open four-spoke wheel');
+  for (const mesh of blocks.brushBars) {
+    const [[edge]] = mesh.geometry.userData.plate.polygons;
+    const outer = Math.max(...edge.map(p => Math.hypot(...p)));
+    near(outer, data.workingInterfaces.brushOuterRadius, 1e-6, 'bristles reach the relieved cloth path');
+  }
   for (const component of [
     ...blocks.brushBars,
     ...blocks.boards,

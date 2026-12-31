@@ -4,17 +4,17 @@
   "format": "mujoco-loop",
   "version": 1,
   "asset": "src/simulation/baked/assets/mujoco-119.json.gz",
-  "bytes": 9053,
-  "assetSha256": "e0fdec5557de4b1355c62e837778304c600159256259ae5191eff3dcbdfe6e80",
+  "bytes": 9375,
+  "assetSha256": "184be34dcc00aba1c678b1de7a833bca923ca79f097ee7464ed7ff92e6564c05",
   "motionSources": {
     "src/simulation/mujoco-endless-rack/physics.js": "c96fdc8340b94132b1fd47c6b62f012ad1571969ace24903efb0c504c25bbac3",
     "src/simulation/mujoco-endless-rack/profile.js": "cf76ff66415b12f5847cee467d22bee8fa6607da49abf4bb11b5a3d0d5f08f64",
     "src/simulation/mujoco-endless-rack/source.js": "821dbd948599f33beb0f664befa617597a5de8f614806cca775ab251ff8fe8b1",
-    "src/simulation/mujoco-endless-rack/visual.js": "d3bd44cf6c2a64374967f5dafed007fd59c05ca179f505b8739cf94d1e1949cc",
+    "src/simulation/mujoco-endless-rack/visual.js": "c78120105d37f85c9c8903825e94bb7eef80a26945a884171545a8e85e933431",
     "src/simulation/mujoco/simulation.js": "425b09d5a4eb3dfd10edc1af6453a069cfa9b880b8239c06431fe46fabedde9e"
   },
   "visualSourcesAtBake": {
-    "src/simulation/mujoco-endless-rack/geometry.js": "436baab81687ffc60564b34e615f900489dc8656b5040c5cb9d430cfe0dc9e69"
+    "src/simulation/mujoco-endless-rack/geometry.js": "25707cfcb36c3ba2765409f779dd5878fffa1dbd7bf9b689783bc9e26200f208"
   },
   "physicsXmlSha256": {
     "default": "bbd32ebcc4fea1a20dc0da572f7271223c12bc75ed318ec3c470dcbf22d0ec84"
@@ -68,5 +68,5 @@
   },
   "extras": [],
   "removed": [],
-  "bakeSeconds": 55.421134560108186
+  "bakeSeconds": 43.760909184999996
 }

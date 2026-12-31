@@ -263,7 +263,7 @@ test('movement 227 has smooth straight-to-pulley handoffs and a closed hoist str
     // The finite chain keeps every joint across each handoff.
     assert.equal(commonNodes, 25);
 
-    const timeAt = (inputAngle) => Math.asin(inputAngle / geometry.hoistStrokeAngle)
+    const timeAt = (inputAngle) => (Math.asin(inputAngle / geometry.hoistStrokeAngle) - geometry.hoistStartPhase)
       * geometry.cyclePeriod / FULL_TURN;
     if (Math.abs(angle) >= geometry.hoistStrokeAngle - 1e-12) continue;
     model.update(timeAt(angle - epsilon));
@@ -409,14 +409,16 @@ test('movement 227 runtime closes in four authored seconds while 262 stays autho
   assert.equal(animationTiming.targetCycleDuration, 2);
   assertReadableTiming(animationTiming);
   const start = stateAtTime(0);
+  near(start.inputAngle, geometry.chainNodeStep / 2, 1e-14, 'engraved half-pitch opening');
+  assert.ok(start.toothAngles.some(a => Math.abs(Math.cos(a) - 1) < 1e-12));
   const closure = stateAtTime(geometry.cyclePeriod);
   near(closure.sprocketAngle, start.sprocketAngle, 2e-15,
     'runtime hoist-stroke closure');
   near(closure.chainAdvance, start.chainAdvance, 2e-15,
     'runtime chain closure');
-  // The pulley rocks two links each way from Brown's pose.
-  const quarter = stateAtTime(geometry.cyclePeriod / 4);
-  near(quarter.sprocketAngle, -2 * geometry.chainNodeStep, 2e-15,
+  // The engraved opening is partway through the two-pitch lift.
+  const peak = stateAtTime(geometry.cyclePeriod * (0.25 - geometry.hoistStartPhase / FULL_TURN));
+  near(peak.sprocketAngle, -2 * geometry.chainNodeStep, 2e-15,
     'hoist stroke amplitude');
 
   const movement507 = createMovementModel(catalog.movements[506]);

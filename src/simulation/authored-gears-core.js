@@ -1022,18 +1022,18 @@ function multipleGearing() {
   driver.position.set(driverCenter.x, driverCenter.y, 0.44);
   root.add(driven, driver);
 
-  const drivenShaft = addAxle(
-    root,
-    drivenCenter.clone().setZ(-0.62),
-    0.85,
-    Z_AXIS,
-  );
-  const driverShaft = addAxle(
-    root,
-    driverCenter.clone().setZ(1.0),
-    1.20,
-    Z_AXIS,
-  );
+  // Plate 27 shows both shafts in projection. The front one runs from
+  // the carrier boss to the lower right by about 0.34 wheel diameters,
+  // and a short end of the rear shaft shows beyond the upper-left rim.
+  // Keep the inboard ends seated at the old depths in the boss and disc.
+  const shaft = (center, low, high) => {
+    const part = makeShaft({ length: high - low, radius: 0.10, axis: Z_AXIS });
+    part.position.copy(center).setZ((low + high) / 2);
+    root.add(part);
+    return part;
+  };
+  const drivenShaft = shaft(drivenCenter, -4.24, -0.195);
+  const driverShaft = shaft(driverCenter, 0.40, 2.90);
   addRail(root, -2.02, 5.4, -0.72);
 
   // Plate 27 has rollers near 27, 147 and 267 degrees about the driver and
@@ -1144,10 +1144,18 @@ function multipleGearing() {
     };
   };
   update(0);
-  root.userData.cameraFov = 18;
-  // The plate is seen from upper left: the rear driven stub emerges at
-  // upper left and the driver shaft projects toward the lower right.
-  return finish(root, update, new THREE.Vector3(-3.2, 1.4, 10));
+  // The long shafts occupy the wheel's centre in depth. Fitting the
+  // corners of their combined bounding box treats them as wide as the
+  // rim. Frame the wheel and its projected shaft ends in this elevation.
+  root.userData.cameraFitBounds = new THREE.Box3(
+    new THREE.Vector3(-1.84, -1.84, -1.0), new THREE.Vector3(1.84, 1.84, 0.6),
+  );
+  root.userData.cameraFov = 9;
+  root.userData.hideGround = true;
+  // The projecting shafts increase the measured span without shrinking
+  // the rollers on screen. Preserve the previous 4.65 s viewing pace.
+  root.userData.minimumDisplayCycleSeconds = 4.65;
+  return finish(root, update, new THREE.Vector3(-5.7, 2.4, 10));
 }
 
 function makeBrushDisk({
@@ -4063,10 +4071,11 @@ function sunAndPlanet() {
     };
   };
   update(0);
-  // The rod is modelled whole, so the fixed opening camera fits the swept
-  // motion envelope (the whole rod through the cycle), not Brown's crop at
-  // the wheels.
-  freezeFitBoundsWithout(root, update, orbitPeriod, []);
+  // Brown and the 2D animation both frame the wheels, with the long rod
+  // running off the upper edge. Keep the whole rod and wrist for orbiting
+  // and zooming out. Frame every position of the planet and its arm.
+  connectingRod.userData.beyondPlateCrop = true;
+  freezeFitBoundsWithout(root, update, orbitPeriod, [connectingRod]);
   root.userData.cameraFov = 18;
   return finish(root, update, new THREE.Vector3(0.04, 0.22, 10));
 }

@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import { rotatingLeaf } from './bent-plate-leaf.js';
 import { makeSpiralFlexure } from './spiral-flexure.js';
 import { finishSplitRim213 } from './split-rim-213-contact.js';
@@ -7605,7 +7606,9 @@ function sharedPivotDoubleStrokeRatchet() {
   const rockerRotor = rocker.userData.rotor;
   // Brown draws only the wheel, the two pawls on their common pin and the
   // lever on its hatched fulcrum; there is no stand or painted index.
-  const rockerPlaneZ = 0.56;
+  // The two pawl eyes overlap the lever in Brown's elevation. Keep both
+  // pawls in the tooth band and carry their stud forward from behind it.
+  const rockerPlaneZ = -0.12;
   rocker.position.set(
     fixedLeverPivot.x,
     fixedLeverPivot.y,
@@ -7622,57 +7625,68 @@ function sharedPivotDoubleStrokeRatchet() {
   });
   const fulcrumCenter = new THREE.Vector2(0, 0);
   const pinCenter = new THREE.Vector2(-pawlCarrierRadius, 0);
-  const handleEndCenter = new THREE.Vector2(handleLength - 0.07, 0);
-  const fulcrumBore = {
-    center: fulcrumCenter,
-    radius: fulcrumRadius + leverBevel + 0.006,
-  };
+  // A narrow web runs between the eyes. The short handle beyond the
+  // fulcrum has the sloping break visible at the top of the engraving.
+  const web = taperedLinkShape(pinCenter, 0.12, fulcrumCenter, 0.135);
+  const fulcrumOuter = 0.31;
+  const leverRegion = polygonClipping.union(
+    clipPoly(web.getPoints(24).slice(0, -1).map(point => point.toArray())),
+    clipPoly(clipCircle(pinCenter.toArray(), 0.175, 96)),
+    clipPoly(clipCircle([0, 0], fulcrumOuter, 128)),
+    clipPoly([[0, -0.135], [handleLength, 0.02], [handleLength - 0.26, 0.205], [0, 0.135]]),
+  );
+  const leverShape = new THREE.Shape(
+    leverRegion[0][0].slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y)),
+  );
+  const studRadius = 0.085;
+  for (const [center, radius] of [[fulcrumCenter, fulcrumRadius], [pinCenter, studRadius]]) {
+    const hole = new THREE.Path();
+    hole.absarc(center.x, center.y, radius + leverBevel + 0.006, 0, fullTurn, true);
+    leverShape.holes.push(hole);
+  }
   const rockerBody = new THREE.Mesh(
-    centeredExtrusion(
-      // Brown's pin eye is a broad round end (about 0.23 across the half)
-      // round a small pin, concentric with it.
-      taperedLinkShape(pinCenter, 0.23, fulcrumCenter, 0.29, [fulcrumBore]),
-      leverDepth,
-    ),
+    centeredExtrusion(leverShape, leverDepth),
     leverMaterial,
   );
   rockerBody.userData.vibratingLeverBody = true;
+  rockerBody.userData.vibratingLeverHandle = true;
   rockerRotor.add(rockerBody);
-  const rockerHandle = new THREE.Mesh(
-    centeredExtrusion(
-      taperedLinkShape(
-        fulcrumCenter,
-        0.285,
-        handleEndCenter,
-        0.075,
-        [fulcrumBore],
-      ),
-      leverDepth - 0.01,
-    ),
-    leverMaterial,
+  const rockerHandle = rockerBody;
+  const rimDepth = 0.032;
+  const rimBevel = rimDepth * 0.12;
+  const rockerHub = new THREE.Mesh(
+    makeAnnulusGeometry(fulcrumRadius + rimBevel + 0.006, fulcrumOuter, rimDepth),
+    leverMaterial.clone(),
   );
-  rockerHandle.userData.vibratingLeverHandle = true;
-  rockerRotor.add(rockerHandle);
-  const rockerHub = rockerBody;
+  rockerHub.material.color.multiplyScalar(0.77);
+  rockerHub.position.z = leverDepth / 2 + leverBevel + rimDepth / 2 + rimBevel;
+  rockerRotor.add(rockerHub);
   const commonPawlJoint = new THREE.Group();
   commonPawlJoint.position.x = -pawlCarrierRadius;
   commonPawlJoint.userData.commonMovingPawlPivot = true;
   commonPawlJoint.userData.role =
     'single-moving-pin-carrying-two-independent-pawls';
-  const commonPawlStudLength = 0.66;
+  const pawlDepth = 0.13;
+  const pawlHubDepth = 0.16;
+  const pawlHubBevel = Math.min(0.025, pawlHubDepth * 0.12);
+  // Both pawls lie in the wheel's tooth band (0.02 to 0.41).
+  const leftPawlPlaneZ = 0.12;
+  const rightPawlPlaneZ = 0.32;
+  const studBack = -leverDepth / 2 - leverBevel - 0.01;
+  const studFront = rightPawlPlaneZ - rockerPlaneZ + pawlHubDepth / 2 + pawlHubBevel + 0.03;
   const commonPawlStud = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.085, 0.085, commonPawlStudLength, 24),
+    new THREE.CylinderGeometry(studRadius, studRadius, studFront - studBack, 48),
     matte(PALETTE.ink, { metalness: 0.23, roughness: 0.47 }),
   );
   commonPawlStud.rotation.x = Math.PI / 2;
-  commonPawlStud.position.z = leverDepth / 2 + 0.05 - commonPawlStudLength / 2;
+  commonPawlStud.position.z = (studBack + studFront) / 2;
   commonPawlStud.userData.commonPawlPivotStud = true;
   const commonPawlHead = new THREE.Mesh(
     new THREE.CylinderGeometry(0.105, 0.105, 0.05, 28),
     matte(PALETTE.ink, { metalness: 0.23, roughness: 0.47 }),
   );
   commonPawlHead.rotation.x = Math.PI / 2;
-  commonPawlHead.position.z = leverDepth / 2 + leverBevel + 0.03;
+  commonPawlHead.position.z = studFront;
   commonPawlJoint.add(commonPawlStud, commonPawlHead);
   rockerRotor.add(commonPawlJoint);
 
@@ -8005,19 +8019,13 @@ function sharedPivotDoubleStrokeRatchet() {
     }
     return area < 0 ? local.reverse() : local;
   };
-  const pawlDepth = 0.13;
-  const pawlHubDepth = 0.16;
-  const pawlHubBevel = Math.min(0.025, pawlHubDepth * 0.12);
-  // Both pawls lie in the wheel's tooth band (0.02 to 0.41).
-  const leftPawlPlaneZ = 0.12;
-  const rightPawlPlaneZ = 0.32;
   const pawlOptions = {
-    boreRadius: 0.085 + pawlHubBevel + 0.006,
+    boreRadius: studRadius + pawlHubBevel + 0.006,
     depth: pawlDepth,
     fingerRadius: pawlFingerRadius,
     hubDepth: pawlHubDepth,
     // Brown's small pin eye clears the tooth tips at the low reversal.
-    hubRadius: 0.155,
+    hubRadius: 0.23,
   };
   const leftPawl = makeCurvedSharedPivotPawl({
     ...pawlOptions,
@@ -8042,7 +8050,7 @@ function sharedPivotDoubleStrokeRatchet() {
   fixedLeverShaft.position.set(
     fixedLeverPivot.x,
     fixedLeverPivot.y,
-    rockerPlaneZ + 0.04,
+    rockerPlaneZ - 0.015,
   );
   fixedLeverShaft.userData.fixedPivot = true;
   fixedLeverShaft.userData.radius = fulcrumRadius;
@@ -8696,8 +8704,9 @@ function sharedPivotDoubleStrokeRatchet() {
   };
   // Brown draws no ground line or shadow.
   root.userData.hideGround = true;
+  root.userData.cameraFov = 8;
   update(0);
-  return finish(root, update, new THREE.Vector3(1.5, 1.1, 12.4));
+  return finish(root, update, new THREE.Vector3(0.08, 0.05, 12.4));
 }
 
 function pinGuidedHalfToothIntermittentLockingDrive() {
@@ -15744,19 +15753,16 @@ function parallelogramLiftAndDrawPawlRatchet(movement) {
   pawl.add(pawlBody, pawlIndex);
   root.add(pawl);
 
-  const frameShape = new THREE.Shape();
-  frameShape.moveTo(-0.19, groundLength + 0.16);
-  frameShape.quadraticCurveTo(0.03, groundLength + 0.23, 0.22, groundLength + 0.1);
-  frameShape.lineTo(0.24, 0.78);
-  frameShape.quadraticCurveTo(0.24, 0.55, 0.46, 0.49);
-  frameShape.lineTo(0.94, 0.47);
-  frameShape.quadraticCurveTo(1.2, 0.42, 1.26, 0.17);
-  frameShape.lineTo(1.28, -0.3);
-  frameShape.quadraticCurveTo(1.12, -0.48, 0.8, -0.49);
-  frameShape.lineTo(-0.04, -0.49);
-  frameShape.quadraticCurveTo(-0.38, -0.46, -0.46, -0.12);
-  frameShape.quadraticCurveTo(-0.5, 0.2, -0.36, 0.58);
-  frameShape.lineTo(-0.19, groundLength + 0.16);
+  // A has a round head centred on the upper pin. Its shank blends into
+  // the foot around the two unoccupied fixing holes in the plate.
+  const frameShape = new THREE.Shape(tangentProfile([
+    [0, groundLength, 0.175],
+    [-0.78, 0.98, -0.56],
+    [0, 0, 0.445],
+    [0.96, -0.17, 0.28],
+    [1.01, 0.25, 0.33],
+    [0.5, 0.83, -0.27],
+  ]).map(([x, y]) => new THREE.Vector2(x, y)));
   frameShape.closePath();
   for (const [center, radius] of [
     [wheelCenter, 0.17],

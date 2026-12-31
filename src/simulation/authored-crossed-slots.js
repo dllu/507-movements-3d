@@ -1,4 +1,3 @@
-import { capsule, plate, poly, polygonClipping } from './finite-plate-geometry.js';
 import * as THREE from 'three';
 import {
   PALETTE,
@@ -31,17 +30,6 @@ function smootherStepFirstDerivative(value) {
 function smootherStepSecondDerivative(value) {
   const u = THREE.MathUtils.clamp(value, 0, 1);
   return 60 * u * (u - 1) * (2 * u - 1);
-}
-
-function capsuleShape(startX, endX, radius) {
-  const shape = new THREE.Shape();
-  shape.moveTo(startX, -radius);
-  shape.lineTo(endX, -radius);
-  shape.absarc(endX, 0, radius, -Math.PI / 2, Math.PI / 2, false);
-  shape.lineTo(startX, radius);
-  shape.absarc(startX, 0, radius, Math.PI / 2, Math.PI * 1.5, false);
-  shape.closePath();
-  return shape;
 }
 
 function capsuleHole(startX, endX, radius) {
@@ -86,6 +74,7 @@ function makeAxialCylinder({
 }
 
 function makeSlottedArm({
+  baseY,
   depth,
   end,
   holeRadius,
@@ -97,7 +86,27 @@ function makeSlottedArm({
 }) {
   const direction = end.clone().sub(start);
   const length = direction.length();
-  const shape = capsuleShape(-length / 2, length / 2, outerRadius);
+  // In arm coordinates the horizontal lip is oblique. Continue the
+  // outside edge to it and flare the inside edge into the crossbar.
+  const slope = direction.x / direction.y;
+  const footX = (y) => -length / 2 + (baseY - start.y) * length / direction.y - slope * y;
+  const r = outerRadius;
+  const shape = new THREE.Shape();
+  if (slope > 0) {
+    shape.moveTo(footX(-r - 0.32), -r - 0.32);
+    shape.quadraticCurveTo(footX(-r), -r, footX(-r) + 0.62, -r);
+  } else {
+    shape.moveTo(footX(-r), -r);
+  }
+  shape.lineTo(length / 2, -r);
+  shape.absarc(length / 2, 0, r, -Math.PI / 2, Math.PI / 2, false);
+  if (slope < 0) {
+    shape.lineTo(footX(r) + 0.62, r);
+    shape.quadraticCurveTo(footX(r), r, footX(r + 0.32), r + 0.32);
+  } else {
+    shape.lineTo(footX(r), r);
+  }
+  shape.closePath();
   shape.holes.push(capsuleHole(-length / 2, length / 2, holeRadius));
   const arm = new THREE.Mesh(
     centeredExtrusion(shape, depth),
@@ -298,64 +307,66 @@ function equalOppositeCrossedSlotTraverse(movement) {
   movingYoke.userData.role = 'vertically-translated-piece-d';
   root.add(movingYoke);
 
+  // D's oblique cheeks are about twice the slot radius on the plate.
+  const cheekRadius = 1.04;
+  const lipTop = slotBottomY - movingSlotRadius - 0.06;
   const leftArm = makeSlottedArm({
+    baseY: lipTop,
     depth: yokeDepth,
     end: leftSlotTop,
     holeRadius: movingSlotRadius,
     material: driverMaterial,
-    // Brown's arm bands are slender loops round the slots.
-    outerRadius: 0.82,
+    outerRadius: cheekRadius,
     role: 'piece-d-left-oblique-slotted-arm',
     start: leftSlotBottom,
     z: movingYokePlaneZ,
   });
   const rightArm = makeSlottedArm({
+    baseY: lipTop,
     depth: yokeDepth,
     end: rightSlotTop,
     holeRadius: movingSlotRadius,
     material: driverMaterial,
-    // Brown's arm bands are slender loops round the slots.
-    outerRadius: 0.82,
+    outerRadius: cheekRadius,
     role: 'piece-d-right-oblique-slotted-arm',
     start: rightSlotBottom,
     z: movingYokePlaneZ,
   });
   movingYoke.add(leftArm, rightArm);
 
-  // Cut the two complete slots through every yoke member, including the
-  // crossbar/web at their lower ends. The prior separate boxes blocked the pins.
-  const cutYokeRectangle = (width, height, centerY) => {
-    const outline = poly([[-width / 2, centerY - height / 2],
-      [width / 2, centerY - height / 2], [width / 2, centerY + height / 2],
-      [-width / 2, centerY + height / 2]]);
-    const holes = [[leftSlotBottom, leftSlotTop], [rightSlotBottom, rightSlotTop]]
-      .map(([a, b]) => capsule(a.toArray(), b.toArray(), movingSlotRadius, 64));
-    const geometry = plate(polygonClipping.difference(outline, ...holes),
-      -yokeDepth / 2, yokeDepth / 2);
-    geometry.translate(0, -centerY, 0);
-    return geometry;
-  };
+  // Brown places the lip of the crossbar below the rounded slot ends.
+  // Its narrower web tapers back from the corners into the boss at D.
+  const halfWidth = slotBottomHalfSpacing + (slotBottomY - lipTop) * rollerToYokeRatio
+    + cheekRadius * Math.hypot(1, rollerToYokeRatio) + 0.03;
+  const lipBottom = slotBottomY - cheekRadius - 0.04;
   const crossbar = new THREE.Mesh(
-    cutYokeRectangle(10.7, 0.55, 0),
+    new THREE.BoxGeometry(2 * halfWidth, lipTop - lipBottom, yokeDepth + 0.08),
     driverMaterial,
   );
-  crossbar.position.set(0, 0, movingYokePlaneZ);
+  crossbar.position.set(0, (lipTop + lipBottom) / 2, movingYokePlaneZ);
   crossbar.userData.role = 'piece-d-horizontal-yoke-crossbar';
   movingYoke.add(crossbar);
 
-  const lowerWeb = new THREE.Mesh(
-    cutYokeRectangle(9.9, 0.28, -0.41),
-    driverMaterial,
-  );
-  lowerWeb.position.set(0, -0.41, movingYokePlaneZ);
+  const web = new THREE.Shape();
+  web.moveTo(-halfWidth, 0);
+  web.lineTo(halfWidth, 0);
+  web.quadraticCurveTo(halfWidth - 0.3, -0.32, halfWidth - 0.32, -0.74);
+  web.lineTo(1.62, -0.74);
+  web.quadraticCurveTo(1.08, -0.74, 0.8, -1.02);
+  web.lineTo(-0.8, -1.02);
+  web.quadraticCurveTo(-1.08, -0.74, -1.62, -0.74);
+  web.lineTo(-halfWidth + 0.32, -0.74);
+  web.quadraticCurveTo(-halfWidth + 0.3, -0.32, -halfWidth, 0);
+  const lowerWeb = new THREE.Mesh(centeredExtrusion(web, yokeDepth - 0.06, 0), driverMaterial);
+  lowerWeb.position.set(0, lipBottom, movingYokePlaneZ);
   lowerWeb.userData.role = 'piece-d-lower-stiffening-web';
   movingYoke.add(lowerWeb);
 
   const inputBlock = new THREE.Mesh(
-    new THREE.BoxGeometry(1.36, 1.1, yokeDepth * 1.18),
-    driverMaterial,
+    new THREE.BoxGeometry(1.78, 1.65, yokeDepth + 0.24),
+    matte(driverMaterial.color.clone().multiplyScalar(0.72)),
   );
-  inputBlock.position.set(0, -0.3, movingYokePlaneZ + 0.025);
+  inputBlock.position.set(0, lipTop - 0.785, movingYokePlaneZ);
   inputBlock.userData.role = 'piece-d-central-input-block';
   movingYoke.add(inputBlock);
 
@@ -363,7 +374,8 @@ function equalOppositeCrossedSlotTraverse(movement) {
     new THREE.CylinderGeometry(0.13, 0.13, 2.2, 24),
     inkMaterial,
   );
-  inputStem.position.set(0, -1.75, movingYokePlaneZ);
+  const stemTop = inputBlock.position.y - 0.79;
+  inputStem.position.set(0, stemTop - 1.1, movingYokePlaneZ);
   inputStem.userData.role = 'external-vertical-input-stem-for-piece-d';
   movingYoke.add(inputStem);
 
@@ -384,26 +396,28 @@ function equalOppositeCrossedSlotTraverse(movement) {
     rearFlange.position.z = fixedFramePlaneZ - fixedFrameDepth / 2 - 0.12;
     roller.add(rearFlange);
 
+    // The horizontal guides disappear behind the rollers. Both oblique
+    // strips continue across them. Set each collar between C and D and
+    // let just its pin come through D, clearing both edge bevels.
     const frontFlange = makeAxialCylinder({
-      depth: 0.24,
+      depth: 0.13,
       material: drivenMaterial,
       radius: rollerRadius,
       role: `roller-${label}-plain-front-flange-without-orientation-mark`,
       segments: 72,
     });
-    // Clear the arm's 0.025 edge bevel as well as its flat face.
-    frontFlange.position.z = movingYokePlaneZ + yokeDepth / 2 + 0.16;
+    frontFlange.position.z = fixedFramePlaneZ + fixedFrameDepth / 2 + axialPlateClearance / 2;
     frontFlange.userData.hasRadialIndex = false;
     roller.add(frontFlange);
 
     const pin = makeAxialCylinder({
-      depth: 1.38,
+      depth: 1.17,
       material: inkMaterial,
       radius: pinRadius,
       role: `roller-${label}-pin-through-both-slots`,
       segments: 48,
     });
-    pin.position.z = 0;
+    pin.position.z = -0.19;
     pin.userData.constrainedBy = [
       'fixed-horizontal-slot-c',
       `piece-d-${side}-oblique-slot`,
@@ -691,13 +705,13 @@ function equalOppositeCrossedSlotTraverse(movement) {
   const stemLength = 9.2;
   inputStem.geometry.dispose();
   inputStem.geometry = new THREE.CylinderGeometry(0.13, 0.13, stemLength, 24);
-  inputStem.position.y = -0.65 - stemLength / 2;
+  inputStem.position.y = stemTop - stemLength / 2;
   update(0);
   markShadows(root);
   return {
     root,
     update,
-    cameraDirection: new THREE.Vector3(1.2, 0.6, 13),
+    cameraDirection: new THREE.Vector3(0, 0, 1),
   };
 }
 

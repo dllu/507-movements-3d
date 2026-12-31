@@ -129,3 +129,24 @@ for (const id of Object.keys(bakedMujocoRoutes).map(Number).filter(id => Object.
     } finally {baked.dispose();}
   });
 }
+
+test('122 opens at the source crank stations after the motor run-up', async () => {
+  const route = bakedMujocoRoutes[122];
+  const visual = await route.geometry();
+  const { position } = visual.root.userData.profile;
+  const { bundle } = read(122);
+  const model = makeBakedMujocoModel(bundle, visual, route);
+  try {
+    assert.equal(bundle.variants.default.loop.duration, 116);
+    for (const time of [0, 116]) {
+      model.update(time);
+      for (const key of ['upperRod', 'lowerRod', 'floating', 'slider']) {
+        const { x, y } = model.root.userData.blocks[key].position;
+        const [tx, ty] = position[key];
+        assert.ok(Math.hypot(x - tx, y - ty) < 0.01, key + ' within one source pixel of its fitted station');
+      }
+    }
+  } finally {
+    model.dispose();
+  }
+});

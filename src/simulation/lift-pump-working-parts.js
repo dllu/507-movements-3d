@@ -1,3 +1,4 @@
+import { plateBarPath, pumpHandle } from './curved-plate-bar.js';
 import * as THREE from 'three';
 import {horizontalRing, horizontalTurned, horizontalPlate} from './horizontal-turbine-solids.js';
 import {curvedPipeWall, mergePassageParts} from './finite-fluid-passages.js';
@@ -105,26 +106,6 @@ export function clackHinge({pivot,frame,side,disk,seatMaterial,pinRadius,pinLeng
     bearing.userData.role=`fixed-${disk.userData.role}-journal`;frame.add(bearing);return bearing;
   });
   return {pin,lug,bearings};
-}
-
-// 448's hand lever in its own plane: a band of half-width `width(s)` along
-// the old tube centreline (sampled in x, y), flaring (smoothstep over
-// `flare`) into the rod eye, the pivot eye and the end ring, with the bores
-// and the ring's hole cut out; extruded ±depth.
-function flatLeverGeometry(curve,{depth,rodEye,pivotEye,ringOuter=.23,ringInner=.13,bar=.095,tip=.07,flare=.42}){
-  const n=160,points=curve.getSpacedPoints(n),end=points[n];
-  const eyes=[{x:rodEye.x,y:0,r:rodEye.radius},{x:0,y:0,r:pivotEye.radius},{x:end.x,y:end.y,r:.13}];
-  const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
-  const halfWidth=(point,u)=>{let w=bar+(tip-bar)*smooth((point.x-0.3)/(end.x-0.3));
-    for(const e of eyes){const d=Math.hypot(point.x-e.x,point.y-e.y);w=Math.max(w,w+(e.r*.96-w)*(1-smooth(d/flare)));}return w;};
-  const left=[],right=[];
-  for(let i=0;i<=n;i+=1){const p=points[i],t=curve.getTangentAt(i/n),nx=-t.y,ny=t.x,len=Math.hypot(nx,ny),w=halfWidth(p,i/n);
-    left.push([p.x+nx/len*w,p.y+ny/len*w]);right.push([p.x-nx/len*w,p.y-ny/len*w]);}
-  const band=poly([...left,...right.reverse()]);
-  const outline=polygonClipping.difference(
-    polygonClipping.union(band,poly(circle([rodEye.x,0],rodEye.radius,96)),poly(circle([0,0],pivotEye.radius,96)),poly(circle([end.x,end.y],ringOuter,96))),
-    poly(circle([rodEye.x,0],rodEye.bore,64)),poly(circle([0,0],pivotEye.bore,64)),poly(circle([end.x,end.y],ringInner,64)));
-  return plate(outline,-depth,depth);
 }
 
 export function correctLiftPumpParts(root, id) {
@@ -259,16 +240,18 @@ export function correctLiftPumpParts(root, id) {
     replace(pivotPin,pinGeometry(.09,.11,BRACKET_LOW,LEVER_HALF));
     replace(rodPin,pinGeometry(.07,.085,-LEVER_HALF,LINK_HIGH));
     for(const pin of [pivotPin,rodPin]){pin.rotation.set(0,0,0);pin.scale.setScalar(1);}
-    // Pass 101: Brown's lever is one flat curved bar, not a round tube with
-    // drums across it and a ball on the end: one extrusion LEVER_HALF deep
-    // along the old centreline, flaring smoothly into round eyes concentric
-    // with the pivot and rod pins and ending in a ring, as he draws it.
     const arm=b.lever.children[0];
-    replace(arm,flatLeverGeometry(arm.geometry.parameters.path,{
-      depth:LEVER_HALF,rodEye:{x:rodPin.position.x,radius:.18,bore:.074},pivotEye:{radius:.20,bore:.095}}));
-    arm.userData.role='hand-lever-flat-curved-bar-with-eyes-and-ring-end';
+    // Carry the neck over the flange at full depression, then curve back
+    // towards the solid knob. Keep the original distance to the pivot.
+    const grip = [Math.sqrt(g.handleRadius ** 2 - 1), -1];
+    const curve = plateBarPath([rodPin.position.x, 0],
+      [[-.60, .21], [-.33, .14], [0, 0]],
+      [[.25, .08], [.47, .16], [.72, .127]],
+      [[1.39, .039], [1.76, -1.04], grip]);
+    replace(arm,pumpHandle(curve,LEVER_HALF, [
+      {x:rodPin.position.x,radius:.18,bore:.074},{x:0,radius:.20,bore:.095}]));
+    arm.userData.role='hand-lever-flat-curved-bar-with-eyes-and-solid-knob';
     b.leverEyes=[arm];
-    b.lever.children[3].visible=false;
     const jointPin=new THREE.Mesh(pinGeometry(.07,.085,-.055,LINK_HIGH),b.pumpRod.material);
     jointPin.position.set(0,.62,0);b.piston.add(jointPin);b.jointPin=jointPin;
     d.linkZ=(LINK_LOW+LINK_HIGH)/2;

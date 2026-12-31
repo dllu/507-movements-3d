@@ -213,7 +213,10 @@ function seamError(rec, a, b, wraps, boxes) {
 /** Choose the loop: whole drive periods, after the warm-up, whose seam closes. */
 export function chooseLoop(rec, config) {
   const spp = rec.samplesPerPeriod, periods = Math.floor((rec.total - 1) / spp);
-  const rotators = findRotators(rec, config.warmupPeriods * spp, config.wrap);
+  // A plate can show a pose between drive-period boundaries. Compare both
+  // sides of the seam at that phase without resampling recorded transforms.
+  const phase = Math.round((config.startPhaseSeconds ?? 0) / rec.dt);
+  const rotators = findRotators(rec, config.warmupPeriods * spp + phase, config.wrap);
   const boxes = new Map();
   for (const o of rec.objects) if (o.geometry && rec.frames.has(o)) {
     const f = rec.frames.get(o)[0][1], box = new THREE.Box3();
@@ -224,7 +227,7 @@ export function chooseLoop(rec, config) {
   for (let n = 1; n <= config.maxLoopPeriods; n++) {
     if (n * rec.period < config.minLoopSeconds - 1e-9) continue;
     for (let k = config.warmupPeriods; k + n <= periods; k++) {
-      const a = k * spp, b = (k + n) * spp;
+      const a = k * spp + phase, b = (k + n) * spp + phase;
       if (b + config.velocitySamples >= rec.total) continue;
       const wraps = new Map([...rotators].map(([i, r]) => [i, wrapFor(rec, i, r, a, b)]));
       let error = 0;

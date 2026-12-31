@@ -9,22 +9,25 @@ const replace=(mesh,geometry)=>{mesh.geometry.dispose();mesh.geometry=geometry;}
 // stands through an edge-on loop link; the flat plate links lie on straight
 // flats between the teeth. The profile is analytic: a flat under each plate
 // link, a concave notch hugging each plate link's round end at the joint (the
-// driving face, 0.0008 clear), and concave flanks rising to a sharp point.
-// p93: the notch now departs at 22 degrees (was 38), so the flank's control
-// point lies inside the chord from the notch to the tip and the flank is
-// truly hollow, as Brown draws the star's sides (it bulged at 38).
+// driving face, 0.0008 clear), and a rounded crown. Each cubic flank
+// leaves the circular seat tangentially and reaches the tip perpendicular
+// to the radius, so the two mirrored sides meet without a cusp. At 2.55
+// the crown clears the following plate where the chain leaves the wheel.
 export function cleanSprocketProfile227(g,options={}){
  const R=g.pitchRadius,half=g.chainNodeStep/2,e=g.plateLinkEndRadius+(options.clearance??.0008),
-  tip=options.tipRadius??2.62,depart=(options.departDegrees??22)*Math.PI/180,tipHalf=options.tipHalfWidth??.2,
+  tip=options.tipRadius??2.55,depart=(options.departDegrees??22)*Math.PI/180,tipHalf=options.tipHalfWidth??.2,
   arcSteps=24,curveSteps=40,outer=[];
  const P=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r],rot=(p,a)=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)];
  // Upper half of the tooth at angle 0: joint N at +half; the valley flat
  // faces direction +2*half; the notch runs from the flat's tangent point
  // (psi = 2*half+pi) round the joint to the departure psi0+depart.
  const N=P(half,R),psi0=2*half+Math.PI,psi1=psi0+depart,D=[N[0]+e*Math.cos(psi1),N[1]+e*Math.sin(psi1)],
-  t=[-Math.sin(psi1),Math.cos(psi1)],k=(D[1]-tipHalf)/-t[1],C=[D[0]+k*t[0],D[1]+k*t[1]],T=[tip,0];
+  t=[-Math.sin(psi1),Math.cos(psi1)],k=(D[1]-tipHalf)/-t[1],C=[D[0]+k*t[0],D[1]+k*t[1]];
  const upper=[];// from the tip down to the valley flat
- for(let i=0;i<=curveSteps;i++){const s=1-i/curveSteps,a=(1-s)*(1-s),b=2*s*(1-s),c=s*s;upper.push([a*D[0]+b*C[0]+c*T[0],a*D[1]+b*C[1]+c*T[1]]);}
+ for(let i=0;i<=curveSteps;i++){
+  const u=i/curveSteps,s=1-u,a=u**3,b=3*s*u*u,c=3*s*s*u;
+  upper.push([a*D[0]+b*C[0]+(c+s**3)*tip,a*D[1]+b*C[1]+c*tipHalf]);
+ }
  for(let i=1;i<=arcSteps;i++){const psi=psi1-(psi1-psi0)*i/arcSteps;upper.push([N[0]+e*Math.cos(psi),N[1]+e*Math.sin(psi)]);}
  const tooth=[...upper.slice().reverse().map(p=>[p[0],-p[1]]),...upper.slice(1)];
  for(let n=0;n<g.sprocketToothCount;n++)for(const p of tooth)outer.push(rot(p,g.toothCenterPhase+n*g.toothStep));

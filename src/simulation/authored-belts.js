@@ -7646,8 +7646,8 @@ function alternatingPlaneLinkChainPulley(movement) {
   };
   // Brown's two legs run off the plate. A finite chain cannot loop on a
   // wheel turning one way, and an endless one would have to recycle links
-  // somewhere, so the wheel rocks the chain like a hoist: from Brown's pose
-  // it turns hoistStrokePitches links each way on a sine stroke. The chain
+  // somewhere, so the wheel rocks the chain like a hoist. It moves two
+  // pitches either side of a link handoff on a sine stroke. The chain
   // is one fixed set of whole links whose two ends stay below the plate's
   // crop over the whole stroke (finiteHoistChainBounds).
   const hoistStrokePitches = 2;
@@ -7657,9 +7657,11 @@ function alternatingPlaneLinkChainPulley(movement) {
   if (chainTailIndex - chainHeadIndex > maximumRenderedLinks) {
     throw new RangeError(`Movement 227 finite chain (${chainTailIndex - chainHeadIndex} links) exceeds its rendered links.`);
   }
+  // Brown shows the top plate link level, half a pitch past the handoff.
+  const hoistStartPhase = Math.asin(0.5 / hoistStrokePitches);
   const stateAtTime = (time) => stateAtInputAngle(
-    hoistStrokeAngle * Math.sin(fullTurn * time / cyclePeriod),
-    hoistStrokeAngle * Math.cos(fullTurn * time / cyclePeriod) * fullTurn / cyclePeriod,
+    hoistStrokeAngle * Math.sin(fullTurn * time / cyclePeriod + hoistStartPhase),
+    hoistStrokeAngle * Math.cos(fullTurn * time / cyclePeriod + hoistStartPhase) * fullTurn / cyclePeriod,
   );
 
   root.userData.mechanism = 'six-tooth-alternating-plane-link-chain-pulley';
@@ -7706,6 +7708,7 @@ function alternatingPlaneLinkChainPulley(movement) {
     chainTailIndex,
     hoistStrokeAngle,
     hoistStrokePitches,
+    hoistStartPhase,
     wheelCenter,
   };
   root.userData.sourceAnimation = {

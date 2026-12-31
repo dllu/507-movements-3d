@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {plate, poly, circle, capsule, disk, polygonClipping as clip} from './finite-plate-geometry.js';
 import {PALETTE, matte, markShadows} from './primitives.js';
+import {addFrontCrankBearing, addVariableCrankPitman} from './variable-crank-parts.js';
 import {disposeObject3D} from './dispose-model.js';
 import {sourceVariableCrankGeometry, variableRadiusCrankAtAngle} from './variable-radius-crank-motion.js';
 
@@ -23,30 +24,11 @@ export function makeVariableRadiusCrank() {
   // spans 0.361-1.476, inside the closed slot's 0.258-1.582.
   const mainOutline = clip.union(hole([0, 0], .38), capsule([.20, 0], [1.50, 0], .24));
   const mainShape = clip.difference(mainOutline, hole([0, 0], .104), capsule([.34, 0], [1.50, 0], .082));
-  add('slottedCrank', plate(mainShape, 0, .18), 'main', PALETTE.driven);
-  // Both crank shafts run back into plain flanged bearings behind the
-  // mechanism (z = -0.55). The small crank sits
-  // behind the pitman, where its sweep stays clear of the slotted crank.
-  add('mainShaft', disk(.10, -.55, .22, 96), 'fixed', PALETTE.ink, [...g.mainPivot, 0]);
-  const bearing = (name, center) => {
-    add(name, plate(clip.difference(hole([0, 0], .2), hole([0, 0], .104)), -.47, -.06), 'fixed', PALETTE.muted, [...center, 0]);
-    add(name + 'Flange', plate(clip.difference(hole([0, 0], .27), hole([0, 0], .104)), -.55, -.47), 'fixed', PALETTE.muted, [...center, 0]);
-  };
-  bearing('mainShaftBearing', g.mainPivot);
-  bearing('auxiliaryShaftBearing', [0, 0]);
-  const auxiliaryShape = clip.difference(clip.union(hole([0, 0], .19), capsule([0, 0], [g.radius, 0], .15)),
-    hole([0, 0], .104), hole([g.radius, 0], .104));
-  add('auxiliaryCrank', plate(auxiliaryShape, .08, .26), 'auxiliary', PALETTE.brass);
-  add('auxiliaryShaft', disk(.10, -.55, .28, 96), 'fixed', PALETTE.ink);
-  const L = g.leftSpan, R = g.rightSpan;
-  // Brown's pitman is a slender tapered bar with a modest boss at the
-  // auxiliary pin, not a broad plate.
-  const pitmanOutline = clip.union(poly([[-L, -.10], [0, -.20], [R, -.13], [R, .13], [0, .20], [-L, .10]]),
-    hole([-L, 0], .14), hole([0, 0], .22), hole([R, 0], .20));
-  add('pitman', plate(clip.difference(pitmanOutline, hole([-L, 0], .076), hole([0, 0], .104), hole([R, 0], .114)), .30, .46), 'pitman', PALETTE.driver);
-  add('slotPin', disk(.072, -.02, .50, 96), 'pitman', PALETTE.ink, [-L, 0, 0]);
-  add('auxiliaryPin', disk(.10, .04, .52, 96), 'pitman', PALETTE.ink);
-  add('wristPin', disk(.11, 0, .50, 96), 'pitman', PALETTE.ink, [R, 0, 0]);
+  // The walls of the slot run across the end of the pitman.
+  add('slottedCrank', plate(mainShape, 0, .18), 'main', PALETTE.driven, [0, 0, .50]);
+  addFrontCrankBearing(add, 'mainShaft', g.mainPivot, .68, .21);
+  addVariableCrankPitman(add, g, true);
+  add('slotPin', disk(.072, .28, .70, 96), 'pitman', PALETTE.ink, [-g.leftSpan, 0, 0]);
   // Brown breaks the power rocker (the reciprocating moving power) off 1.36
   // from its wrist. It is whole here, running on to an inferred fulcrum 2.5
   // from the wrist (about one pitman length), inside the default view.
@@ -90,7 +72,7 @@ export function makeVariableRadiusCrank() {
     simulationBackend: 'analytic', fidelity: 'authored', reconstructionStatus: 'reconstructed', supportsRestart: true,
     hideGround: true, cameraFitBounds: bounds, cameraFov: 8,
     animationTiming: {authoredCyclePeriod: g.period, displayCycleDuration: g.period, playbackTimeScale: 1},
-    reconstructionNote: 'Rigid linkage closure uses the engraved unequal pitman spans. The power rocker runs whole to an inferred fulcrum pin and round bearing boss 2.5 from its wrist, just beyond where Brown breaks it off; both crank shafts turn in inferred rear bearings. The later animation validates the closure method with its own dimensions; depths, clearances and the four-second cycle are inferred.'});
+    reconstructionNote: 'The rigid pitman has the unequal spans shown in the engraving. Both cranks sit in front of it on slim bearings. The power rocker continues beyond the drawn break to an inferred fulcrum 2.5 units from its wrist. The later animation validates the linkage calculation using its own dimensions. Depths, clearances and the four-second cycle are inferred.'});
   return {root, update, reset: () => update(0), focus: bounds.getCenter(new THREE.Vector3()),
     cameraDirection: new THREE.Vector3(.01, .01, 15), dispose: () => disposeObject3D(root)};
 }

@@ -21,20 +21,20 @@
     "period": 4
   },
   "poses": 129,
-  "meshes": 17,
-  "pairs": 101,
-  "queries": 5941482,
+  "meshes": 18,
+  "pairs": 114,
+  "queries": 5591634,
   "intersections": {},
   "unexpected": {},
   "method": "Bidirectional visible vertices, edge midpoints and triangle centers over the four-second analytic cycle. Same rigid-family joins excluded. No cross-family overlap above 1e-6 world units is permitted.",
   "sources": [
     {
       "file": "scripts/review-linked-variable-crank-solids.mjs",
-      "sha256": "96313ca6b485bcef14db4bfb245f38c17c98b193451d09b3e079ac717e5ac6f8"
+      "sha256": "5f01c14d918d1fc9115a9abc7055db625c56f5e9a395ffabd5d0966b623dc78b"
     },
     {
       "file": "src/simulation/linked-variable-crank.js",
-      "sha256": "2186a9b16b45974e6ab96decc056c51ab6be652247ffe846be7dde957f1a1621"
+      "sha256": "dbd8ef85b6c8c88c453d234275117b6a2aefe32b35fabf0947b5158e1dbfda2a"
     },
     {
       "file": "src/simulation/variable-radius-crank-motion.js",
@@ -43,6 +43,14 @@
     {
       "file": "src/simulation/linked-variable-crank-motion.js",
       "sha256": "a2c92a4578d982d05796edad692128206dd56e90fdb2cc13fcbc661b6c74d780"
+    },
+    {
+      "file": "src/simulation/variable-crank-parts.js",
+      "sha256": "7bdca539f6dd431d6751dcfcce8b1f762eb9f4129fbb1630d337b2eeb3e0daaf"
+    },
+    {
+      "file": "src/simulation/tangent-profile.js",
+      "sha256": "dd66cd0f348768749c90538e771876a5a98d25ecf26b084fa7fe3f2d7a89fb07"
     },
     {
       "file": "src/simulation/finite-plate-geometry.js",

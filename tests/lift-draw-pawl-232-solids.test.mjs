@@ -18,3 +18,10 @@ test('232 oblong finger keeps a real radial tooth face and clockwise compressive
 test('232 exposed state and geometry ownership stay consistent',()=>{const before=[];m.root.traverse(o=>before.push([o,o.geometry]));for(let i=0;i<=512;i++){const time=g.cyclePeriod*i/512;pose(time);const s=d.stateAtTime(time);assert.equal(d.kinematics.wheelAngle,s.wheelAngle);}const after=[];m.root.traverse(o=>after.push([o,o.geometry]));assert.deepEqual(before,after);assert.equal(d.hideGround,true);assert.ok(d.minimumDisplayCycleSeconds>=6);assert.equal(d.sourceAnimation.available,false);assert.match(d.sourceAnimation.reason,/no canvas/);});
 
 test('232 carrier A carries plain holes: no fixed guide pins, slots or brace',()=>{for(const key of['fixedGuideSupport','frameMountBolt','retainingPivotPin'])assert.equal(b[key],undefined);const roles=[];m.root.traverse(o=>roles.push(o.userData.role??''));assert.ok(!roles.some(r=>/guide-pin|mount-bolt|guide-pin-support/.test(r)));});
+
+test('232 upper carrier eye is round about the actual pawl pivot', () => {
+  const [[outline]] = b.framePlate.geometry.userData.plate.polygons;
+  const crown = outline.filter(([, y]) => y > g.groundLength + 0.01);
+  assert.ok(crown.length > 24);
+  for (const [x, y] of crown) assert.ok(Math.abs(Math.hypot(x, y - g.groundLength) - 0.175) < 1e-6);
+});

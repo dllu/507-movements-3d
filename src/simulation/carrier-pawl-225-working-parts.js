@@ -208,19 +208,20 @@ export function installCarrierPawl225(root) {
   carrier.userData.role = 'bored-vibrating-carrier';
   const startCenter = new THREE.Object3D(), endCenter = new THREE.Object3D();
   b.carrier.add(carrier, startCenter, endCenter);
+  const carrierZ = g.pawlPlaneZ - 0.065 - 0.005 - 0.07;
   b.carrier.userData.setEndpoints = (start, end) => {
-    // p104: the carrier's eyes sit 0.005 in front of the pawl's eye (front
-    // 0.295), as Brown draws them flush, not 0.1 off on a bare pin.
-    carrier.position.set(start.x, start.y, 0.37);
+    // The arched pawl crosses in front of the upright in Brown's plate.
+    // Leave a 0.005 running gap between their eyes.
+    carrier.position.set(start.x, start.y, carrierZ);
     carrier.rotation.z = Math.atan2(end.y - start.y, end.x - start.x);
-    startCenter.position.set(start.x, start.y, 0.37);
-    endCenter.position.set(end.x, end.y, 0.37);
+    startCenter.position.set(start.x, start.y, carrierZ);
+    endCenter.position.set(end.x, end.y, carrierZ);
   };
   // Hinge and floor pins end 0.03 past the parts they join.
   const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.335, 64), dark);
   hinge.rotation.x = Math.PI / 2; hinge.userData.role = 'actual-carrier-pawl-hinge-shaft'; root.add(hinge);
-  const floorPin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.62, 64), dark);
-  floorPin.rotation.x = Math.PI / 2; floorPin.position.set(g.carrierPivot.x, g.carrierPivot.y, 0.16);
+  const floorPin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.49, 64), dark);
+  floorPin.rotation.x = Math.PI / 2; floorPin.position.set(g.carrierPivot.x, g.carrierPivot.y, -0.055);
   floorPin.userData.role = 'actual-fixed-carrier-floor-shaft'; root.add(floorPin);
   // Brown's bell-shaped lug: a rounded head about the floor pin flaring down
   // in concave sides to a broad foot on the hatched ground, which is modelled
@@ -233,7 +234,7 @@ export function installCarrierPawl225(root) {
   const [rx, ry] = bearing[0];
   for (let i = 0; i <= 15; i++) { const t = 1 - i / 16, u = t * t; bearing.push([rx + (foot - rx) * u, ry + (-groundDrop - ry) * t]); }
   // p104: the lug runs forward to 0.005 behind the carrier's lower eye.
-  replace(b.bottomBearing, plate([[bearing.reverse(), circle([0, 0], 0.074, 64)]], -0.12, 0.295));
+  replace(b.bottomBearing, plate([[bearing.reverse(), circle([0, 0], 0.074, 64)]], -0.27, carrierZ - 0.075));
   b.bottomBearing.position.z = 0;
   b.bottomBearing.material = matte(PALETTE.frame);
   // Kept inside the framed view (right edge x 2.85, bottom y -2.65).
@@ -241,7 +242,7 @@ export function installCarrierPawl225(root) {
   const ground = groundBlock(groundRight - groundLeft, 0.22, 0.8, { name: 'hatched-ground-under-carrier-lug' });
   // p101: the shared ground block's darker side faces are kept (the top-face
   // material on every face read as a pale slab).
-  ground.position.set((groundLeft + groundRight) / 2, g.carrierPivot.y - groundDrop - 0.11, 0.05);
+  ground.position.set((groundLeft + groundRight) / 2, g.carrierPivot.y - groundDrop - 0.11, -0.10);
   root.add(ground);
   replace(b.ratchet.userData.hub, ring(0.108, 0.32, -0.1988, 0.1988, 96));
   const index = b.ratchet.userData.indicator;
@@ -250,9 +251,9 @@ export function installCarrierPawl225(root) {
   const journal = new THREE.Mesh(ring(0.108, 0.24, g.pawlPlaneZ - 0.44, g.pawlPlaneZ - 0.24, 96), matte(PALETTE.frame));
   journal.userData.role = 'bored-fixed-output-shaft-journal'; root.add(journal);
   root.userData.workingParts225 = { carrier, hinge, floorPin, journal };
-  root.userData.updateWorkingParts225 = state => hinge.position.set(state.pawlPivot.x, state.pawlPivot.y, 0.3025);
+  root.userData.updateWorkingParts225 = state => hinge.position.set(state.pawlPivot.x, state.pawlPivot.y, (carrierZ - 0.07 + g.pawlPlaneZ + 0.065) / 2);
   root.userData.minimumDisplayCycleSeconds = g.cyclePeriod;
   root.userData.hideGround = true;
-  root.userData.reconstructionNote = 'The separately hinged pawl, a shallow arched bar as drawn, drives from its nose seated in the root. The carrier swings about 2 degrees right of plumb and the pawl is 2.3 long (Brown draws 2.6), so the bar clears the tooth behind the nose. On the return the pawl is tracked on the wheel outline (baked table): it slides up the tooth back, falls under a prescribed bias off the crest, and the carrier runs 1.5 degrees past the drive start so the nose passes the next tip; the drive stroke then begins with the wheel standing while the nose slides down into its root. The wheel is held during return; gravity or spring bias, holding friction, impact and load capacity are not dynamically solved. No animation is registered on the official page.';
+  root.userData.reconstructionNote = 'The pawl eye overlaps the top of the upright on the viewer’s side. The separately hinged pawl, a shallow arched bar as drawn, drives from its nose seated in the root. The carrier swings about 2 degrees right of plumb and the pawl is 2.3 long (Brown draws 2.6), so the bar clears the tooth behind the nose. On the return the pawl is tracked on the wheel outline (baked table): it slides up the tooth back, falls under a prescribed bias off the crest, and the carrier runs 1.5 degrees past the drive start so the nose passes the next tip; the drive stroke then begins with the wheel standing while the nose slides down into its root. The wheel is held during return; gravity or spring bias, holding friction, impact and load capacity are not dynamically solved. No animation is registered on the official page.';
   root.traverse(o => { for (const material of [].concat(o.material ?? [])) material.fog = false; });
 }

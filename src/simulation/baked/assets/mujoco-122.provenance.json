@@ -4,8 +4,8 @@
   "format": "mujoco-loop",
   "version": 1,
   "asset": "src/simulation/baked/assets/mujoco-122.json.gz",
-  "bytes": 95900,
-  "assetSha256": "393bd71aef9e2180defbd59dea39c03429ede68d5c9a981ae3d93ee7c779197d",
+  "bytes": 95783,
+  "assetSha256": "a22f84ee91073186a4a12e0421b9c4931f44e0297a38d34f1b807b03c822182c",
   "motionSources": {
     "src/simulation/mujoco-variable-traverse/physics.js": "65a2285352a43500af3c15cf8f950c3fbc84be538a93080a5cf4ae0a2291e3eb",
     "src/simulation/mujoco-variable-traverse/source.js": "7f599af135fddf864860510398508cd59c7d0fd92ebae33bc217c6f39936af06",
@@ -23,9 +23,9 @@
   },
   "config": {
     "sampleRate": 60,
-    "warmupPeriods": 2,
+    "warmupPeriods": 29,
     "maxLoopPeriods": 29,
-    "searchPeriods": 3,
+    "searchPeriods": 1,
     "tolerancePixels": 0.25,
     "velocitySamples": 2,
     "minLoopSeconds": 116,
@@ -39,7 +39,8 @@
       "blocks.lower": {
         "symmetry": 6.283185307179586
       }
-    }
+    },
+    "startPhaseSeconds": 0.25
   },
   "cycleDesign": "The lower gear turns at constant speed. With 23 and 29 teeth the two crank pins return together only after 29 lower-gear turns, so the loop is that whole 116 s traverse pattern; both gears are carried forward by whole turns.",
   "variants": {
@@ -49,37 +50,37 @@
         "duration": 116,
         "samples": 7250,
         "dt": 0.016,
-        "startTime": 12,
+        "startTime": 116.256,
         "periods": 29,
         "drivePeriod": 4
       },
       "closure": {
-        "rawSeamPixels": 6.370806396795626e-8,
-        "maximumCorrectionPixels": 2.2643085111604158e-8,
-        "maximumRotationCorrection": 4.2146848510894035e-8,
+        "rawSeamPixels": 1.2262014135610454e-7,
+        "maximumCorrectionPixels": 4.1248703058026914e-8,
+        "maximumRotationCorrection": 2.9802322387695312e-8,
         "wraps": [
           {
             "key": "blocks.upper",
             "angle": 144.51326206513048,
-            "rawAngle": 144.51326206552875
+            "rawAngle": 144.51326206583724
           },
           {
             "key": "blocks.lower",
             "angle": 182.212373908208,
-            "rawAngle": 182.21237390859324
+            "rawAngle": 182.21237390907612
           }
         ]
       },
-      "roundTripPixels": 0.006503010919746629,
+      "roundTripPixels": 0.00682023251636712,
       "seam": {
-        "seamStepPixels": 2.4655992441638985,
-        "interiorStepPixels": 2.548978934995115,
-        "seamSecondPixels": 0.06221168737885465,
-        "interiorSecondPixels": 0.2878256448533994
+        "seamStepPixels": 2.4643816850706917,
+        "interiorStepPixels": 2.548978934996249,
+        "seamSecondPixels": 0.06214782478449692,
+        "interiorSecondPixels": 0.2878256448532038
       }
     }
   },
   "extras": [],
   "removed": [],
-  "bakeSeconds": 50.687476157188414
+  "bakeSeconds": 42.092978703
 }

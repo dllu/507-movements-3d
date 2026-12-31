@@ -32,3 +32,11 @@ test('492 locked hook bears on the tongue and the locked tongue bears on the eye
  assert.ok(hookGap>0&&hookGap<0.02,`hook seat ${hookGap}`);
  assert.ok(eyeGap>0&&eyeGap<0.02,`eye seat ${eyeGap}`);
 });
+
+test('492 the folded rope crosses the opening without cutting the eye rim', () => {
+  const turn = b.releaseRope.geometry.parameters.path.curves[0];
+  const middle = turn.getPoint(.5);
+  assert.ok(Math.hypot(middle.x, middle.y) + .05 < .10 && Math.abs(middle.z) < 1e-9);
+  assert.ok(turn.getPoint(.25).z < -.12 && turn.getPoint(.75).z > .12);
+  sweep([[b.releaseRope, b.leverBody, 0]], 20);
+});

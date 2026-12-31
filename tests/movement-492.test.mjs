@@ -89,7 +89,7 @@ test('movement 492 renders the solved poses, keeps the rope on its eye and close
     near(b.tongue.rotation.z, s.tongueAngle, 0, `tongue ${time}`);
     near(b.tackle.position.y, s.throatHeight, 0, `hook ${time}`);
     const eye = new THREE.Vector3(s.ropeEyeCenter.x, s.ropeEyeCenter.y, g.mechanismZ);
-    near(b.releaseRope.position.distanceTo(eye), 0.2, 1e-9, `rope seized at the eye rim ${time}`);
+    near(b.releaseRope.position.distanceTo(eye), 0, 1e-9, `rope seized through the eye ${time}`);
   }
   const a = stateAtTime(0), z = stateAtTime(g.cycleDuration);
   for (const key of ['leverAngle', 'tongueAngle', 'throatHeight']) near(a[key], z[key], 1e-12, `${key} loop`);

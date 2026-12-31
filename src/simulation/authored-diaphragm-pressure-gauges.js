@@ -1,3 +1,4 @@
+import { circle, plate, poly, polygonClipping as clip } from './finite-plate-geometry.js';
 import {correctElasticGaugeParts} from './elastic-gauge-working-parts.js';
 import * as THREE from 'three';
 import {applyCutawayFor} from './cutaway-presentations.js';
@@ -210,9 +211,9 @@ function diaphragmPressureGauge(movement) {
     return (lower + upper) / 2;
   };
   const maximumSectorAngle = solveSectorAngle(maximumCenterDeflection);
-  // The sweep is centred on the top of the dial: zero on the left, full
-  // pressure on the right, turning clockwise as a gauge pointer does.
-  const pointerZeroAngle = Math.PI / 2 + maximumSectorAngle * gearRatio / 2;
+  // The dial is unnumbered. Clock the unloaded hand through the longer,
+  // cross-marked fork in Brown's face view. Keep the solved gear sweep.
+  const pointerZeroAngle = Math.atan2(209 - 135, 95 - 177);
 
   const dialFace = addRole(new THREE.Mesh(
     // The outer edge runs 0.01 under the bezel's inner edge (r 3.11 once the
@@ -360,44 +361,29 @@ function diaphragmPressureGauge(movement) {
     'pointer-rigidly-keyed-to-pinion-spindle');
   pointer.position.copy(pinionCenter);
   pointer.position.z = 0.72;
-  const pointerNeedle = addRole(new THREE.Mesh(
-    new THREE.BoxGeometry(2.45, 0.055, 0.075),
-    inkMaterial,
-  ), 'pressure-pointer-needle');
-  pointerNeedle.position.x = 1.18;
-  const pointerTip = addRole(new THREE.Mesh(
-    new THREE.ConeGeometry(0.105, 0.28, 3),
-    inkMaterial,
-  ), 'pressure-pointer-arrowhead');
-  pointerTip.rotation.z = -Math.PI / 2;
-  pointerTip.position.x = 2.45;
+  // Both ends of the hand are open forks, with a short crossbar just
+  // inside the longer fork. Cut the arms around the same spindle boss.
+  const hubRadius = .14;
   const pointerHub = addRole(new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14, 0.14, 0.13, 28),
+    new THREE.CylinderGeometry(hubRadius, hubRadius, .13, 48),
     sectorMaterial,
   ), 'front-pointer-spindle-hub');
   pointerHub.rotation.x = Math.PI / 2;
-  const pointerCounterweightArm = addRole(new THREE.Mesh(
-    new THREE.BoxGeometry(0.64, 0.055, 0.075),
-    inkMaterial,
-  ), 'short-opposite-pointer-counterweight-arm');
-  pointerCounterweightArm.position.x = -0.33;
-  const pointerCounterweight = addRole(new THREE.Mesh(
-    new THREE.TorusGeometry(0.13, 0.040, 9, 28),
-    inkMaterial,
-  ), 'c-shaped-counterweight-shown-opposite-pointer');
-  pointerCounterweight.position.x = -0.69;
-  pointer.add(
-    pointerNeedle,
-    pointerTip,
-    pointerHub,
-    pointerCounterweightArm,
-    pointerCounterweight,
-  );
+  const hand = (reach, marked) => {
+    const outline = clip.union(
+      poly([[0, -.035], [reach, -.055], [reach, .055], [0, .035]]),
+      poly(circle([reach, 0], .216, 64)));
+    const forked = clip.difference(
+      marked ? clip.union(outline, poly([[1.85, -.15], [1.93, -.15], [1.93, .15], [1.85, .15]])) : outline,
+      poly(circle([reach + .09, 0], .147, 64)), poly(circle([0, 0], hubRadius, 48)));
+    return new THREE.Mesh(plate(forked, -.0375, .0375), inkMaterial);
+  };
+  const pointerNeedle = addRole(hand(2.29, true), 'pressure-pointer-needle');
+  const pointerCounterweight = addRole(hand(2.09, false), 'c-shaped-counterweight-shown-opposite-pointer');
+  pointerCounterweight.rotation.z = Math.PI;
+  pointer.add(pointerNeedle, pointerHub, pointerCounterweight);
 
-  // Brown's dial is graduated all round: a band between two fine cut
-  // circles, crossed by twelve long graduations and fine ones between them,
-  // centred on the pointer spindle. The lines are shallow ink-filled cuts
-  // lying on the dial face, not raised marker blocks.
+  // Sixteen full-width cuts across Brown's outer band.
   const scaleInnerRadius = 2.62;
   const scaleOuterRadius = 2.86;
   const graduationZ = dialFace.position.z + 0.006;
@@ -415,14 +401,13 @@ function diaphragmPressureGauge(movement) {
     ring.position.set(pinionCenter.x, pinionCenter.y, graduationZ);
     scaleArc.add(ring);
   }
-  const graduationCount = 60;
+  const graduationCount = 16;
   const scaleTicks = [];
   for (let index = 0; index < graduationCount; index += 1) {
     const angle = Math.PI / 2 - Math.PI * 2 * index / graduationCount;
-    const major = index % 5 === 0;
-    const inner = major ? scaleInnerRadius : scaleOuterRadius - 0.11;
+    const inner = scaleInnerRadius;
     const tick = addRole(new THREE.Mesh(
-      new THREE.PlaneGeometry(major ? 0.032 : 0.02, scaleOuterRadius - inner),
+      new THREE.PlaneGeometry(0.032, scaleOuterRadius - inner),
       graduationMaterial,
     ), `dial-graduation-${index}`);
     const middle = (inner + scaleOuterRadius) / 2;
@@ -433,7 +418,7 @@ function diaphragmPressureGauge(movement) {
     );
     tick.rotation.z = angle - Math.PI / 2;
     tick.userData.angle = angle;
-    tick.userData.major = major;
+    tick.userData.major = true;
     scaleTicks.push(tick);
   }
 
@@ -489,7 +474,6 @@ function diaphragmPressureGauge(movement) {
     const sectorPinVelocity = pinDerivativeBySectorAngle.clone()
       .multiplyScalar(sectorAngularVelocity);
     const pinionAngle = -sectorAngle * gearRatio;
-    // (pointerZeroAngle is fixed above from the solved full-pressure sweep.)
     const pinionAngularVelocity = -sectorAngularVelocity * gearRatio;
     return {
       centerDeflection,
@@ -538,10 +522,8 @@ function diaphragmPressureGauge(movement) {
     pinion,
     pointer,
     pointerCounterweight,
-    pointerCounterweightArm,
     pointerHub,
     pointerNeedle,
-    pointerTip,
     pressureFill,
     scaleArc,
     scaleTicks,

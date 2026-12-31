@@ -371,16 +371,20 @@ test('movement 236 renderer binds both pawls and closes before movement 339', ()
   assert.ok(size.y > 5.4);
   // Only the wheel, pawls, lever and their plain pins: no studs or flanges
   // reach back behind the mechanism.
-  // p101: the lever's back face sits on the pawl eyes, so the stack is
-  // about 0.71 deep (was 0.94 with the pawls hung on bare pins behind it).
+  // Brown's two eyes are visible on the viewer's side of the lever.
   assert.ok(size.z > 0.65 && size.z < 0.76);
-  const lever = blocks.lever, eyeFront = (pawl, plane) => {
-    const box = new THREE.Box3().setFromObject(pawl.children.find((o) => /eye-boss-to-lever/.test(o.userData.role ?? '')) ?? pawl.userData.pivotHub);
-    return box.max.z;
-  };
+  const leverFront = new THREE.Box3().setFromObject(blocks.leverBody).max.z;
   for (const pawl of [blocks.longPawl, blocks.shortPawl]) {
-    near(eyeFront(pawl) , lever.position.z - 0.09, 0.003, 'pawl eye meets the lever back face');
+    const eye = new THREE.Box3().setFromObject(pawl.userData.pivotHub);
+    near(eye.min.z - leverFront, 0.002, 1e-6, 'eye runs against the lever front');
+    assert.ok(new THREE.Box3().setFromObject(pawl.userData.body).min.z > leverFront);
   }
+  // A's outer bend is struck from the fixed pivot, not a corner
+  // translated down the handle. Find the consecutive points on its arc.
+  const outline = blocks.leverBody.geometry.userData.plate.polygons[0][0];
+  const elbow = outline.filter(([x, y]) => y > 0 && Math.abs(Math.hypot(x, y) - 0.25) < 1e-8);
+  assert.ok(elbow.length >= 8, 'a circular land centred at the fulcrum');
+  assert.equal(blocks.leverBody.geometry.userData.plate.polygons[0].length, 4, 'three drilled eyes');
   const fixedStuds = [];
   model.root.traverse((object) => { if (/fixed-stud/.test(object.userData.role ?? '')) fixedStuds.push(object); });
   assert.equal(fixedStuds.length, 0);

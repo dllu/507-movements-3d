@@ -4,6 +4,7 @@ import {plate,poly,circle,ring,disk,capsule,polygonClipping as clip} from '../fi
 import {convexPlateCells} from '../mujoco/convex-plate.js';
 import {PALETTE,matte,markShadows} from '../primitives.js';
 import source from './source.js';
+import {makeSeeThrough} from '../see-through-part.js';
 export {THREE};
 export function makeEndlessRackGeometry(options={}){
  const f=endlessRackProfile(options),root=new THREE.Group(),parts={},families={},blocks={},cells={},axis=source.axis;
@@ -42,8 +43,10 @@ export function makeEndlessRackGeometry(options={}){
  // Collision cells are for the live simulation only; baked playback never
  // reads them, so they are decomposed on first use (as in 113).
  Object.defineProperty(root.userData,'cells',{configurable:true,enumerable:true,get(){buildCells();Object.defineProperty(root.userData,'cells',{value:cells,writable:true,configurable:true,enumerable:true});return cells;}});
- // Brown draws the slotted guide as a solid bar in front of the rack, with the
- // pinion shaft showing in its slot; the outline-only section is optional.
+ // Brown shows the pinion teeth through the front guide. Keep its full
+ // slot and thickness, with the shaft in front and the mesh visible behind.
+ // The existing outline-only section remains available.
+ makeSeeThrough(parts.guide);
  setSectionView(false);
  markShadows(root);root.updateMatrixWorld(true);const bounds=new THREE.Box3();for(const x of [-f.L-f.H,f.L+f.H])for(const y of [-f.H,f.H]){blocks.rack.position.x=x;blocks.pinion.position.y=blocks.carrier.position.y=y;root.updateMatrixWorld(true);for(const [n,mesh]of Object.entries(parts))if(!['rod','rodRight','topBeam','bottomBeam'].includes(n))bounds.union(new THREE.Box3().setFromObject(mesh,true));}for(const [x,y]of [[65,120],[467,484]]){const [wx,wy]=local([x,y]);bounds.expandByPoint(new THREE.Vector3(wx,wy,0));}blocks.rack.position.x=f.rackOffset;blocks.pinion.position.y=blocks.carrier.position.y=f.H;root.updateMatrixWorld(true);bounds.expandByScalar(.05);root.userData.sampledMotionBounds={min:bounds.min.toArray(),max:bounds.max.toArray()};
  // Brown draws the whole toothed rack body; only its end rods and the beams

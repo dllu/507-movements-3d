@@ -24,7 +24,7 @@ for(const id of [448,449])test(`${id} finite bucket, valve, rod and fixed-wall i
     [b.flapLug,b.deliveryFlapSeat],[b.flapLug,b.deliveryBell],
     ...b.flapBearings.flatMap(o=>[[b.flapHinge,o],[b.flapLug,o],[b.deliveryFlap,o]]),
     [b.valveDomes[1],b.pumpRod],[b.valveDomes[2],b.deliveryBell],[b.valveDomes[2],b.deliveryPipe]);
-  else pairs.push([b.connectingRod,b.barrel],[b.connectingRod,b.yoke],
+  else pairs.push([b.lever.children[0],b.barrel],[b.connectingRod,b.barrel],[b.connectingRod,b.yoke],
     [b.lever.children[1],b.leverSupport],[b.lever.children[2],b.connectingRod],[b.jointPin,b.connectingRod]);
   const data=pairs.map(([moving,fixed])=>({moving,fixed,points:surfacePoints(moving.geometry),surface:solidSurface(fixed.geometry)}));
   for(let i=0;i<=64;i++){

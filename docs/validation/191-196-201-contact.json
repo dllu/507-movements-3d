@@ -6,7 +6,7 @@
     },
     {
       "file": "src/simulation/authored-gears-core.js",
-      "sha256": "571e581c0082aaffd960af3831f573f5285f915187535c5c4fbb8d87052d1d63"
+      "sha256": "c67a0dc9e8fcd0289d2575dd8da36a339b4746466542f091dcf408092c6feae1"
     },
     {
       "file": "src/simulation/miter-gear.js",
@@ -64,8 +64,8 @@
       "projectedTriangles": 5530,
       "maximumOverlapArea": 0.0,
       "penetratingPoses": 0,
-      "minimumGap": 0.0007003005570483285,
-      "maximumGap": 0.0008457256545097918
+      "minimumGap": 0.0007003005570506089,
+      "maximumGap": 0.0008457256545125711
     },
     {
       "id": 201,

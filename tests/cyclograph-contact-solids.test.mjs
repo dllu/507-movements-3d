@@ -99,8 +99,17 @@ test('404 complete rendered strip clears the base, feet and roller standards dur
   assert.ok(baseGap>.03,`bar/base gap at ${i}/256: ${baseGap}`);
   minimumBaseGap=Math.min(minimumBaseGap,baseGap);
   for(const foot of b.baseFeet)assert.ok(strip.min.y>bounds(foot).max.y);
-  for(const {standard} of b.rollerAssemblies){
-   assert.ok(strip.min.z-bounds(standard).max.z>.09);
+  for(const {standard,body,axle,roller} of b.rollerAssemblies){
+   const cheek=bounds(standard),wheel=bounds(body),pin=bounds(axle);
+   assert.ok(cheek.min.z-strip.max.z>.09, 'both standards in front of the strip');
+   assert.ok(cheek.min.z-wheel.max.z>.09, 'roller behind the cheek');
+   near(cheek.min.z,base.max.z);
+   near(cheek.min.y,base.min.y);
+   near(standard.position.x,roller.position.x);
+   near(standard.position.y,roller.position.y);
+   near(axle.position.x,roller.position.x);
+   near(axle.position.y,roller.position.y);
+   assert.ok(pin.max.z>cheek.max.z && pin.min.z<wheel.min.z, 'axle spans cheek and roller');
   }
  }
  assert.ok(minimumBaseGap<.2,'the former base height must fail this sweep');

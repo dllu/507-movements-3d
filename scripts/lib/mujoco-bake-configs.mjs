@@ -193,7 +193,10 @@ export const bakeConfigs = {
     // Lower gear 23 teeth (driven), upper 29: both crank pins return
     // together only after 29 lower-gear turns (116 s).
     wrap: {'blocks.upper': {symmetry: 2 * Math.PI}, 'blocks.lower': {symmetry: 2 * Math.PI}},
-    maxLoopPeriods: 29, minLoopSeconds: 116, warmupPeriods: 2, searchPeriods: 3,
+    // Let both cranks return to their engraved positions after the first
+    // complete pattern. The exponential motor run-up costs 0.25 s of travel.
+    maxLoopPeriods: 29, minLoopSeconds: 116, warmupPeriods: 29, searchPeriods: 1,
+    startPhaseSeconds: 0.25,
     note: 'The lower gear turns at constant speed. With 23 and 29 teeth the two crank pins return together only after 29 lower-gear turns, so the loop is that whole 116 s traverse pattern; both gears are carried forward by whole turns.',
   },
   124: {

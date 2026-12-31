@@ -38,12 +38,13 @@ function audit() {
 }
 
 const shaftMesh=g=>g.userData.rotor.children.find(o=>o.isMesh);
-test('235 flat tappet hook and holding click lie in the star plane and their own noses clear it throughout',()=>{
+test('235 stepped tappet and holding click reach the star plane and their noses clear it throughout',()=>{
  const m=create({id:235}),d=m.root.userData,b=d.blocks,wheel=b.ratchet.userData.body,a=audit();let driveGap=0,holdGap=0;
  // No cross-pins: each nose is the rounded end of its flat plate.
  assert.equal(b.tappetNose.isMesh,undefined);assert.equal(b.holdingClickNose.isMesh,undefined);
  for(let i=0;i<=128;i++){m.update(i/128*4);m.root.updateMatrixWorld(true);const s=d.kinematics,wheelBox=new THREE.Box3().setFromObject(wheel);
-  for(const body of[b.tappetBody,b.holdingClickBody]){const box=new THREE.Box3().setFromObject(body);assert.ok(box.min.z>wheelBox.min.z&&box.max.z<wheelBox.max.z);a.check(body,wheel,'body/wheel');a.check(wheel,body,'wheel/body');}
+  for(const body of[b.tappetBody,b.holdingClickBody]){const box=new THREE.Box3().setFromObject(body);assert.ok(box.max.z < wheelBox.max.z);
+    assert.ok(box.max.z - Math.max(box.min.z, wheelBox.min.z) > 0.115, 'finite working depth');a.check(body,wheel,'body/wheel');a.check(wheel,body,'wheel/body');}
   const drive=a.check(b.tappetBody,wheel,'tappet proximity'),hold=a.check(b.holdingClickBody,wheel,'holding proximity');
   if(s.driveContact){driveGap=Math.max(driveGap,drive);assert.ok(drive<.0015,`drive ${i} ${drive}`);}
   if(s.wheelDwelling){holdGap=Math.max(holdGap,hold);assert.ok(hold<.0015);assert.ok(s.holdingTorque>0);}
@@ -81,18 +82,41 @@ test('235 keeps stable rendered buffers, clear display settings and the six-toot
  meshes.forEach((o,i)=>{assert.equal(o.geometry.attributes.position.array,buffers[i]);assert.ok(o.castShadow);for(const mat of[].concat(o.material))assert.equal(mat.fog,false);});assert.equal(d.geometry.toothCount,6);assert.equal(d.hideGround,true);assert.ok(d.minimumDisplayCycleSeconds>=6);assert.ok(m.cameraDirection.z>15);
 });
 
-test('235 tappet is one flat beak blade with a notched back, not an even-width rod',async()=>{
-  const {TAPPET_BLADE_235:B}=await import('../src/simulation/star-tappet-working-parts.js');
-  const d=create({id:235}).root.userData,g=d.geometry,polygons=d.blocks.tappetBody.geometry.userData.plate.polygons;
-  assert.equal(polygons.length,1,'one extrusion');
-  assert.equal(polygons[0].length,2,'outline plus the hinge bore');
-  const field=solidSurface(d.blocks.tappetBody.geometry),inside=(x,y)=>field.signedDistance(new THREE.Vector3(x,y,0))<0;
-  // The notch: a point between its two sides is open, the blade either side is solid.
-  const nx=B.notch[0]*g.tappetLength/2.0808,ny=B.notch[1];assert.ok(!inside(nx,ny-.06),'the notch is open');
-  assert.ok(inside(nx-.3,ny-.05)&&inside(nx,ny+.08),'blade material round the notch');
-  // Broad behind the beak (wider than the arm's half width), narrow at the beak.
-  let wide=0;for(let y=-.3;y<=.6;y+=.005)if(inside(1.0,y))wide+=.005;
-  assert.ok(wide>.4,`blade width ${wide}`);
-  let beak=0;for(let y=-.3;y<=.6;y+=.005)if(inside(g.tappetLength-.02,y))beak+=.005;
-  assert.ok(beak<.2,`beak width ${beak}`);
+test('235 has one closed, stepped tappet with a recessed tail and a broad notched blade', () => {
+  const m = create({id: 235});
+  const {blocks: b, geometry: g} = m.root.userData;
+  const geometry = b.tappetBody.geometry;
+  const p = geometry.attributes.position, edges = new Map();
+  const key = i => [p.getX(i), p.getY(i), p.getZ(i)].join(',');
+  for (let i = 0; i < p.count; i++) {
+    const from = key(i), to = key(i % 3 === 2 ? i - 2 : i + 1);
+    const edge = from < to ? from + '/' + to : to + '/' + from;
+    const list = edges.get(edge) ?? [];
+    list.push(from < to ? 1 : -1);
+    edges.set(edge, list);
+  }
+  for (const signs of edges.values()) {
+    assert.equal(signs.length, 2, 'every edge bounds just two triangles');
+    assert.equal(signs[0] + signs[1], 0, 'opposing winding');
+  }
+
+  // Cross sections in the rest frame of the arm, relative to the hinge.
+  const field = solidSurface(geometry);
+  const inside = (x, y, z) => field.signedDistance(new THREE.Vector3(x, y, z)
+    .applyAxisAngle(new THREE.Vector3(0, 0, 1), -g.tappetRestRelativeAngle)) < 0;
+  for (const z of [-0.4, -0.2, 0]) {
+    assert.ok(inside(1, -0.21, z) && inside(1, 0.21, z), 'full-depth projecting beak');
+    assert.ok(!inside(1.35, -0.155, z) && inside(1.35, -0.03, z), 'open notch');
+    assert.ok(inside(1.86, -0.45, z) && !inside(1.86, -0.22, z), 'narrow working tip');
+  }
+  assert.ok(!inside(0, 0, -0.4), 'through bore');
+  assert.ok(inside(0.18, 0, -0.4) && !inside(0.18, 0, -0.2), 'eye behind arm');
+  assert.ok(inside(-0.42, 0.39, -0.4) && !inside(-0.42, 0.39, 0), 'spring lobe behind arm');
+  const a = audit();
+  for (let i = 0; i <= 64; i++) {
+    m.update(4 * i / 64);
+    m.root.updateMatrixWorld(true);
+    a.check(b.carrierBody, b.tappetBody, 'arm end / moving shoulder');
+    a.check(b.tappetSpring.userData.mesh, b.tappetBody, 'spring / tail', false, true);
+  }
 });

@@ -359,15 +359,8 @@ function commonLiftPump(movement) {
   const lever = addRole(new THREE.Group(), 'hand-lever-rocking-on-fixed-pivot');
   lever.position.copy(leverPivot);
   root.add(lever);
-  const leverCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-leftLeverRadius, 0, 0),
-    new THREE.Vector3(-0.34, 0.08, 0),
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(1.12, -0.03, 0),
-    new THREE.Vector3(handleRadius, -0.16, 0),
-  ], false, 'centripetal');
   const leverArm = new THREE.Mesh(
-    new THREE.TubeGeometry(leverCurve, 72, 0.12, 14, false),
+    new THREE.BufferGeometry(),
     frameMaterial,
   );
   lever.add(leverArm);
@@ -381,12 +374,6 @@ function commonLiftPump(movement) {
   leverRodPin.scale.setScalar(0.70);
   leverRodPin.position.x = -leftLeverRadius;
   lever.add(leverRodPin);
-  const handleKnob = new THREE.Mesh(
-    new THREE.SphereGeometry(0.23, 28, 18),
-    darkMaterial,
-  );
-  handleKnob.position.set(handleRadius, -0.16, 0);
-  lever.add(handleKnob);
 
   const connectingRod = addRole(new THREE.Mesh(
     new THREE.CylinderGeometry(0.075, 0.075, 1, 20),

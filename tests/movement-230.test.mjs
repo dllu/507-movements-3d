@@ -51,6 +51,10 @@ test('movement 230 is the source two-plane quadrature crank coupling', () => {
   const model = createMovementModel(movement);
   const { blocks, fidelity, mechanism } = model.root.userData;
 
+  // Brown projects the circular front disks to ellipses about 1:2.
+  const widthRatio = Math.abs(model.cameraDirection.clone().normalize().z);
+  assert.ok(widthRatio > 0.44 && widthRatio < 0.54);
+  assert.ok(model.cameraDirection.x < 0 && model.cameraDirection.y > 0);
   assert.equal(movement.id, 230);
   assert.equal(movement.number, '230');
   assert.equal(movement.title, 'Quadrature Twin-Crank Shaft Coupling');

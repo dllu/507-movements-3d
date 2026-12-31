@@ -417,7 +417,7 @@ function diaphragmForcePump(movement) {
   standardPost.position.set(leverPivot.x, 2.08, -0.48);
   pivotStandard.add(standardPost);
   const standardFoot = new THREE.Mesh(
-    new THREE.BoxGeometry(0.74, 0.16, 0.76),
+    new THREE.BoxGeometry(0.74, 0.16, 0.68),
     frameMaterial,
   );
   standardFoot.position.set(leverPivot.x, 1.46, -0.48);
@@ -427,32 +427,11 @@ function diaphragmForcePump(movement) {
     'curved-hand-lever-rocking-about-fixed-left-pivot');
   lever.position.copy(leverPivot);
   root.add(lever);
-  // Pass 96: Brown's lever is one smooth curve, convex upward, from the grip
-  // through the fulcrum to the rod pin: a single circular arc through the
-  // grip, the pivot and the pin (it was a spline with an S inflection).
-  const leverCurve = (() => {
-    const grip = new THREE.Vector2(-2.55, -0.58), pin = new THREE.Vector2(leverPinRadius, 0);
-    const cx = pin.x / 2;
-    const cy = (grip.x ** 2 - 2 * grip.x * cx + grip.y ** 2) / (2 * grip.y);
-    const radius = Math.hypot(cx, cy);
-    const a0 = Math.atan2(grip.y - cy, grip.x - cx), a1 = Math.atan2(pin.y - cy, pin.x - cx);
-    return new THREE.CatmullRomCurve3(Array.from({ length: 49 }, (_, i) => {
-      const a = a0 + (a1 - a0) * i / 48;
-      return new THREE.Vector3(cx + radius * Math.cos(a), cy + radius * Math.sin(a), 0);
-    }), false, 'centripetal');
-  })();
   const leverBody = new THREE.Mesh(
-    new THREE.TubeGeometry(leverCurve, 84, 0.115, 18, false),
+    new THREE.BufferGeometry(),
     leverMaterial,
   );
   lever.add(leverBody);
-  const handGrip = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.16, 0.74, 26),
-    darkMaterial,
-  );
-  handGrip.rotation.x = Math.PI / 2;
-  handGrip.position.set(-2.58, -0.59, 0);
-  lever.add(handGrip);
   const leverPinMesh = new THREE.Mesh(
     new THREE.CylinderGeometry(0.14, 0.14, 0.58, 28),
     darkMaterial,

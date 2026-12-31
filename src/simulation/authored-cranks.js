@@ -15460,7 +15460,9 @@ function quadratureTwinCrankShaftCoupling() {
     root.userData.kinematics = state;
   };
   update(0);
-  const model = finish(root, update, new THREE.Vector3(-9, 4, 12.4));
+  // Brown's disks are about half as wide as they are tall. Looking along
+  // their faces also brings the exposed rear cranks clear of the rims.
+  const model = finish(root, update, new THREE.Vector3(-14, 3.4, 8));
   for (const object of root.userData.blocks.rotationIndexes) {
     object.castShadow = false;
     object.receiveShadow = false;
