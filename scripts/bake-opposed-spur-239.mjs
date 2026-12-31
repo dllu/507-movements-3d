@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import loadMujoco from '@mujoco/mujoco';
 import { createSpurStopPhysics } from '../src/simulation/opposed-spur-239-physics.js';
-import { interpolateSpurStops } from '../src/simulation/opposed-spur-239-motion.js';
+import { compressHinges } from './lib/compress-hinge-motion.mjs';
 
 const engine = await loadMujoco();
 const period = 6, offset = 0.45;
@@ -54,26 +54,7 @@ function run(timestep) {
   return rows;
 }
 
-// Refine near impacts until every native tick agrees within 10 microradians.
-function compress(rows) {
-  const keys = [rows[0]];
-  function fit(lo, hi) {
-    let error = 1e-5, split;
-    for (let i = lo + 1; i < hi; i++) {
-      const {q} = interpolateSpurStops(rows[lo], rows[hi], rows[i][0]);
-      for (let j = 0; j < 3; j++) {
-        const e = Math.abs(q[j] - rows[i][j+1]);
-        if (e > error) { error = e; split = i; }
-      }
-    }
-    if (split === undefined) keys.push(rows[hi]);
-    else { fit(lo, split); fit(split, hi); }
-  }
-  fit(0, rows.length - 1);
-  return keys.map(row => row.map(x => +x.toFixed(9)));
-}
-
-const rows = run(0.000125), motion = compress(rows);
+const rows = run(0.000125), motion = compressHinges(rows);
 if (process.argv.includes('--refine')) {
   const fine = run(0.0000625);
   const maxError = [1,2,3].map(j => Math.max(...rows.map((r,i) => Math.abs(r[j] - fine[2*i][j]))));

@@ -1,6 +1,6 @@
 // A flat leaf clamped up to 'start', with its last run from 'end' carried
-// by a turning part. Use the same stations that defined the extruded
-// outline. Rotate each centreline interval without changing its length,
+// by a turning part or a vertically sliding contact. Use the stations of
+// the extruded outline. Rotate each centreline interval without changing its length,
 // then carry the two edges with the local tangent. The prescribed end
 // rotation leaves two constraints (x,y), solved by two smooth corrections
 // to the tangent field that vanish at both ends of the flexing run.
@@ -16,11 +16,12 @@ export function rotatingLeaf(rest, start, end, pivot) {
       blend: t * t * (3 - 2 * t), f: Math.sin(Math.PI * t), g: Math.sin(2 * Math.PI * t),
     });
   }
-  let lastAngle;
-  function update(angle) {
-    if (angle === lastAngle) return line;
+  let lastAngle, lastDy;
+  function update(angle, dy = 0) {
+    if (angle === lastAngle && dy === lastDy) return line;
     lastAngle = angle;
-    target.copy(rest[end]).rotateAround(pivot, angle);
+    lastDy = dy;
+    target.copy(rest[end]).rotateAround(pivot, angle).y += dy;
     let a = 0, b = 0;
     for (let k = 0; k < 12; k += 1) {
       let xa = 0, xb = 0, ya = 0, yb = 0;
@@ -46,7 +47,7 @@ export function rotatingLeaf(rest, start, end, pivot) {
     }
     for (let i = start + 1; i < end; i += 1) turns[i] = (turns[i] + turns[i + 1]) / 2;
     for (let i = end; i < line.length; i += 1) {
-      line[i].copy(rest[i]).rotateAround(pivot, angle);
+      line[i].copy(rest[i]).rotateAround(pivot, angle).y += dy;
       turns[i] = angle;
     }
     return line;
@@ -54,12 +55,14 @@ export function rotatingLeaf(rest, start, end, pivot) {
   return { line, turns, update };
 }
 
-export function bentPlateLeaf(geometry, rest, start, end, pivot) {
+// A folded leaf may pass back over its own rigid stock. Limit the search
+// to the strip width in that case so distant stock vertices stay fixed.
+export function bentPlateLeaf(geometry, rest, start, end, pivot, maxOffset = Infinity) {
   const positions = geometry.attributes.position;
   const original = positions.array.slice();
   const station = new Uint16Array(positions.count);
   for (let i = 0; i < station.length; i += 1) {
-    let nearest = Infinity;
+    let nearest = maxOffset * maxOffset;
     for (let j = 0; j < rest.length; j += 1) {
       const r2 = (original[3 * i] - rest[j].x) ** 2 + (original[3 * i + 1] - rest[j].y) ** 2;
       if (r2 < nearest) {
@@ -69,8 +72,8 @@ export function bentPlateLeaf(geometry, rest, start, end, pivot) {
     }
   }
   const { line, turns, update: bend } = rotatingLeaf(rest, start, end, pivot);
-  function update(angle) {
-    bend(angle);
+  function update(angle, dy = 0) {
+    bend(angle, dy);
     for (let i = 0; i < station.length; i += 1) {
       const j = station[i];
       if (j <= start) continue;

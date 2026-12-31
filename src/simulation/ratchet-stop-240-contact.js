@@ -1,36 +1,87 @@
 import * as THREE from 'three';
-export const stop240Radius=.065,stop240SeatFraction=.35;
-// Wheel advance, in pitches, over one drive: it overshoots about 0.11 pitch
-// so the stop drops off the tip, then slips back onto the steep face.
-export const STOP240_OVERSHOOT=4;
-export function stop240Advance(q){const c=STOP240_OVERSHOOT;return{value:q+c*q**6*(1-q),first:1+c*(6*q**5-7*q**6),second:c*(30*q**4-42*q**5)};}
-// p96: stop C's top edge is serrated into two tooth spaces, as Brown draws
-// it. A plate engaged in two spaces cannot lift by turning about its own
-// hole, which lies between them (one tooth would rise as the other dives),
-// so C is carried on the free arm of its S-spring and rises bodily: it
-// turns about the spring's bend (plate pixels, the loop's centre), not about
-// the hole. The hole stays a plain drawn hole.
-export const C240_SPRING_BEND=[350,406],C240_SOURCE_SCALE=.014;
-export function stop240Definitions(definitions,profile){return definitions.map(stop=>{
- // The toe bears low on the steep face that rises from the tooth's root.
- const root=profile[stop.rootIndex*3],outer=profile[stop.rootIndex*3+1],tangent=outer.clone().sub(root).normalize(),normal=new THREE.Vector2(tangent.y,-tangent.x),point=root.clone().lerp(outer,stop240SeatFraction),center=point.clone().addScaledVector(normal,stop240Radius);
- let pivot=stop.pivot,hole=null,liftSign=stop.liftSign;
- if(stop.style==='spring'){hole=stop.pivot.clone();pivot=hole.clone().add(new THREE.Vector2((C240_SPRING_BEND[0]-stop.sourceJoint.x)*C240_SOURCE_SCALE,(stop.sourceJoint.y-C240_SPRING_BEND[1])*C240_SOURCE_SCALE));}
- const arm=center.clone().sub(pivot);
- // Lifting moves the toe outward from the wheel.
- if(hole)liftSign=Math.sign(center.clone().normalize().dot(new THREE.Vector2(-arm.y,arm.x)))||1;
- return{...stop,pivot,hole,liftSign,sourceArm:stop.arm.clone(),arm,armLength:arm.length(),restAngle:Math.atan2(arm.y,arm.x),seatedPoint:point,noseCenter:center,normal};
-});}
-export function stop240Contact(stop,lift,angle,outline){
- const a=stop.restAngle+stop.liftSign*lift,x=stop.pivot.x+stop.armLength*Math.cos(a),y=stop.pivot.y+stop.armLength*Math.sin(a),c=Math.cos(angle),s=Math.sin(angle),px=x*c+y*s,py=-x*s+y*c;
- let best=Infinity,point,edge,uBest,inside=false;
- for(let i=0,j=outline.length-1;i<outline.length;j=i++){
-  const a=outline[j],b=outline[i],dx=b.x-a.x,dy=b.y-a.y,u=Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/(dx*dx+dy*dy))),qx=a.x+u*dx,qy=a.y+u*dy,dist=Math.hypot(px-qx,py-qy);
-  if(dist<best){best=dist;point=[qx*c-qy*s,qx*s+qy*c];edge=j;uBest=u;}
-  if((a.y>py)!==(b.y>py)&&px<(b.x-a.x)*(py-a.y)/(b.y-a.y)+a.x)inside=!inside;
- }
- const normal=new THREE.Vector2((x-point[0])/best,(y-point[1])/best),world=new THREE.Vector2(...point);
- return{center:new THREE.Vector2(x,y),point:world,outwardNormal:normal,normalClearance:(inside?-best:best)-stop240Radius,
-  edgeCoordinate:uBest,edge:{index:edge,type:['reverse-lock-face','short-tip','rising-ramp'][edge%3],toothIndex:Math.floor(edge/3)},
-  retainingMoment:-world.x*normal.y+world.y*normal.x,openingMoment:stop.liftSign*((x-stop.pivot.x)*normal.y-(y-stop.pivot.y)*normal.x)};
+import { tangentArcs } from './tangent-profile.js';
+
+// Work in engraving pixels until the plate outlines have been drawn. The
+// root-to-tip edge leans *behind* the radius. The long edge runs all the way
+// to the next root. The tiny land keeps the sharp point a finite face.
+export const scale240 = .014;
+export const wheel240 = {
+  teeth: 20, mountPhase: THREE.MathUtils.degToRad(135),
+  rootRadius: 120 * scale240, outerRadius: 134.6 * scale240,
+  toothOuterStartPhase: -1.65 / 18, toothOuterEndPhase: -1.25 / 18,
+  boreRadius: 0.41, boreSegments: 128, depth: 0.28,
+};
+export const pixel240 = (x, y) => new THREE.Vector2((x - 214) * scale240, (234 - y) * scale240);
+const cam = [224,391,14];
+export const cam240 = { center: pixel240(cam[0],cam[1]), radius: cam[2] * scale240 };
+export const springAnchor240 = pixel240(255, 455);
+const toePixels = 1.6;
+const V = (x, y) => new THREE.Vector2(x, y);
+const circleAt = (p, r) => [p.x, p.y, r];
+const arc = (a, b, c) => tangentArcs([a,b,c], 128)[1].map(p => V(...p));
+const bezier = (a, b, c, d) => new THREE.CubicBezierCurve(a,b,c,d).getPoints(32);
+const toe = p => circleAt(p, toePixels);
+
+// Short straight lands leave the round toe along the undercut face.
+function hookOutline(p, t, n) {
+  const eye = [54,241,12], top = [133,104,4];
+  const hollow = circleAt(p.clone().addScaledVector(t,19).addScaledVector(n,-5.1), -3.5);
+  const end = arc(top, toe(p), hollow);
+  const inside = arc(toe(p), hollow, [78,177,0]);
+  const heel = arc([70,192,0], eye, [59,171,0]);
+  const tip = arc([100,123,0], top, toe(p));
+  return [...tip, ...end, ...inside,
+    ...bezier(inside.at(-1), V(89,152), V(70,199), heel[0]).slice(1),
+    ...heel.slice(1), ...bezier(heel.at(-1), V(53,187), V(89,129), tip[0]).slice(1,-1)];
+}
+
+function straightOutline(p, t, n) {
+  const eye = [476,144,15];
+  const top = circleAt(p.clone().addScaledVector(t,19).addScaledVector(n,1.4), 3);
+  const start = arc(toe(p),top,[373,106,0]);
+  const heel = arc([411,121,0],eye,[413,151,0]);
+  const end = arc([323,125,0],toe(p),top);
+  return [...start, ...bezier(start.at(-1), V(367,106), V(421,123), heel[0]).slice(1),
+    ...heel.slice(1), ...bezier(heel.at(-1), V(423,152), V(365,127), end[0]).slice(1),
+    ...end.slice(1)];
+}
+
+function catchOutline(p, t, n) {
+  const corner = circleAt(p.clone().addScaledVector(t,18).addScaledVector(n,-6.6), -5);
+  const end = arc([223,369,0], toe(p), corner);
+  const fillet = arc(toe(p), corner, cam);
+  const bearing = arc(corner, cam, [202,405,0]);
+  // A flat seat across the top of the leaf blends into the eccentric
+  // radius at the right. The long tail curls down into a rounded grip.
+  const tail = [V(202,405)];
+  const curve = (a,b,c) => tail.push(...bezier(tail.at(-1),a,b,c).slice(1));
+  curve(V(189,405), V(184,399), V(171,399));
+  curve(V(151,399), V(166,426), V(148,426));
+  curve(V(139,426), V(134,420), V(134,410));
+  curve(V(134,381), V(165,392), V(193,381));
+  curve(V(215,375), V(223,369), end[0]);
+  return [...end, ...fillet, ...bearing, ...tail.slice(0,-1)];
+}
+
+export function stops240(profile) {
+  return [
+    ['hook-gravity-stop', 'hook', [54,241], 0, 1, hookOutline],
+    ['straight-gravity-stop', 'straight', [476,144], 16, -1, straightOutline],
+    ['spring-pawl-stop', 'spring', [214,386], 8, -1, catchOutline],
+  ].map(([key, style, joint, rootIndex, liftSign, draw], index) => {
+    const root = profile[rootIndex * 3], outer = profile[rootIndex * 3 + 1];
+    const tangent = outer.clone().sub(root).normalize();
+    const normal = V(tangent.y, -tangent.x);
+    // Fit the same round tip to the ramp and retaining face with the
+    // contact allowance used by the two collision surfaces.
+    const prev = profile[(rootIndex * 3 + profile.length - 1) % profile.length];
+    const ramp = root.clone().sub(prev).normalize(), other = V(ramp.y,-ramp.x);
+    const offset = toePixels * scale240 + .0008;
+    const seat = root.clone().addScaledVector(tangent, offset * (1 - normal.dot(other)) / tangent.dot(other));
+    const center = seat.clone().addScaledVector(normal, offset);
+    const pivot = pixel240(...joint), arm = center.clone().sub(pivot);
+    const outline = draw(V(214 + center.x / scale240, 234 - center.y / scale240),
+      V(tangent.x,-tangent.y), V(normal.x,-normal.y)).map(p => pixel240(p.x,p.y).sub(pivot));
+    return {key, style, index, pivot, joint, liftSign, rootIndex, seat, center, arm, outline};
+  });
 }

@@ -9836,7 +9836,7 @@
       "mujoco": {
         "mode": "baked",
         "evidence": "scripts/bake-opposed-spur-239.mjs",
-        "note": "Three hinged bodies under applied torque. The browser interpolates a six-second MuJoCo recording. Disabling contact in the live study leaves the wheel spinning at both catches."
+        "note": "Three hinged bodies under applied torque. The browser interpolates a six-second MuJoCo recording. Disabling contact in the live study leaves the wheel spinning at both catches. Pass 127 shares hinge interpolation and compression with 240. Regeneration reproduced the recording byte for byte."
       },
       "updatedOn": "2026-12-31",
       "visibleFlaws": "",
@@ -9847,20 +9847,19 @@
       "id": 240,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex (GPT-6) — depth review",
-        "reviewPass": 124,
+        "reviewer": "Codex (GPT-6)",
+        "reviewPass": 127,
         "reviewedOn": "2026-12-31",
-        "evidence": "docs/p124-depth-review.md",
-        "note": "The wheel has a fitted circular seat behind the central boss. The three stops retain their travel."
+        "evidence": "docs/ratchet-stop-240-review.md",
+        "note": "Compared the old and new front views to Brown’s engraving. Rechecked the hook, tapered arm and pinned C in close and oblique views through lift, drop and seating. C now bears on the folded leaf throughout the stroke."
       },
       "intersections": {
         "status": "sampled-clear",
         "evidence": [
           "docs/ratchet-stop-240-review.md",
-          "docs/springs-catches.md",
-          "docs/p124-depth-review.md"
+          "docs/springs-catches.md"
         ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. Final visible geometry totals **8,564 triangles**. Root's integrated CPU screen measured 83 ms construction and 1.28 ms P95 update, with no scene or buffer growth. Root performs source/default/oblique and packaged browser checks centrally; those measurements and sampled checks are not exhaustive collision or performance certification. Pass-49 relative-motion screen reports 0.042 solid overlap (spring-pawl-stop-source-shaped-body x spring-pawl-curved-leaf-spring/CylinderGeometry); unclassified, may be intended contact. Pass 122. Checked strip interval lengths and face orientation through the lift. Pass 124. Checked the full circular hub opening and 129 production poses. No solid or coaxial penetration was reported."
+        "note": "Pass 127. No penetrating pair in 513 production poses. Checked the three wheel contacts in both directions at 129 poses, five journals at 17 poses and the moving heel against the leaf at 65 poses. The largest sampled heel gap was below 0.0000004. These checks cover sampled interfaces."
       },
       "references": [
         "docs/ratchet-stop-240-review.md",
@@ -9885,13 +9884,13 @@
         "docs/p124-depth-review.md"
       ],
       "mujoco": {
-        "mode": "none",
-        "evidence": "src/simulation/authored-intermittent-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 122 retains the existing production route. The spring shape follows geometric constraints. Pass 124. Production motion remains kinematic."
+        "mode": "baked",
+        "evidence": "scripts/generate-ratchet-stop-240-paths.mjs",
+        "note": "Pass 127. Four hinges with wheel contact, gravity, spring torque and a reversing shaft load. The browser plays a two-second recording and bends the constant-length leaf to meet C. Without contact the wheel rolls past the seat."
       },
       "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Teeth rise steeply and run back down long ramps as drawn, locking clockwise; each stroke overshoots about 0.11 pitch and slips back so each stop drops fully into the root. p96: stop C is Brown's broad block whose top edge is serrated into two tooth spaces (the wheel's outline offset 0.012, cut flat at the toe's depth). Because a plate seated in two spaces cannot lift about a pin between them, C rides on the free arm of its S-spring and rises bodily, prescribed as a turn about the spring's bend; its drawn hole is a plain hole; the S-spring is a separate band from its anchored eye whose bend is constrained by the lift; lift, drop and backlash are prescribed; the retaining reactions need gravity or spring preload. p90: the stops are broad flat plates with eyes and small collars; the straight stop is a straight plate. p93: all three gravity stops ride the teeth every stroke; stop C is smooth. p99: C's handle is a slim neck and knob on Brown's line; the space above the neck is open. p104: shaft trimmed; 18 teeth kept (the plate suggests about 20, but all three stops and their paths are cut to the 20° pitch: 20 teeth make stop C cut into the wheel). p122. The prescribed stop angle sets the end rotation of the inextensible strip. p124. Existing spring return and stop behavior retained.",
+      "limits": "The plate compares three alternatives. Running them together, the 20 equally spaced teeth, hidden contours and drive timing are inferred. The contacts are frictionless with a small margin. C uses an ideal spring force and a geometrically constrained leaf. Material stresses, vibration and holding capacity under other loads remain unverified.",
       "assessment": "reasonable"
     },
     {

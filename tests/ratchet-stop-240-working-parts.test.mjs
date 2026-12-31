@@ -38,65 +38,111 @@ function audit() {
 }
 
 const shaftMesh=g=>g.userData.rotor.children.find(o=>o.isMesh);
-test('240 flat stops lie in the wheel plane and their own toes clear it and seat on retaining faces',()=>{
- const m=create({id:240}),d=m.root.userData,b=d.blocks,p=d.workingParts,a=audit();let maximumSeatedGap=0;
- const bodies=[b.hookGravityStopBody,b.straightGravityStopBody,b.springPawlStopBody];
- // No cross-pins: each toe is the rounded end of its flat plate.
- for(const nose of p.noses)assert.equal(nose.isMesh,undefined);
- const poses=[...Array.from({length:129},(_,i)=>i/128),...p.stops.flatMap((s,i)=>[(i+.24)/3,(i+.78)/3])];
- for(const q of poses){m.update((q-d.geometry.initialCycleCoordinate)*6);m.root.updateMatrixWorld(true);const s=d.kinematics,wheelBox=new THREE.Box3().setFromObject(b.wheelBody);
-  for(let i=0;i<3;i++){const body=bodies[i],box=new THREE.Box3().setFromObject(body);assert.ok(box.min.z>wheelBox.min.z&&box.max.z<wheelBox.max.z,'stop inside the tooth band');
-   const gap=a.check(body,b.wheelBody,'stop/wheel');a.check(b.wheelBody,body,'wheel/stop');
-   if(s.pawls[i].engaged&&s.wheelDwelling){maximumSeatedGap=Math.max(maximumSeatedGap,gap);assert.ok(gap<.0015);}
-   for(let j=0;j<3;j++)if(i!==j)a.check(body,bodies[j],'stop/stop');
+test('240 checks both sides of all three wheel interfaces under lift and reverse load', () => {
+  const m = create({id:240}), d = m.root.userData, {blocks:b, workingParts:p} = d, a = audit();
+  const bodies = p.stops.map(({mesh}) => mesh);
+  let maximumSeatedGap = 0;
+  for (let i = 0; i <= 128; i++) {
+    const t = d.geometry.cyclePeriod*i/128;
+    m.update(t);
+    m.root.updateMatrixWorld(true);
+    const wheelBox = new THREE.Box3().setFromObject(b.wheelBody);
+    for (const [j,body] of bodies.entries()) {
+      const box = new THREE.Box3().setFromObject(body);
+      assert.ok(box.min.z > wheelBox.min.z && box.max.z < wheelBox.max.z);
+      const gap = a.check(body, b.wheelBody, 'stop/wheel');
+      a.check(b.wheelBody, body, 'wheel/stop');
+      if (t < .18 || t > 1.7) maximumSeatedGap = Math.max(maximumSeatedGap,gap);
+      for (const other of bodies) if (other !== body) a.check(body,other,'stop/stop');
+      assert.equal(p.stops[j].group.position.z, 0);
+    }
   }
- }console.log({maximumSeatedGap,...a.report()});
+  console.log({maximumSeatedGap,...a.report()});
+  assert.ok(maximumSeatedGap < .001);
 });
-test('240 each actual retaining face resists reverse rotation but needs closing preload',()=>{
- const m=create({id:240}),d=m.root.userData,b=d.blocks;let maximum=-Infinity;
- for(let i=0;i<3;i++){m.update(((i+.24)/3-d.geometry.initialCycleCoordinate)*6);m.root.updateMatrixWorld(true);const c=d.kinematics.pawls[i].finiteContact;
-  const world=new THREE.Vector3(c.point.x,c.point.y,b.wheel.position.z),local=world.clone().applyMatrix4(b.wheelBody.matrixWorld.clone().invert()),point=new THREE.Vector3();let best=Infinity,normal;
-  for(const t of surfaceTriangles(b.wheelBody.geometry)){const gap=t.closestPointToPoint(local,point).distanceTo(local);if(gap<best){best=gap;normal=t.getNormal(new THREE.Vector3());}}
-  normal.transformDirection(b.wheelBody.matrixWorld);const moment=-world.x*normal.y+world.y*normal.x;assert.ok(best<1e-6);assert.ok(moment>1.4,`moment ${moment}`); // the steep faces meet a clockwise turn;  // Brown's 1.9-radius wheelassert.ok(c.openingMoment>0);maximum=Math.max(maximum,-moment);
- }assert.equal(d.dynamics.selfLocking,false);assert.equal(d.dynamics.forceValidated,false);console.log({leastRetainingMoment:maximum});
+
+test('240 retaining faces oppose clockwise rollback and push the stops towards their seats', () => {
+  const m = create({id:240}), {geometry:g, blocks:b} = m.root.userData;
+  m.update(0);
+  m.root.updateMatrixWorld(true);
+  const faces = surfaceTriangles(b.wheelBody.geometry), point = new THREE.Vector3();
+  for (const {seat,pivot,liftSign} of g.stopDefinitions) {
+    const local = new THREE.Vector3(seat.x,seat.y,0).applyMatrix4(b.wheelBody.matrixWorld.clone().invert());
+    let best = Infinity, normal;
+    for (const triangle of faces) {
+      const gap = triangle.closestPointToPoint(local,point).distanceTo(local);
+      if (gap < best) { best = gap; normal = triangle.getNormal(new THREE.Vector3()); }
+    }
+    normal.transformDirection(b.wheelBody.matrixWorld);
+    assert.ok(best < 1e-6);
+    assert.ok(-seat.cross(normal) > 1.5);
+    assert.ok(seat.clone().sub(pivot).cross(normal) * liftSign < -.4);
+  }
 });
-test('240 selection, free-run and drop stay continuous and clear across all three alternatives',()=>{
- const m=create({id:240}),d=m.root.userData;let previous,maxStep=0,minimum=Infinity;
- for(let i=0;i<=8192;i++){const s=d.stateAtCycleCoordinate(i/8192);for(let k=0;k<3;k++){const p=s.pawls[k];minimum=Math.min(minimum,p.finiteContact.normalClearance);assert.ok(p.finiteContact.normalClearance>.0003);
-  if(previous){const step=Math.abs(p.angleDelta-previous.pawls[k].angleDelta);maxStep=Math.max(maxStep,step);assert.ok(step<.0075);}
- }previous=s;}console.log({minimumWorkingCircleGap:minimum,maxAngularStep:maxStep});
+
+test('240 the actual flat spring meets the heel throughout the stroke and clears the wheel', () => {
+  const m = create({id:240}), {blocks:b, geometry:g} = m.root.userData;
+  const a = audit(), body = b.springPawlStopBody;
+  let maxGap = 0;
+  for (let i = 0; i <= 64; i++) {
+    m.update(g.cyclePeriod*i/64);
+    m.root.updateMatrixWorld(true);
+    a.check(b.sSpring,body,'spring/heel',false,true);
+    a.check(b.sSpring,b.wheelBody,'spring/wheel',false,true);
+    // Rebuild the independent triangle index on each deformed leaf.
+    const gap = audit().check(body,b.sSpring,'heel/spring');
+    maxGap = Math.max(maxGap,gap);
+  }
+  console.log({maxGap,...a.report()});
+  assert.ok(maxGap < .000002);
 });
-test('240 finite pivot and hub bores clear their actual shafts',()=>{
- const m=create({id:240}),d=m.root.userData,b=d.blocks,p=d.workingParts,a=audit(),shafts=[b.hookGravityStopPivot,b.straightGravityStopPivot],bodies=[b.hookGravityStopBody,b.straightGravityStopBody];
- // p96: C has no pin; its drawn hole is plain and it rides on its S-spring.
- assert.equal(b.springPawlStopPivot.parent,null);assert.equal(p.collars.length,2);
- for(let i=0;i<=16;i++){m.update((i/16-d.geometry.initialCycleCoordinate)*6);m.root.updateMatrixWorld(true);shafts.forEach((s,j)=>{a.check(shaftMesh(s),p.collars[j],'stop collar',true);a.check(shaftMesh(s),bodies[j],'stop pivot',true);});a.check(shaftMesh(b.wheelShaft),b.wheel.userData.hub,'wheel hub',true);}
- console.log(a.report());
+
+test('240 fitted shafts run through all three plates, the fixed eye and the wheel hub', () => {
+  const m = create({id:240}), {blocks:b, geometry:g} = m.root.userData;
+  const a = audit();
+  for (let i = 0; i <= 16; i++) {
+    m.update(g.cyclePeriod*i/16);
+    m.root.updateMatrixWorld(true);
+    for (const name of ['hookGravityStop','straightGravityStop','springPawlStop']) {
+      const shaft = b[name + 'Pivot'];
+      assert.ok(shaft.position.equals(b[name].position));
+      a.check(shaftMesh(shaft),b[name + 'Body'],'pivot',true);
+    }
+    a.check(shaftMesh(b.wheelShaft),b.wheel.userData.hub,'wheel hub',true);
+    a.check(shaftMesh(b.sSpringAnchorPin),b.sSpring,'spring eye',true);
+  }
+  console.log(a.report());
+  for (const gap of Object.values(a.report().minima)) assert.ok(gap > .0037 && gap < .0041);
 });
-test('240 keeps stable scene buffers and source comparison display settings',()=>{
- const m=create({id:240}),d=m.root.userData,meshes=[];m.root.traverse(o=>{if(o.isMesh)meshes.push(o);});const buffers=meshes.map(o=>o.geometry.attributes.position.array);for(let i=0;i<=32;i++)m.update(i/32*6);
- meshes.forEach((o,i)=>{assert.equal(o.geometry.attributes.position.array,buffers[i]);assert.ok(o.castShadow);for(const mat of[].concat(o.material))assert.equal(mat.fog,false);});assert.equal(d.hideGround,true);assert.ok(m.cameraDirection.z>15);assert.ok(d.minimumDisplayCycleSeconds>=12);assert.equal(d.transmission.sourceIsComparisonPlate,true);
+
+test('240 C has one entering tip and open space above and below the curled grip', () => {
+  const m = create({id:240}), {blocks:b, geometry:g} = m.root.userData;
+  m.update(0);
+  m.root.updateMatrixWorld(true);
+  const c = b.springPawlStopBody;
+  const polygons = c.geometry.userData.plate.polygons;
+  assert.equal(polygons.length,1);
+  assert.equal(polygons[0].length,2);
+  const ring = polygons[0][0].map(([x,y]) => new THREE.Vector3(x,y,0).applyMatrix4(c.matrixWorld));
+  const deep = ring.map(p => p.length() < g.wheelOuterRadius-.1);
+  assert.equal(deep.filter((v,i) => v && !deep.at(i-1)).length,1);
+  const shape = solidSurface(c.geometry);
+  const inv = c.matrixWorld.clone().invert();
+  const at = (x,y) => shape.inside(new THREE.Vector3((x-214)*.014,(234-y)*.014,0).applyMatrix4(inv));
+  for (const p of [[155,377],[173,410],[214,386]]) assert.equal(at(...p),false);
+  for (const p of [[148,411],[168,394],[202,388]]) assert.equal(at(...p),true);
 });
-test('240 stop C is one broad block whose top edge sits in two tooth spaces',()=>{
- const m=create({id:240}),d=m.root.userData,b=d.blocks,c=d.workingParts.stops[2],g=d.geometry;
- const polygons=b.springPawlStopBody.geometry.userData.plate.polygons;assert.equal(polygons.length,1);
- m.update(0);m.root.updateMatrixWorld(true);
- // At the dwell C's outline reaches below the tip circle in two separate
- // tooth spaces (its own two teeth), one pitch apart.
- const v=new THREE.Vector3(),angles=[];
- for(const[x,y]of polygons[0][0]){v.set(x,y,0).applyMatrix4(b.springPawlStopBody.matrixWorld);const r=Math.hypot(v.x,v.y);if(r<g.wheelOuterRadius-.1)angles.push(Math.atan2(v.y,v.x));}
- const sorted=angles.sort((a,b)=>a-b),groups=[[sorted[0]]];for(const a of sorted.slice(1))(a-groups.at(-1).at(-1)>.05?groups.push([a]):groups.at(-1).push(a));
- assert.equal(groups.length,2,'two teeth');const mid=groups.map(q=>(q[0]+q.at(-1))/2);assert.ok(Math.abs(Math.abs(mid[1]-mid[0])-g.toothPitch)<.08,`teeth ${mid}`);
- assert.ok(c.hole&&c.pivot.distanceTo(c.hole)>1);
-});
-test('240 p99: stop C hangs its knob from a slim neck; the space above the neck (lettered C) is open',()=>{
- const m=create({id:240}),d=m.root.userData,b=d.blocks,g=d.geometry;
- m.update(0);m.root.updateMatrixWorld(true);
- const rootInverse=m.root.matrixWorld.clone().invert(),v=new THREE.Vector3();
- const ring=b.springPawlStopBody.geometry.userData.plate.polygons[0][0].map(([x,y])=>{v.set(x,y,0).applyMatrix4(b.springPawlStopBody.matrixWorld).applyMatrix4(rootInverse);return[v.x,v.y];});
- const inside=([x,y])=>{let r=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],c=ring[j];if((a[1]>y)!==(c[1]>y)&&x<(c[0]-a[0])*(y-a[1])/(c[1]-a[1])+a[0])r=!r;}return r;};
- // Plate-local pixels (x4 about Brown's C at plate px 130, 330), as in C240_PLATE.
- const world=([x,y])=>[(130+x/4-g.sourceImageCenter.x)*g.sourceScale,(g.sourceImageCenter.y-(330+y/4))*g.sourceScale];
- for(const p of [[100,190],[130,170],[60,215]])assert.equal(inside(world(p)),false,`open above the neck at ${p}`);
- for(const p of [[60,320],[150,240],[300,230]])assert.equal(inside(world(p)),true,`solid at ${p}`);
+
+test('240 keeps stable buffers and an unobstructed comparison view', () => {
+  const m = create({id:240}), d = m.root.userData, buffers = new Map();
+  m.root.traverseVisible(o => { if (o.isMesh) buffers.set(o,o.geometry.attributes.position.array); });
+  for (let i = 0; i <= 32; i++) m.update(i/32*d.geometry.cyclePeriod);
+  for (const [o,buffer] of buffers) {
+    assert.equal(o.geometry.attributes.position.array,buffer);
+    assert.ok(o.castShadow);
+    assert.equal(o.material.fog,false);
+  }
+  assert.equal(d.hideGround,true);
+  assert.ok(m.cameraDirection.z > 15);
+  assert.ok(d.minimumDisplayCycleSeconds >= 3);
 });

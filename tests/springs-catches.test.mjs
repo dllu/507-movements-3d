@@ -57,10 +57,17 @@ for (const id of [235, 240, 247, 251, 267, 278]) {
       } else if (id === 240 || id === 267) {
         const mesh = id === 240 ? b.sSpring : b.springs[0].userData.leaf;
         line = id === 240 ? d.sSpring240.centerline : b.springs[0].userData.centerline;
-        const pivot = id === 240 ? new Vector2().copy(b.springPawlStop.position).sub(b.sSpring.position) : new Vector2();
-        const turn = id === 240 ? s.pawls[2].angleDelta : s.armPivotAngle;
-        const end = (first ?? line).at(-1).clone().rotateAround(pivot, turn);
-        assert.ok(line.at(-1).distanceTo(end) < 1e-8);
+        if (id === 240) {
+          const pivot = new Vector2().copy(b.springPawlStop.position);
+          const cam = g.springCam.center.clone().rotateAround(pivot, s.pawls[2].angleDelta);
+          const surface = line.at(-1).y + d.sSpring240.halfThickness;
+          assert.ok(Math.abs(surface - (cam.y - g.springCam.radius)) < .0001);
+          assert.ok(line.at(-1).x < cam.x && cam.x < line.at(-2).x);
+          assert.equal(line.at(-1).y, line.at(-2).y);
+        } else {
+          const end = (first ?? line).at(-1).clone().rotateAround(new Vector2(), s.armPivotAngle);
+          assert.ok(line.at(-1).distanceTo(end) < 1e-8);
+        }
         const next = faceAreas(mesh);
         areas ??= next;
         assert.ok(next.every((area, j) => area * areas[j] > 0), 'inverted plate triangle');

@@ -1,34 +1,70 @@
-// Offline bounded, prescribed free-run/drop; Node18+ and project npm deps.
-import assert from 'node:assert/strict';import{readFile,writeFile}from'node:fs/promises';
-import{createAuthoredIntermittentMovement as create}from'../src/simulation/authored-intermittent.js';
-import{stop240Definitions,stop240Contact,stop240Advance}from'../src/simulation/ratchet-stop-240-contact.js';
-const wheelAt=q=>stop240Advance(q).value;
-const d=create({id:240}).root.userData,g=d.geometry,stops=stop240Definitions(g.stopDefinitions,g.localProfilePoints),N=512,step=.002,width=401,limit=5;
-// Each stop is a flat plate in the wheel's plane, so its whole outline (not
-// only the toe circle) must clear the teeth. Only outline points that can
-// reach the tip circle are tested against the wheel, and every tooth vertex
-// against the plate. p96: stop C's serrated edge (two teeth) is also
-// checked whole between samples, since it drops fast off the tip.
-const bodies=[d.blocks.hookGravityStopBody,d.blocks.straightGravityStopBody,d.blocks.springPawlStopBody].map(m=>{const polygons=m.geometry.userData.plate.polygons;assert.equal(polygons.length,1,'each stop is one plate');return polygons[0][0].map(([x,y])=>({x,y}));});
-const wheelOutline=g.localProfilePoints.filter((p,i,a)=>!i||p.distanceTo(a[i-1])>1e-9);
-const signed=(ring,px,py)=>{let best=Infinity,inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[j],b=ring[i],dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;if(l<1e-18)continue;const u=Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/l));best=Math.min(best,Math.hypot(px-a.x-u*dx,py-a.y-u*dy));if((a.y>py)!==(b.y>py)&&px<(b.x-a.x)*(py-a.y)/(b.y-a.y)+a.x)inside=!inside;}return inside?-best:best;};
-// C's serrated edge reaches farther from its turning centre than its toe.
-const reach=stops.map((stop,i)=>stop.hole?Math.max(...bodies[i].map(p=>Math.hypot(p.x,p.y)))+.05:stop.armLength+.5);
-export function bodyGap240(stop,lift,wheelAngle){
- const ring=bodies[stop.index],a=stop.liftSign*lift,ca=Math.cos(a),sa=Math.sin(a),cw=Math.cos(wheelAngle),sw=Math.sin(wheelAngle),R=g.wheelOuterRadius+.02;let gap=Infinity;
- for(const p of ring){const x=stop.pivot.x+ca*p.x-sa*p.y,y=stop.pivot.y+sa*p.x+ca*p.y;if(x*x+y*y>R*R)continue;gap=Math.min(gap,signed(wheelOutline,x*cw+y*sw,-x*sw+y*cw));}
- for(const q of wheelOutline){const x=q.x*cw-q.y*sw-stop.pivot.x,y=q.x*sw+q.y*cw-stop.pivot.y;if(x*x+y*y>reach[stop.index]**2)continue;gap=Math.min(gap,signed(ring,ca*x+sa*y,-sa*x+ca*y));}
- return gap;
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import loadMujoco from '@mujoco/mujoco';
+import { createAuthoredIntermittentCoreMovement as create } from '../src/simulation/authored-intermittent-core.js';
+import { makeRatchet240Physics } from '../src/simulation/ratchet-stop-240-physics.js';
+import { compressHinges } from './lib/compress-hinge-motion.mjs';
+
+const engine = await loadMujoco(), model = create({id:240}).root.userData;
+const period = 2, pitch = model.geometry.toothPitch;
+
+function run(timestep) {
+  const sim = makeRatchet240Physics(engine, model, timestep);
+  const {data} = sim, count = Math.round(period/timestep), rows = [];
+  let minimum = Infinity;
+  const seated = new Set();
+  try {
+    // Discard one settling cycle, then remove its single tooth of rotation.
+    for (let tick = 0; tick <= 2*count; tick++) {
+      if (tick >= count) {
+        const t = (tick-count)*timestep;
+        const row = [t, ...data.qpos, ...data.qvel];
+        row[1] -= pitch;
+        rows.push(row);
+        if (data.ncon) {
+          const contacts = data.contact;
+          try {
+            for (let j = 0; j < contacts.size(); j++) {
+              const contact = contacts.get(j);
+              try {
+                minimum = Math.min(minimum, contact.dist);
+                if (t > 1.8) seated.add(Math.max(sim.model.geom_bodyid[contact.geom1], sim.model.geom_bodyid[contact.geom2]));
+              } finally { contact.delete(); }
+            }
+          } finally { contacts.delete(); }
+        }
+      }
+      sim.step();
+    }
+    for (const {style} of model.geometry.stopDefinitions) assert.ok(seated.has(sim.id('mjOBJ_BODY', style)), style);
+  } finally { sim.dispose(); }
+  const last = [period, ...rows[0].slice(1)];
+  last[1] += pitch;
+  const closure = Math.max(...last.map((v,i) => Math.abs(v - rows.at(-1)[i])));
+  console.log({timestep, closure, minimum});
+  assert.ok(minimum > 0 && closure < 1e-5);
+  assert.ok(Math.abs(rows[0][1]) < 1e-5 && Math.abs(rows[0][5]) < 1e-5);
+  rows[rows.length-1] = last;
+  return rows;
 }
-const paths=stops.map(stop=>{let costs=new Float64Array(width).fill(Infinity);costs[0]=0;const parents=[];
- for(let i=1;i<=N;i++){const next=new Float64Array(width).fill(Infinity),back=new Int16Array(width).fill(-1);
-  for(let j=0;j<width;j++){if(i===N&&j)continue;const lift=j*step,gap=Math.min(stop240Contact(stop,lift,g.toothPitch*wheelAt(i/N),g.localProfilePoints).normalClearance,bodyGap240(stop,lift,g.toothPitch*wheelAt(i/N)));if(gap<(i===N?-1e-10:.00035))continue;
-   for(let k=Math.max(0,j-limit);k<=Math.min(width-1,j+limit);k++){if(!Number.isFinite(costs[k]))continue;let clear=true;
-    for(const f of[.25,.5,.75]){const l=(k+(j-k)*f)*step,w=g.toothPitch*wheelAt((i-1+f)/N);if(stop240Contact(stop,l,w,g.localProfilePoints).normalClearance<-.0001||(stop.hole&&bodyGap240(stop,l,w)<.0001)){clear=false;break;}}
-    if(!clear)continue;const cost=costs[k]+lift*lift+.5*((j-k)*step)**2;if(cost<next[j]){next[j]=cost;back[j]=k;}
-   }
-  }if(!next.some(Number.isFinite))throw Error(`${stop.key}: no path ${i/N}`);costs=next;parents.push(back);
- }assert.ok(Number.isFinite(costs[0]));const angles=Array(N+1);angles[N]=0;let j=0;for(let i=N;i>0;i--){j=parents[i-1][j];angles[i-1]=j*step;}return angles;
-});
-const data={samples:N+1,step,maximumSlope:limit*step*N,paths};const text=`// Generated by scripts/generate-ratchet-stop-240-paths.mjs.\nexport default ${JSON.stringify(data)};\n`,file=new URL('../src/simulation/baked/ratchet-stop-240-paths.js',import.meta.url);
-if(process.argv.includes('--check'))assert.equal(await readFile(file,'utf8'),text);else await writeFile(file,text);console.log({bytes:text.length,maxima:paths.map(p=>Math.max(...p))});
+
+const rows = run(.0000625), motion = compressHinges(rows);
+// Rounding the final angle independently would introduce a jump at the seam.
+motion.at(-1)[1] = motion[0][1] + pitch;
+if (process.argv.includes('--refine')) {
+  const fine = run(.00003125);
+  const maxError = [1,2,3,4].map(j => Math.max(...rows.map((r,i) => Math.abs(r[j] - fine[2*i][j]))));
+  const control = makeRatchet240Physics(engine, model);
+  try {
+    control.model.opt.disableflags |= engine.mjtDisableBit.mjDSBL_CONTACT.value;
+    while (control.data.time < 1.8) control.step();
+    const freeSpeed = control.data.qvel[0];
+    console.log({maxError, freeSpeed});
+    assert.ok(freeSpeed < -.4 && maxError.every(e => e < .003));
+  } finally { control.dispose(); }
+}
+const target = new URL('../src/simulation/baked/ratchet-stop-240-paths.js', import.meta.url);
+const result = '// Generated by scripts/generate-ratchet-stop-240-paths.mjs.\nexport default ' + JSON.stringify(motion) + ';\n';
+if (process.argv.includes('--check')) assert.equal(await readFile(target, 'utf8'), result);
+else await writeFile(target, result);
+console.log({keys:motion.length, bytes:result.length});

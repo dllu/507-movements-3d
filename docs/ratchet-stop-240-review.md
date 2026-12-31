@@ -1,50 +1,92 @@
-# Movement 240: three alternative ratchet stops
+# Movement 240 · Three ratchet-wheel stop varieties
 
-This bounded correction adds real working toes and bored interfaces to the hook, straight gravity stop and spring stop. The alternatives retain the source comparison layout and are selected one at a time. Their free-running lift/drop and selection remain prescribed; this is not an unlimited-load or passive-dynamics validation.
+Codex (GPT-6), pass 127, 2026-12-31. This review replaces the earlier
+eighteen-tooth construction and prescribed lift tables.
 
-## Source and reconstruction
+## Reading the engraving
 
-[Brown's movement 240](https://507movements.com/mm_240.html) is a comparison of ratchet stops. It does not specify an input actuator or timing. The fetched source contains no animation canvas, inline `add_model` registration or `mm_present` assignment. The engraving supplies the hook, straight stop, lower spring arrangement and shared wheel. The existing eighteen-tooth wheel and source pivot locations are retained; tooth dimensions and demonstration timing remain inferred.
+Brown's [plate](../public/engravings/mm_240.png) and [caption](https://507movements.com/mm_240.html)
+compare three ways to check reverse rotation. There is no registered 2D
+animation. I compared the earlier and revised models in the source view,
+in detail at C and at the upper stops, and obliquely at rest and near
+maximum lift. I used the visible contours in the crop from (0, 70) to
+(525, 516) with 1.25 px simplification. Concealed edges and the drive are
+inferred.
 
-Previously every working body was 0.0484 model units in front of the wheel, so the point-contact animation did not create finite engagement. Each alternative now has a rounded stepped toe spanning Z −0.03 through 0.43 against the wheel's −0.16 through 0.16 layer. Its nominal center is offset 0.065 from the actual retaining face, with an actual radius of 0.0645. The seat is midway along the useful face rather than at its ambiguous root corner. A short plate connects the toe to the existing source-shaped backing body. These extensions are inferred finite geometry, not exact engraving contours.
+- The visible tips suggest about 20 teeth. I regularized the pitch at 18°
+  about (214, 234), with radii of 120 and 134.6 engraving pixels. The
+  short face leans back 1.65° from the root radius, with a 0.4° land and
+  a long straight ramp to the next root. The earlier short face leaned
+  the other way. The equal pitch shifts the three working tips by up to
+  twelve pixels from the sketched corners.
+- A curved hook at (54, 241) and a gently tapered gravity stop at (476, 144)
+  each end in a single rounded tip. Both plates, C and the wheel share a
+  centre plane. Their eyes have through bores and fitted pins.
+- I read the extra zigzag above C as the wheel edge. C has one working tip,
+  a pin at (214, 386) and an open curled handle. The top edge clears the
+  preceding tooth as the handle rises. Its flat underside blends into a
+  rounded heel to the right of the pivot.
+- A folded leaf is fixed at the flared eye at (255, 455). Its upper face
+  lies flat under C at rest. The contact moves along the leaf as the heel
+  turns. Steel and brass finishes distinguish the two surfaces.
 
-Hook and straight plates have real pivot bores. Their collars, the spring anchor collar and the wheel hub match their finite shafts. The lower spring/pawl connection has a bored eye and an actual attachment pin. The lower stop still uses the original prescribed flexure about its fixed anchor; it is not a solved elastic beam or independently validated passive hinge law.
+## Motion and limits
 
-The continuous free-run/drop paths are baked offline. Each uses 513 samples across one tooth, a 0.002-rad angular grid and a maximum five grid steps per sample, with three intermediate clearance checks per transition. Endpoints seat on the retaining face. Runtime interpolates three tables totaling 8,894 bytes; no search or collision generation runs in the browser. The old thousands-of-intersections construction sweep is replaced by baked maxima. Selection/lowering/parking remain smooth analytic demonstrations. Free-run path position is continuous, but velocity corners remain at table knots.
+All three stops ride together to show the alternatives. A torque-controlled
+shaft advances counterclockwise by about 1.33 pitches to give the tips time
+to fall. Releasing the drive into a clockwise load seats the wheel one tooth
+ahead. A stroke takes two simulated seconds, displayed over three seconds.
+Twenty strokes give one complete turn.
 
-The default camera faces the source plate, ground and fog are disabled, and a comparison cycle takes at least twelve displayed seconds. Floating diagnostic contact spheres and stop witness bars are hidden. The wheel's shortened white index sits flush within the root disk.
+The [offline MuJoCo model](../src/simulation/ratchet-stop-240-physics.js)
+has four hinges. It uses the rendered wheel profile and convex cells from
+the stop plates, including their eyes. Gravity returns the upper stops.
+An upward preload and linear stiffness act through the changing moment
+arm of C's heel. The browser interpolates 179 angle and velocity samples
+and bends the strip to meet the lowest point of the heel, preserving
+segment lengths. It runs no contact solver. The spring force is an ideal
+approximation. The plate supplies no timing, scale, inertia, damping or
+load values. Friction, leaf stress, vibration and holding capacity under
+other loads remain unverified.
 
-## Finite evidence and limits
+## Checks
 
-The focused suite uses actual visible triangle geometry:
+- With 62.5 µs steps the least reported native gap was 0.000564 model
+  units. All three stops contacted the wheel under reverse load. With
+  contacts disabled the wheel was still moving clockwise at 0.419 rad/s
+  after 1.8 seconds. Halving the step changed wheel angle by at most
+  0.000070 rad and stop angles by at most 0.00224 rad at matching ticks.
+- The [surface tests](../tests/ratchet-stop-240-working-parts.test.mjs)
+  checked both sides of the wheel interfaces at 129 poses. The largest
+  seated gap was 0.000801 or less, consistent with the two 0.0004 contact
+  margins. Retaining-face normals give a resisting moment on the wheel
+  and closing moments on the stops. Seventeen journal poses showed at
+  least 0.00389 shaft clearance. A separate sweep transformed every stop
+  outline vertex into wheel coordinates at each of the 32,001 playback
+  ticks and checked it against the wheel polygon. The smallest vertex
+  gap was 0.000562 model units.
+- Across 65 poses the closest rendered heel-to-leaf gap stayed below
+  0.0000004. In 241 poses the free end moved 4.21 engraving pixels and
+  centreline length drift stayed below 0.000001%. The spring tests also
+  check face orientation. A fixed-stock vertex must stay fixed even when
+  the upper run passes close to it.
+- The 513-pose production screen reported no penetrating pairs, including
+  the deforming leaf. The face, disconnected-part and loop screens found
+  no flagged pairs, detached parts or jumps. The wheel's absolute pose
+  differs by one tooth each stroke. These are sampled checks of the
+  reconstructed mechanism.
+- The packaged desktop and phone views rendered, played, paused and reset
+  without a browser error or a physics download. The shared interpolation
+  and compression routines also reproduced 239's existing bake byte for byte.
 
-- 135 full-cycle/seat poses, checking both directions of toe/wheel surfaces, all backing bodies and the opposing toes. Maximum sampled seated gap is **0.0005222**. Backing bodies remain 0.07 clear of the wheel.
-- Actual face normals at each seated alternative give a clockwise retaining moment arm of at least **1.825545** in magnitude, resisting counterclockwise wheel rollback.
-- The same reactions produce **opening moments** about the stops' pivots. Gravity or spring preload is required. These geometries are not claimed to be self-locking, and load capacity is unvalidated.
-- 8,193 states across selection, free run and drop have minimum working-circle clearance **0.0005** and maximum per-sample angular change **0.001783 rad**. No branch teleport remains. The prescribed free-run lift can open a gap up to approximately **0.0816**; continuous riding contact or force-following is not claimed.
-- Seventeen journal poses give minimum clearances approximately **0.00396–0.00397**, including the spring attachment and wheel hub. Scene geometry and position buffers remain stable.
-
-The one-tooth clockwise steps and six-cycle closure are retained. Legacy tests now distinguish a selected stop from actual close contact and a finite toe center from its surface point. Their derivative checks apply away from table knots. No MuJoCo result, gravity equilibrium, elastic restoring force, impact or friction validation is claimed. Spring stress and rubbing contacts are outside this bounded pass.
-
-## Reproduction
-
-Use Node 18+ with the project's npm dependencies installed:
+## Reproduce
 
 ```sh
-node scripts/generate-ratchet-stop-240-paths.mjs --check
-node --test tests/ratchet-stop-240-working-parts.test.mjs tests/movement-240.test.mjs
+node scripts/generate-ratchet-stop-240-paths.mjs --check --refine
+node scripts/bake-opposed-spur-239.mjs --check
+node --test tests/{movement-240,ratchet-stop-240-working-parts,ratchet-wheel-bores,springs-catches}.test.mjs
+node scripts/screen-production-intersections.mjs --ids=240 --samples=513 --jobs=1
+node scripts/screen-coincident-faces.mjs --ids=240
+node scripts/screen-disconnected-parts.mjs --ids=240
+node scripts/check-loop-seams.mjs --ids=240 --all
 ```
-
-Omit `--check` to regenerate. The generator uses the fixed source pivot/face geometry and one clockwise tooth rotation, independently of the runtime follower tables. Regeneration is byte-identical. All **13 tests pass** in 3.87 seconds. RAM logs are `/dev/shm/stops240-tests.log` and `/dev/shm/stops240-bake.log`.
-
-Final visible geometry totals **8,564 triangles**. Root's integrated CPU screen measured 83 ms construction and 1.28 ms P95 update, with no scene or buffer growth. Root performs source/default/oblique and packaged browser checks centrally; those measurements and sampled checks are not exhaustive collision or performance certification.
-
-## Integrated browser check
-
-Final Chrome source/default/oblique views load without page errors. A 17-pose
-visible-vertex sweep has maximum normalized extent 0.829, with no camera
-clipping. The default scene uses 90 draws and 17,128 triangles including
-shadow passes. The final production build passes in 24.51 seconds, and all three
-packaged desktop/playback/mobile cases pass in 9.6 seconds. These browser checks
-verify presentation and interaction, not passive contact dynamics. Artifacts
-remain outside Git under /dev/shm/family41-*.
