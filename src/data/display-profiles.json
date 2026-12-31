@@ -80,20 +80,20 @@
       }
     },
     "5": {
-      "peakAngularSpeed": 3.112315270938183,
-      "peakVisibleAngularSpeed": 3.112315270938183,
-      "sustainedVisibleAngularSpeed": 3.1123152709254156,
-      "floorY": -3.0681869983673096,
+      "peakAngularSpeed": 6.276918043948911,
+      "peakVisibleAngularSpeed": 6.276918043948911,
+      "sustainedVisibleAngularSpeed": 3.1123152709348525,
+      "floorY": -3.1797118186950684,
       "fastestPart": "solid-pulley-drum",
       "motionBounds": {
         "min": [
-          -1.6899999848324376,
-          -3.0681869983673096,
+          -2.0693703790780638,
+          -3.1797118186950684,
           -0.3900000023841858
         ],
         "max": [
-          1.5272406339645386,
-          3.328199625015259,
+          1.1099348068237305,
+          3.329667568206787,
           0.23000000238418578
         ]
       }

@@ -2,6 +2,7 @@ import {test, expect} from '@playwright/test';
 
 for (const {id, family, maximumScriptBytes} of [
   {id: 1, family: 'authored-belts', maximumScriptBytes: 3_000_000},
+  {id: 5, family: 'authored-belts', maximumScriptBytes: 3_000_000},
   {id: 87, family: null, maximumScriptBytes: 5_000_000},
   {id: 123, family: null},
   {id: 75, family: null, maximumScriptBytes: 6_000_000},

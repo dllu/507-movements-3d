@@ -325,7 +325,8 @@ test('movement 5 keeps one constant-length belt slack until the tensioner makes 
   let state = model.root.userData.kinematics;
   assert.equal(state.engagement, 0);
   assert.equal(state.transmission, 0);
-  assert.equal(state.beltSpeed, 0, 'slack belt does not transmit the rotating driver');
+  assert.ok(Math.abs(state.drivenAngularSpeed) < 0.004, 'the lower wheel stops under load');
+  assert.ok(state.beltSpeed > 1, 'the driver can still draw the loose rope past the stopped wheel');
   let belt = model.root.children.find((object) => object.userData.mechanismBelt);
   let clearance = Infinity;
   for (let index = 0; index <= 200; index += 1) {

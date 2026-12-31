@@ -194,37 +194,7 @@ function tangentFillet(vertex, fromPoint, toPoint, radius) {
   return { arc, axis, center, end, start };
 }
 
-class BowedSpanCurve3 extends THREE.Curve {
-  constructor(start, end, amplitude, direction, peak = 0.5) {
-    super();
-    this.start = start.clone();
-    this.end = end.clone();
-    this.amplitude = amplitude;
-    this.direction = direction.clone().normalize();
-    this.peak = peak;
-  }
-
-  getPoint(t, target = new THREE.Vector3()) {
-    const phase = t <= this.peak ? t / this.peak : (1 - t) / (1 - this.peak);
-    const envelope = Math.sin(Math.PI * phase / 2) ** 2;
-    return target
-      .copy(this.start)
-      .lerp(this.end, t)
-      .addScaledVector(this.direction, this.amplitude * envelope);
-  }
-
-  getTangent(t, target = new THREE.Vector3()) {
-    const phase = t <= this.peak ? t / this.peak : (1 - t) / (1 - this.peak);
-    const derivative = Math.PI / 2 * Math.sin(Math.PI * phase)
-      * (t <= this.peak ? 1 / this.peak : -1 / (1 - this.peak));
-    return target
-      .subVectors(this.end, this.start)
-      .addScaledVector(this.direction, this.amplitude * derivative)
-      .normalize();
-  }
-}
-
-class TangentCubicBezierCurve3 extends THREE.CubicBezierCurve3 {
+export class TangentCubicBezierCurve3 extends THREE.CubicBezierCurve3 {
   getTangent(t, target = new THREE.Vector3()) {
     const remaining = 1 - t;
     return target
@@ -739,105 +709,18 @@ function rightAngleCrossed() {
   };
 }
 
-function tighteningPulley() {
+// The recording is loaded only by the 005 route. Keep the sheaves and
+// lever here with the other spoked belt hardware.
+export function makeTighteningPulleyAssembly(layout) {
   const root = new THREE.Group();
-  const beltZ = 0;
-  const top = new THREE.Vector3(0, 2.35, beltZ);
-  const bottom = new THREE.Vector3(0.20, -2.35, beltZ);
-  // Brown hatches the band as a laid rope; its centreline runs just outside
-  // each tread, so the radii below are rope pitch radii.
-  const ropeRadius = 0.045;
+  const {top, bottom, pivot, sourceIdler, armLength, curve, driverRadius, drivenRadius, idlerRadius, ropeRadius} = layout;
   const ropeLift = ropeRadius + 0.003;
-  const driverRadius = 0.888 + ropeLift;
-  const drivenRadius = 0.628 + ropeLift;
-  const idlerRadius = 0.358 + ropeLift;
   const driver = filletPulleySpokes(makePulley({ radius: driverRadius - ropeLift, color: PALETTE.driver }));
   const driven = filletPulleySpokes(makePulley({ radius: drivenRadius - ropeLift, color: PALETTE.driven }));
   const idler = makePulley({ radius: idlerRadius - ropeLift, width: 0.26, spokes: 0, color: PALETTE.accent, bore: 0.082 });
   driver.position.copy(top).setZ(0);
   driven.position.copy(bottom).setZ(0);
-  const pivot = new THREE.Vector3(-1.57, -0.78, -0.25);
-  const sourceIdler = new THREE.Vector3(-0.46, -0.34, beltZ);
-  const armLength = Math.hypot(sourceIdler.x - pivot.x, sourceIdler.y - pivot.y);
-  const engagedArmAngle = Math.atan2(sourceIdler.y - pivot.y, sourceIdler.x - pivot.x);
-  const slackArmAngle = 1.3;
-  const idlerAt = (engagement) => {
-    const angle = THREE.MathUtils.lerp(slackArmAngle, engagedArmAngle, engagement);
-    return new THREE.Vector3(pivot.x + armLength * Math.cos(angle), pivot.y + armLength * Math.sin(angle), beltZ);
-  };
-  const tangent = (a, b, ra, rb, senseA, senseB) => {
-    const direction = b.clone().sub(a);
-    const separation = direction.length();
-    direction.divideScalar(separation);
-    const opposite = senseA * senseB;
-    const projection = (ra - opposite * rb) / separation;
-    const normal = direction.clone().multiplyScalar(projection)
-      .addScaledVector(new THREE.Vector3().crossVectors(Z_AXIS, direction),
-        -senseA * Math.sqrt(1 - projection ** 2));
-    return {
-      start: a.clone().addScaledVector(normal, ra),
-      end: b.clone().addScaledVector(normal, opposite * rb),
-      normal,
-    };
-  };
-  const outward = tangent(top, bottom, driverRadius, drivenRadius, -1, -1);
-  const naturalReturn = tangent(bottom, top, drivenRadius, driverRadius, -1, -1);
-  const rightDirection = outward.end.clone().sub(outward.start).normalize();
-  const naturalLeftNormal = new THREE.Vector3().crossVectors(Z_AXIS,
-    naturalReturn.end.clone().sub(naturalReturn.start).normalize());
-
-  const tautPathAt = (center) => {
-    const clearance = center.clone().sub(naturalReturn.start).dot(naturalLeftNormal) - idlerRadius;
-    const hasIdlerContact = clearance < -1e-8;
-    const incoming = hasIdlerContact ? tangent(bottom, center, drivenRadius, idlerRadius, -1, 1) : naturalReturn;
-    const outgoing = hasIdlerContact ? tangent(center, top, idlerRadius, driverRadius, 1, -1) : naturalReturn;
-    const bottomArc = circularArcThrough(bottom, outward.end, incoming.start, Z_AXIS, rightDirection);
-    const topEntry = hasIdlerContact ? outgoing.end : naturalReturn.end;
-    const topEntryTangent = outgoing.end.clone().sub(outgoing.start).normalize();
-    const topArc = circularArcThrough(top, topEntry, outward.start, Z_AXIS, topEntryTangent);
-    const curve = new THREE.CurvePath();
-    curve.add(new THREE.LineCurve3(outward.start, outward.end));
-    curve.add(bottomArc);
-    curve.add(new THREE.LineCurve3(incoming.start, incoming.end));
-    let idlerArc = null;
-    if (hasIdlerContact) {
-      idlerArc = circularArcThrough(center, incoming.end, outgoing.start, Z_AXIS,
-        incoming.end.clone().sub(incoming.start).normalize());
-      curve.add(idlerArc);
-      curve.add(new THREE.LineCurve3(outgoing.start, outgoing.end));
-    }
-    curve.add(topArc);
-    return { curve, bottomArc, topArc, idlerArc, center, hasIdlerContact };
-  };
-  const nominalBeltLength = tautPathAt(idlerAt(1)).curve.getLength();
-  let previousEngagement = null;
-  let previousPath = null;
-  const pathAt = (engagement) => {
-    if (engagement === previousEngagement) return previousPath;
-    const path = tautPathAt(idlerAt(engagement));
-    const tautLength = path.curve.getLength();
-    const excess = nominalBeltLength - tautLength;
-    let slackAmplitude = 0;
-    if (excess > 1e-10) {
-      const targetLength = outward.start.distanceTo(outward.end) + excess;
-      let lower = 0;
-      let upper = 2;
-      for (let i = 0; i < 44; i += 1) {
-        const amplitude = (lower + upper) / 2;
-        const span = new BowedSpanCurve3(outward.start, outward.end, amplitude, outward.normal);
-        if (span.getLength() < targetLength) lower = amplitude;
-        else upper = amplitude;
-      }
-      slackAmplitude = (lower + upper) / 2;
-      path.curve.curves[0] = new BowedSpanCurve3(outward.start, outward.end, slackAmplitude, outward.normal);
-      path.curve.updateArcLengths();
-    }
-    path.slackAmplitude = slackAmplitude;
-    previousEngagement = engagement;
-    previousPath = path;
-    return path;
-  };
-  const belt = makeDynamicMovingBelt(pathAt(1).curve, { radius: ropeRadius, laid: true, markerCount: 0 });
+  const belt = makeDynamicMovingBelt(curve, { radius: ropeRadius, laid: true, markerCount: 0 });
   belt.userData.mechanismBelt = true;
   // Pass 96: lever B is one flat extrusion in its own plane, with a round eye
   // concentric with each pin (1.6 pin radii at the pivot, tapering to the
@@ -888,70 +771,13 @@ function tighteningPulley() {
   // lever turns with its pivot journal in the unshown bracket.
   const idlerPin = addAxle(root, sourceIdler.clone().setZ(-0.08), 0.62);
   const pivotPin = addAxle(root, pivot, 0.2);
-  const driverAngularSpeed = 1.35;
-  const phaseOffset = 4.5;
-  const transmissionIntegral = (time) => {
-    const cycles = Math.floor(time / 10);
-    const phase = THREE.MathUtils.euclideanModulo(time, 10);
-    let area = 0;
-    if (phase >= 7.5) area = 3.9;
-    else if (phase > 6.9) {
-      const u = (phase - 6.9) / 0.6;
-      area = 3.6 + 0.6 * (u - u ** 3 + u ** 4 / 2);
-    } else if (phase >= 3.6) area = 0.3 + phase - 3.6;
-    else if (phase > 3) {
-      const u = (phase - 3) / 0.6;
-      area = 0.6 * (u ** 3 - u ** 4 / 2);
-    }
-    return cycles * 3.9 + area;
-  };
   root.userData.mechanism = 'movable-belt-tensioner';
-  root.userData.nominalBeltLength = nominalBeltLength;
-  root.userData.blocks = { driver, driven, idler, idlerPin, belt, arm };
+  root.userData.nominalBeltLength = curve.getLength();
+  root.userData.blocks = { driver, driven, idler, idlerPin, pivotPin, belt, arm };
   root.userData.geometry = { armLength, pivot, driverRadius, drivenRadius, idlerRadius };
   root.userData.cameraFov = 18;
-  const update = (time) => {
-    const cycle = THREE.MathUtils.euclideanModulo(time + phaseOffset, 10);
-    let engagement = 0;
-    if (cycle >= 2 && cycle < 3) engagement = smoothStep01(cycle - 2);
-    else if (cycle >= 3 && cycle < 7.5) engagement = 1;
-    else if (cycle >= 7.5 && cycle < 8.5) engagement = 1 - smoothStep01(cycle - 7.5);
-    let transmission = 0;
-    if (cycle >= 3 && cycle < 3.6) transmission = smoothStep01((cycle - 3) / 0.6);
-    else if (cycle >= 3.6 && cycle < 6.9) transmission = 1;
-    else if (cycle >= 6.9 && cycle < 7.5) transmission = 1 - smoothStep01((cycle - 6.9) / 0.6);
-    const path = pathAt(engagement);
-    idler.position.copy(path.center).setZ(0);
-    idlerPin.position.copy(path.center).setZ(-0.08);
-    arm.userData.setEndpoints(pivot, path.center.clone().setZ(pivot.z));
-    const armAngle = Math.atan2(path.center.y - pivot.y, path.center.x - pivot.x);
-    for (const joint of arm.children.slice(1)) joint.quaternion.copy(arm.children[0].quaternion);
-    setSpin(idlerPin, armAngle);
-    setSpin(pivotPin, armAngle);
-    const beltSpeed = driverAngularSpeed * driverRadius * transmission;
-    const beltDistance = driverAngularSpeed * driverRadius
-      * (transmissionIntegral(time + phaseOffset) - transmissionIntegral(phaseOffset));
-    setSpin(driver, -time * driverAngularSpeed);
-    setSpin(driven, -beltDistance / drivenRadius);
-    setSpin(idler, beltDistance / idlerRadius);
-    if (belt.userData.curve !== path.curve) belt.userData.setCurve(path.curve);
-    belt.userData.updateDistance(beltDistance);
-    root.userData.beltContacts = [
-      { object: driver, radius: driverRadius, axis: Z_AXIS.clone(), arc: path.topArc },
-      { object: driven, radius: drivenRadius, axis: Z_AXIS.clone(), arc: path.bottomArc },
-      ...(path.idlerArc ? [{ object: idler, radius: idlerRadius, axis: Z_AXIS.clone(), arc: path.idlerArc }] : []),
-    ];
-    root.userData.kinematics = {
-      beltCount: 1, beltLength: path.curve.getLength(), beltSpeed, beltDistance,
-      drivenAngularSpeed: -beltSpeed / drivenRadius, driverAngularSpeed: -driverAngularSpeed,
-      driverRadius, drivenRadius, mainPitchRadius: driverRadius,
-      engagement, hasIdlerContact: path.hasIdlerContact, idlerCenter: path.center.clone(),
-      idlerPitchRadius: idlerRadius, isTransmitting: transmission > 1e-6,
-      slackAmplitude: path.slackAmplitude, transmission,
-    };
-  };
-  update(0);
-  return { root, update, cameraDirection: new THREE.Vector3(0.3, 0.15, 10) };
+  removeUndrawnWhiteIndexMarks(root);
+  return markShadows(root);
 }
 
 function oscillatingSector() {
@@ -11524,7 +11350,6 @@ export function createAuthoredBeltMovement(movement) {
     case 2: result = simpleBeltTransmission(true); break;
     case 3: result = rightAngleGuides(); break;
     case 4: result = rightAngleCrossed(); break;
-    case 5: result = tighteningPulley(); break;
     case 6: result = oscillatingSector(); break;
     case 7: result = reversingBevelDrive(); break;
     case 8: result = steppedSpeedDrive(); break;

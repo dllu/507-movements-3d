@@ -162,16 +162,17 @@
       "id": 5,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-g-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — pass 120",
+        "reviewPass": 120,
+        "reviewedOn": "2026-12-30",
+        "evidence": "docs/movement-005.md",
+        "note": "Compared the pressed front view with the engraving, then inspected release, rebound, pickup, cycle handoff and rotated views."
       },
       "intersections": {
-        "status": "sampled-clear",
-        "evidence": "docs/belts-1-23-review.md",
-        "note": "Finite idler wrap and band/flange checks pass; illustrative slack dynamics separate. Pass-50 relative-motion screen after boring/keying: see docs/belts-1-23-review.md."
+        "status": "known",
+        "kind": "contact-overlap",
+        "evidence": "docs/movement-005.md",
+        "note": "Soft solver contact overlaps inflated pitch proxies by up to 0.00040 in sampled frames. Rendered strands and full rope envelope clear the tread samples at 1,201 poses. No pairs in the 65-pose body screen."
       },
       "references": [
         "docs/review-progress.md",
@@ -182,16 +183,20 @@
         "docs/p61-spokes-review.md",
         "docs/p62-audit-review.md",
         "docs/p90-fa-review.md",
-        "docs/p96-g-review.md"
+        "docs/p96-g-review.md",
+        "docs/movement-005.md"
       ],
       "mujoco": {
-        "mode": "none",
-        "evidence": "src/simulation/authored-belts.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "mode": "baked",
+        "evidence": [
+          "src/simulation/mujoco-tightening-pulley/playback.js",
+          "src/simulation/mujoco-tightening-pulley/physics.js"
+        ],
+        "note": "MuJoCo closed rope, running material and both passive wheels baked offline. Live validation in Node."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-30",
       "visibleFlaws": "",
-      "limits": "Slack buckle and engagement ramp are illustrative; no coupled belt mass/friction model. Spoked web built by the shared filleted spoked-wheel builder. p90: hubs and axle stubs at the plate proportions. Pass 96: lever B is one flat extrusion with round eyes concentric with the pivot and idler pins.",
+      "limits": "Prescribed motor speed and lever stroke. Planar rope with inferred bending, friction and output load. No axial tracking or strand contact. Baked release and pickup blend into steady drive. Small solver overlap at inflated pitch proxies only.",
       "assessment": "reasonable"
     },
     {
