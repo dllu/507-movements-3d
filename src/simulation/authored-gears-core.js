@@ -6,7 +6,9 @@ import wormCrest195 from '../data/worm-crest-195.js';
 import { correctSkewFrictionParts } from './skew-friction-working-parts.js';
 import { makeMiterGear, makeCircularAnnulusGeometry } from './miter-gear.js';
 import { squareToothOutline } from './square-tooth-outline.js';
-import { spurStopProfile239, finishOpposedSpur239, flankPoint239 } from './opposed-spur-239-working-parts.js';
+import { spurStopProfile239 } from './opposed-spur-239-profile.js';
+import { spurStopState } from './opposed-spur-239-motion.js';
+import { spurStopMotion } from './baked/opposed-spur-239.js';
 import { finishPartialLanternRack } from './partial-lantern-rack-parts.js';
 import { finishMangleRackWorkingParts } from './mangle-rack-working-parts.js';
 import { fitRadialPinManglePinion, discloseRadialPinMangleContact } from './radial-pin-mangle-contact.js';
@@ -35232,83 +35234,11 @@ function sixEqualMiterGearAccumulativeTrain(movement) {
 }
 
 function pairedStopsForSpurGear(movement) {
-  // Two flat stops, pivoted left and right, drop their wedge noses into two
-  // upper tooth gaps. Brown's left nose has its long straight edge on the
-  // right, against the left flank of the tooth beyond it, so it stops the
-  // wheel turning counter-clockwise; the right nose is its mirror and stops
-  // clockwise turning. Between them the wheel has a small play, shown by an
-  // alternating test torque. The stop outlines are built in
-  // opposed-spur-239-working-parts.js.
   const root = new THREE.Group();
-  const fullTurn = Math.PI * 2;
-  const toothCount = 18;
-  const toothPitch = fullTurn / toothCount;
-  const sourceScale = 0.016;
-  const sourceGearCenter = new THREE.Vector2(222, 363);
-  const sourceLeftPivot = new THREE.Vector2(25, 284);
-  const sourceRightPivot = new THREE.Vector2(496, 253);
-  const sourceToModel = (point) => new THREE.Vector2(
-    (point.x - sourceGearCenter.x) * sourceScale,
-    (sourceGearCenter.y - point.y) * sourceScale,
-  );
-  const leftPivot = sourceToModel(sourceLeftPivot);
-  const rightPivot = sourceToModel(sourceRightPivot);
-  const gearRootRadius = 2.06;
-  const gearOuterRadius = 2.68;
-  const gearPitchRadius = 2.4;
-  const gearDepth = 0.42;
-  const workingProfile = spurStopProfile239({ teeth: toothCount, pitchRadius: gearPitchRadius, rootRadius: gearRootRadius, outerRadius: gearOuterRadius });
-  // Tooth 1's right flank meets Brown's right nose point (302, 258) and
-  // tooth 3's left flank lies 4° from his left nose (197, 227).
-  const gearMountPhase = THREE.MathUtils.degToRad(38.5);
-  // The play between the two stops: the plate pose is its counter-clockwise
-  // end, with the left stop seated.
-  const counterclockwiseLimit = 0;
-  const clockwiseLimit = THREE.MathUtils.degToRad(-4);
-  const cyclePeriod = 4;
-  const cyclesPerSecond = 1 / cyclePeriod;
-  const phases = {
-    clockwiseTraverse: { start: 0.16, end: 0.38 },
-    rightLock: { start: 0.38, end: 0.58 },
-    counterclockwiseTraverse: { start: 0.58, end: 0.8 },
-  };
-  const smoother = (u) => { const v = THREE.MathUtils.clamp(u, 0, 1); return v ** 3 * (10 + v * (-15 + 6 * v)); };
-  const smootherDerivative = (u) => (u <= 0 || u >= 1 ? 0 : 30 * u ** 2 * (1 - u) ** 2);
-  const smootherSecond = (u) => (u <= 0 || u >= 1 ? 0 : 60 * u * (1 - u) * (1 - 2 * u));
-
-  const stops = {
-    left: {
-      pivot: leftPivot, tooth: 3, flank: 1, limit: counterclockwiseLimit, otherLimit: clockwiseLimit,
-      noseLift: 0.08, tipWidth: 0.07, faceTopRadius: 3.0, backClearance: 0.05, bossRadius: 0.26,
-      upperControl: sourceToModel(new THREE.Vector2(100, 178)),
-      lowerControl: sourceToModel(new THREE.Vector2(100, 232)),
-      blockingDirection: 'counterclockwise',
-    },
-    right: {
-      pivot: rightPivot, tooth: 1, flank: -1, limit: clockwiseLimit, otherLimit: counterclockwiseLimit,
-      noseLift: 0.08, tipWidth: 0.07, faceTopRadius: 2.95, backClearance: 0.05, bossRadius: 0.26,
-      upperControl: sourceToModel(new THREE.Vector2(410, 207)),
-      lowerControl: sourceToModel(new THREE.Vector2(420, 247)),
-      blockingDirection: 'clockwise',
-    },
-  };
-  const geometry = {
-    clockwiseLimit, counterclockwiseLimit, cyclePeriod, cyclesPerSecond, gearDepth, gearMountPhase,
-    gearOuterRadius, gearPitchRadius, gearRootRadius, leftPivot, phases, rightPivot, sourceScale, stops,
-    toothCount, toothPitch, workingProfile,
-  };
-  // Signed gap between a stop's working edge and the flank it holds (along
-  // the flank's normal, positive = clear), at the flank's mid-height.
-  const stopMetricsAtWheelAngle = (side, wheelAngle) => {
-    const s = stops[side], r = (gearRootRadius + gearOuterRadius) / 2;
-    const atLimit = flankPoint239(geometry, s.tooth, s.flank, r, s.limit);
-    const now = flankPoint239(geometry, s.tooth, s.flank, r, wheelAngle);
-    const root = flankPoint239(geometry, s.tooth, s.flank, gearRootRadius, wheelAngle);
-    const outer = flankPoint239(geometry, s.tooth, s.flank, gearOuterRadius, wheelAngle);
-    const tangent = outer.clone().sub(root).normalize();
-    const normal = new THREE.Vector2(-tangent.y, tangent.x).multiplyScalar(s.flank);
-    return { blockingDirection: s.blockingDirection, clearance: atLimit.clone().sub(now).dot(normal), flankNormal: normal, segment: { root, outer }, side, toothIndex: s.tooth };
-  };
+  const geometry = spurStopProfile239();
+  const { toothCount, gearDepth, stopDepth, designs, leftPivot, rightPivot } = geometry;
+  const cyclePeriod = spurStopMotion.at(-1)[0];
+  geometry.cyclePeriod = cyclePeriod;
 
   const gear = new THREE.Group();
   const gearRotor = new THREE.Group();
@@ -35316,35 +35246,43 @@ function pairedStopsForSpurGear(movement) {
   gear.userData.axis = Z_AXIS.clone();
   gear.userData.rotor = gearRotor;
   gear.userData.role = 'eighteen-tooth-source-spur-gear';
-  const gearShape = new THREE.Shape(workingProfile.outline.map((p) => p.clone().rotateAround(new THREE.Vector2(), gearMountPhase)));
+  // Complete the circumference below the break line in the engraving.
+  const boreRadius = 0.364;
+  const gearShape = new THREE.Shape(geometry.outline);
   gearShape.closePath();
-  const bore = new THREE.Path(); bore.absarc(0, 0, 0.108, 0, fullTurn, true); gearShape.holes.push(bore);
-  const gearGeometry = new THREE.ExtrudeGeometry(gearShape, { bevelEnabled: false, curveSegments: 96, depth: gearDepth });
-  gearGeometry.translate(0, 0, -gearDepth / 2);
+  const bore = new THREE.Path();
+  bore.absarc(0, 0, 0.71, 0, Math.PI * 2, true);
+  gearShape.holes.push(bore);
+  const gearGeometry = smoothExtrudeGeometry(gearShape, gearDepth, { low: -gearDepth / 2 });
   const gearMaterial = matte(PALETTE.driven, { metalness: 0.13, roughness: 0.62 });
   const gearBody = new THREE.Mesh(gearGeometry, gearMaterial);
   gearBody.userData.role = 'complete-source-inferred-spur-gear-body';
-  const gearHub = new THREE.Mesh(new THREE.BufferGeometry(), gearMaterial);
+  const gearHub = new THREE.Mesh(slotRing(boreRadius, 0.73, -0.225, 0.285, 128), gearMaterial.clone());
+  gearHub.material.color.multiplyScalar(0.68);
   gearHub.userData.role = 'spur-gear-hub';
   gearRotor.add(gearBody, gearHub);
   gear.userData.teeth = toothCount;
-  gear.userData.toothProfile = 'source-square-straight-flank';
+  gear.userData.toothProfile = 'involute';
+  gear.userData.pressureAngle = geometry.pressureAngle;
+  gear.userData.pitchRadius = geometry.gearPitchRadius;
   root.add(gear);
-  // p104: ends 0.03 proud of the hub front (0.298), not 0.15.
-  const gearShaft = makeShaft({ axis: Z_AXIS, color: PALETTE.ink, length: 0.933, radius: 0.105 });
-  gearShaft.position.z = -0.1385;
+  const gearShaft = makeShaft({ axis: Z_AXIS, color: PALETTE.ink, length: 0.78, radius: 0.36 });
+  gearShaft.position.z = -0.075;
   gearShaft.userData.role = 'spur-gear-arbor';
   root.add(gearShaft);
 
   const makeStop = (side) => {
     const group = new THREE.Group();
-    group.position.set(stops[side].pivot.x, stops[side].pivot.y, 0.2);
+    const { outline, pivot } = designs[side];
+    group.position.set(pivot.x, pivot.y, 0);
     group.userData.axis = Z_AXIS.clone();
-    group.userData.role = `${side}-gravity-seated-spur-gear-stop`;
+    group.userData.role = `${side}-pivoted-spur-gear-stop`;
     const material = matte(side === 'left' ? PALETTE.driver : PALETTE.accent, { metalness: 0.1, roughness: 0.64 });
-    const body = new THREE.Mesh(new THREE.BufferGeometry(), material);
+    const local = outline.map(p => [p.x - pivot.x, p.y - pivot.y]);
+    const plate = finiteSlotPlate([[local, slotCircle([0, 0], 0.21, 96)]], -stopDepth / 2, stopDepth / 2);
+    const body = new THREE.Mesh(plate, material);
     body.userData.role = `${side}-source-shaped-stop-body`;
-    const hub = new THREE.Mesh(new THREE.BufferGeometry(), material);
+    const hub = new THREE.Mesh(slotRing(0.104, 0.235, -0.21, 0.21, 96), material);
     hub.userData.role = `${side}-stop-pivot-boss`;
     group.add(body, hub);
     group.userData.body = body;
@@ -35355,67 +35293,22 @@ function pairedStopsForSpurGear(movement) {
   const rightStop = makeStop('right');
   root.add(leftStop, rightStop);
   const makePivotShaft = (pivot, side) => {
-    const shaft = makeShaft({ axis: Z_AXIS, color: PALETTE.ink, length: 0.92, radius: 0.075 });
-    shaft.position.set(pivot.x, pivot.y, 0.05);
+    const shaft = makeShaft({ axis: Z_AXIS, color: PALETTE.ink, length: 0.46, radius: 0.10 });
+    shaft.position.set(pivot.x, pivot.y, 0);
     shaft.userData.role = `${side}-fixed-stop-pivot-shaft`;
     root.add(shaft);
     return shaft;
   };
   const leftPivotShaft = makePivotShaft(leftPivot, 'left');
   const rightPivotShaft = makePivotShaft(rightPivot, 'right');
-  const bearingPost = makeBeam(new THREE.Vector3(0, -3.35, -0.32), new THREE.Vector3(0, 0, -0.32), { color: PALETTE.frame, depth: 0.18, thickness: 0.14 });
-  bearingPost.userData.role = 'fixed-spur-gear-bearing-post';
-  const frameRail = makeBeam(new THREE.Vector3(-3.55, -3.35, -0.32), new THREE.Vector3(4.85, -3.35, -0.32), { color: PALETTE.frame, depth: 0.18, thickness: 0.15 });
-  frameRail.userData.role = 'fixed-spur-stop-support-rail';
-  root.add(bearingPost, frameRail);
-
-  const stateAtCycleCoordinate = (cycleCoordinate) => {
-    const cycleIndex = Math.floor(cycleCoordinate);
-    const cyclePhase = cycleCoordinate - cycleIndex;
-    const span = clockwiseLimit - counterclockwiseLimit;
-    let activeStop = 'left', stage = 'left-stop-holds-counterclockwise-limit', dwell = true;
-    let wheelAngle = counterclockwiseLimit, speed = 0, acceleration = 0;
-    const move = (start, end, from, delta) => {
-      const u = (cyclePhase - start) / (end - start);
-      wheelAngle = from + delta * smoother(u);
-      speed = delta * smootherDerivative(u) / (end - start);
-      acceleration = delta * smootherSecond(u) / (end - start) ** 2;
-      activeStop = null; dwell = false;
-    };
-    if (cyclePhase >= phases.clockwiseTraverse.start && cyclePhase < phases.clockwiseTraverse.end) {
-      move(phases.clockwiseTraverse.start, phases.clockwiseTraverse.end, counterclockwiseLimit, span);
-      stage = 'clockwise-free-play-between-opposed-stops';
-    } else if (cyclePhase >= phases.rightLock.start && cyclePhase < phases.rightLock.end) {
-      activeStop = 'right'; stage = 'right-stop-holds-clockwise-limit'; wheelAngle = clockwiseLimit;
-    } else if (cyclePhase >= phases.counterclockwiseTraverse.start && cyclePhase < phases.counterclockwiseTraverse.end) {
-      move(phases.counterclockwiseTraverse.start, phases.counterclockwiseTraverse.end, clockwiseLimit, -span);
-      stage = 'counterclockwise-free-play-between-opposed-stops';
-    }
-    const leftMetrics = stopMetricsAtWheelAngle('left', wheelAngle);
-    const rightMetrics = stopMetricsAtWheelAngle('right', wheelAngle);
-    return {
-      activeStop,
-      contact: activeStop === 'left' ? leftMetrics : activeStop === 'right' ? rightMetrics : null,
-      cycleCoordinate, cycleIndex, cyclePhase, dwell,
-      leftClearance: leftMetrics.clearance, leftMetrics,
-      rightClearance: rightMetrics.clearance, rightMetrics,
-      stage, wheelAngle,
-      wheelAngularAcceleration: acceleration * cyclesPerSecond ** 2,
-      wheelAngularSpeed: speed * cyclesPerSecond,
-    };
-  };
-  const stateAtTime = (time) => stateAtCycleCoordinate(time * cyclesPerSecond);
-
-  root.userData.archetype = 'paired-opposed-gravity-stops-eighteen-tooth-spur-gear';
-  root.userData.blocks = { bearingPost, frameRail, gear, gearBody, gearHub, gearShaft, leftPivotShaft, leftStop, rightPivotShaft, rightStop };
-  root.userData.cameraFitBounds = new THREE.Box3(new THREE.Vector3(-3.55, -3.5, -0.48), new THREE.Vector3(4.85, 3.2, 0.62));
-  root.userData.canonicalTimes = {
-    leftStopLock: 0,
-    rightStopLock: cyclePeriod * phases.rightLock.start,
-    sourcePose: 0,
-  };
-  root.userData.geometry = geometry;
-  root.userData.mechanism = 'two-flat-stops-limit-an-eighteen-tooth-spur-gear-to-the-play-between-opposed-working-flanks';
+  const stateAtTime = time => spurStopState(spurStopMotion, time);
+  const d = root.userData;
+  d.archetype = 'paired-pivoted-stops-eighteen-tooth-spur-gear';
+  d.blocks = { gear, gearBody, gearHub, gearShaft, leftPivotShaft, leftStop, rightPivotShaft, rightStop };
+  d.canonicalTimes = { rightStopLock: 1.14, leftStopLock: 4.14, sourcePose: 1.75 };
+  d.geometry = geometry;
+  d.mechanism = 'opposed-pivoted-stops-catch-a-running-spur-gear';
+  d.simulationBackend = 'baked-mujoco';
   root.userData.sourceAnimation = {
     available: false,
     independentlyReconstructed: true,
@@ -35428,9 +35321,9 @@ function pairedStopsForSpurGear(movement) {
       imageHeight: 525,
       imageWidth: 525,
       inferredFullToothCount: toothCount,
-      rasterGearCenter: sourceGearCenter,
-      rasterLeftPivot: sourceLeftPivot,
-      rasterRightPivot: sourceRightPivot,
+      rasterGearCenter: new THREE.Vector2(222, 363),
+      rasterLeftPivot: new THREE.Vector2(25, 284),
+      rasterRightPivot: new THREE.Vector2(496, 253),
       sourceBreakLineAbbreviatesLowerGearHalf: true,
     },
     primaryScan: {
@@ -35442,35 +35335,32 @@ function pairedStopsForSpurGear(movement) {
     },
     sourceUrl: movement.sourceUrl,
   };
-  root.userData.stateAtCycleCoordinate = stateAtCycleCoordinate;
-  root.userData.stateAtTime = stateAtTime;
-  root.userData.stopMetricsAtWheelAngle = stopMetricsAtWheelAngle;
-  root.userData.transmission = {
+  d.stateAtCycleCoordinate = t => stateAtTime(t * cyclePeriod);
+  d.stateAtTime = stateAtTime;
+  d.transmission = {
     actuationDepictedBySource: false,
-    clockwiseLimit,
-    counterclockwiseLimit,
     fullRotationPermittedWhileStopsSeated: false,
-    gearTravelInToothPitches: (counterclockwiseLimit - clockwiseLimit) / toothPitch,
     separatelyPivotedStopCount: 2,
-    sourceLimitedDemonstration: 'alternating externally applied torque across the trapped play',
   };
+  d.minimumDisplayCycleSeconds = cyclePeriod;
+  d.hideGround = true;
+  d.cameraFitBounds = new THREE.Box3(new THREE.Vector3(-3.53, -2.72, -0.5), new THREE.Vector3(4.76, 4, 0.35));
+  d.reconstructionNote = 'The right stop catches the wheel turning clockwise. Its pointed tip enters first, then the wider head seats between the teeth. Both stops lift before the wheel reverses and the left stop catches it. The 18 involute teeth, drive and stop timing are inferred. Playback uses a recorded MuJoCo simulation with frictionless contact and externally operated stops.';
+  root.traverse(o => { for (const m of [].concat(o.material ?? [])) m.fog = false; });
 
   const update = (time) => {
     const state = stateAtTime(time);
     setSpin(gear, state.wheelAngle);
     setSpin(gearShaft, state.wheelAngle);
-    gear.userData.angularSpeed = state.wheelAngularSpeed;
-    gearShaft.userData.angularSpeed = state.wheelAngularSpeed;
-    leftStop.userData.angularSpeed = 0;
-    rightStop.userData.angularSpeed = 0;
-    root.userData.contacts = {
-      leftStopTooth: state.activeStop === 'left' ? state.contact : null,
-      rightStopTooth: state.activeStop === 'right' ? state.contact : null,
-    };
-    root.userData.kinematics = state;
+    setSpin(leftStop, state.leftAngle);
+    setSpin(rightStop, state.rightAngle);
+    gear.userData.angularSpeed = gearShaft.userData.angularSpeed = state.wheelAngularSpeed;
+    leftStop.userData.angularSpeed = state.leftAngularSpeed;
+    rightStop.userData.angularSpeed = state.rightAngularSpeed;
+    d.kinematics = state;
   };
   update(0);
-  return finishOpposedSpur239(finish(root, update, new THREE.Vector3(0.4, 0.3, 15)));
+  return finish(root, update, new THREE.Vector3(0.4, 0.3, 15));
 }
 
 function sourceIndexFree(model) {

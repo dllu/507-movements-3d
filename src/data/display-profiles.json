@@ -4538,21 +4538,21 @@
       }
     },
     "239": {
-      "peakAngularSpeed": 0.14873100610690276,
-      "peakVisibleAngularSpeed": 0.14873100610690276,
-      "sustainedVisibleAngularSpeed": 0.06639763331579547,
-      "floorY": -2.6799999738473206,
-      "fastestPart": "Group",
+      "peakAngularSpeed": 2.0019681109105756,
+      "peakVisibleAngularSpeed": 2.0019681109105756,
+      "sustainedVisibleAngularSpeed": 1.1594076838299463,
+      "floorY": -2.6500000575335707,
+      "fastestPart": "left-pivoted-spur-gear-stop",
       "motionBounds": {
         "min": [
-          -3.4118050832748414,
-          -2.6799999738473206,
-          -0.6050000140666962
+          -3.4519972610047196,
+          -2.6500000575335707,
+          -0.4649999856948853
         ],
         "max": [
-          4.643863257408142,
-          2.925876440048218,
-          0.40999998450279235
+          4.683997327375377,
+          3.909580600260103,
+          0.3149999856948853
         ]
       }
     },

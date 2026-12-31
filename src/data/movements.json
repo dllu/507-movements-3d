@@ -2425,7 +2425,7 @@
       "title": "Paired Stops for a Spur Gear",
       "description": "239. An arrangement of stops for a spur-gear.",
       "category": "Toothed gearing",
-      "archetype": "paired-opposed-gravity-stops-eighteen-tooth-spur-gear",
+      "archetype": "paired-pivoted-stops-eighteen-tooth-spur-gear",
       "fidelity": "authored",
       "sourceUrl": "https://507movements.com/mm_239.html"
     },

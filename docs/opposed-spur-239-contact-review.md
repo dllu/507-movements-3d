@@ -1,41 +1,81 @@
-# Movement 239: opposed spur-gear stops
+# Movement 239 · Paired stops for a spur gear
 
-The [official caption and engraving](https://507movements.com/mm_239.html) show two independently pivoted stops acting on opposite sides of spur teeth. The page marks Animated unavailable and registers no inline animation. The lower wheel is abbreviated in the engraving; this reconstruction retains its complete eighteen-tooth circumference. The source depicts no actuator, so the alternating applied torque remains an illustrative demonstration.
+Codex (GPT-6), pass 126, 2026-12-31. This review replaces the fixed-stop
+reconstruction and its old pocket-generation instructions.
 
-## Working correction
+## Reading the plate
 
-Both former source-shaped stop bodies penetrated actual gear teeth by about **0.207**. This was more than a bevel defect: their broad noses and nearby portions were incompatible with the gear's permitted angular travel.
+The [engraving](../public/engravings/mm_239.png) shows two substantial
+pivoted arms over an abbreviated spur wheel. The [source caption](https://507movements.com/mm_239.html)
+identifies stops for a spur gear. The source has no registered animation
+or specified input. The alternating drive, order of insertion, timing and
+full tooth count are reconstruction choices.
 
-The gear now reuses the standard 20-degree involute spur profile, with the same tooth count and root/pitch/outer radii. The source pivot and nose coordinates remain unchanged. The mounting phase and two limits are solved against the actual tessellated involute segments: **4.916675°** of trapped travel, or **0.245834 tooth pitch**, versus 4.885433° previously.
+I compared both versions from the front, checked the old and new working
+ends up close, and inspected the engaged parts at an oblique angle. The
+visible ink contours (crop 0,140,525,300 at 1.9 px simplification) informed
+the arm curves. The wheel centre at (222,363) and pivots at (25,284) and
+(496,253) retain the source layout. The hub and arbor follow the two
+concentric circles. The full lower wheel is shown throughout the motion.
 
-An offline cutter forms pockets in the existing source outlines across 129 positions in that angular interval. A 0.00012 running relief closes the between-sample slivers. Each stop retains an explicit **0.04-long load land** on its exact limiting flank; at least 0.018 of continuous mating face is checked directly against the real gear triangles. At the source nose, the actual wheel reaction moments per unit normal force are **+2.231375** for the left stop and **−2.172350** for the right stop. Thus the left land rejects clockwise overtravel and the right land rejects counterclockwise overtravel. The stop and gear face normals oppose one another; this is not clearance obtained by removing the working faces or separating their depths. The working bodies overlap the gear axially by 0.16.
+## Fit and motion
 
-The left eye is joined to its web with a short inferred connection, replacing the earlier detached cap/solid-hub disguise. Both stop eyes, the complete gear body and its hub now have actual bores. Three rear bored journals connect to posts and the existing support rail. The wheel index is flush with the face and lies inside the root circle. The source-facing view retains the whole wheel, disables ground/fog, and has a six-second minimum demonstration period.
+The previous model kept both arms fixed while the wheel rocked through 4°.
+The revised wheel starts in motion. The right stop enters a gap while the
+wheel is turning clockwise. The other stop follows once the wheel has
+settled. Both rise to let it turn the other way, when the left stop takes
+the load first.
 
-## Validation and regeneration
+The shared 20° involute generator supplies 18 teeth, the mating profile of
+each broad head and the tooth meshes for MuJoCo. The two arms are at least
+0.43 model units wide across the sampled sections and 0.34 thick, centred
+in the 0.42 wheel thickness. Each tip tapers to a 0.017-wide lead. The left
+lead is offset to clear the approaching tooth as it swings in.
 
-Run:
+| Check on the rendered solids | Result |
+| --- | ---: |
+| Right head as a fraction of the gap at pitch radius 2.46 | 98.92% |
+| Right head as a fraction of the gap at radius 2.51 | 99.49% |
+| Total angular play with only the right stop seated, upper bound | 0.0463° |
+| Smallest sampled plate to tooth clearance, including both impacts | 0.000567 |
+| Resisting moment per unit normal force, left and right | −2.321 and +2.322 |
+
+The width checks cast rays across the mesh. Turning the wheel in either
+direction with the right stop held fixed until a sampled point enters a
+tooth bounds the residual backlash. A separate production sweep found no
+unintended penetration in 513 poses across nine closed meshes and four
+rigid bodies. The face and loop checks were clear. The proximity screen
+flags the raised arms as separate from the gear and measures each plate
+to its pin through the intervening boss. The fixed pins pass through the
+boss bores throughout the cycle. The engraving omits the supporting frame.
+
+## Dynamics and limits
+
+The [live study](../src/simulation/opposed-spur-239-physics.js) has three
+independent hinges. Applied torque drives the shaft against viscous drag.
+Damped drives operate the stops on a chosen schedule. Only the wheel and
+the working heads take part in the frictionless contact solve. The effective
+inertias, damping and actuation are estimates. Contact margins leave a small
+running clearance. The model does not establish impact stresses, strength,
+or passive holding under gravity.
+
+Both first contacts occurred under drive at about 1.236 rad/s, at 0.912 s
+and 3.927 s of playback. At 1.14 s and 4.14 s the wheel was within 0.001 rad/s
+of rest. With contact disabled the same inputs kept it turning at 1.239 rad/s.
+Halving the step from 125 to 62.5 microseconds changed the wheel angle by
+at most 0.00170 rad and either stop angle by at most 0.000257 rad at common
+samples. The six-second recording repeats after a settling cycle. Cubic
+interpolation with 208 keys reproduces simulated hinge angles within
+0.00001 rad at the original ticks. Only the recording ships with the viewer.
+
+## Reproduction
+
+Run the bake without `--check` to update the recording. The refinement
+option also runs the free-wheel control with collisions disabled.
 
 ```sh
-node scripts/generate-opposed-spur-239-outlines.mjs
+node scripts/bake-opposed-spur-239.mjs --check --refine
 node --test tests/movement-239.test.mjs tests/opposed-spur-239-contact.test.mjs
+node scripts/screen-production-intersections.mjs --ids=239 --samples=513 --jobs=1 --out=/tmp/239-screen.json
+node scripts/check-loop-seams.mjs --ids=239 --all
 ```
-
-The generator takes roughly half a second locally and regenerates `src/simulation/baked/opposed-spur-239-outlines.js` byte-for-byte. Expensive profile sweeping is absent from browser construction and playback; updates retain existing buffers.
-
-The **13 tests** include the existing dense free-play and analytic derivative checks plus independent actual-triangle contact normals, nonzero mating face span, rejected overtravel, 65-pose working-surface clearance, finite bores and connected journals, repeated-cycle position/velocity continuity, and complete visible-vertex bounds. The selected working-surface minimum is **−5.72e−8**, within float32 rounding. The former approximately 0.207 intersections are closed.
-
-## Remaining assumptions
-
-The stops remain seated by prescription, and the input test torque is prescribed. Gravity seating, hinge reactions, friction, impact and loaded holding strength are not dynamically solved; loads can tend to lift a freely hinged stop. The viewer states these qualifications. The checks establish finite geometry, resisting directions and a continuous bounded demonstration, not passive load capacity or an exhaustive all-pairs collision certification. No native dynamics claim is made.
-
-## Integrated browser check
-
-Final source/default/oblique Chrome views load without errors or clipping.
-The 17-pose visible-vertex sweep has maximum normalized extent .850;
-default rendering uses 56 draws and 40320 triangles including shadows.
-The production build passes in 23.46 seconds, and both 233/239 packaged
-desktop/playback/mobile checks pass in 7.6 seconds. Their construction/update
-screens have no flags or geometry growth. These checks qualify presentation
-and interaction, not the passive load assumptions above. Bulk evidence is
-outside Git under /dev/shm/family42-*.

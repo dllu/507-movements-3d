@@ -300,10 +300,6 @@ export default {
   238: {
     note: 'Face view of the six-point star wheel D in the notch of the anchor, B below it and C at the hooked tip, pivoted at A; the anchor is one flat plate, and no witness marks or edge lines are drawn.',
   },
-  239: {
-    remove: ['fixed-spur-stop-support-rail', 'fixed-spur-gear-bearing-post', '(?:left|right|output)-journal-support-post'],
-    note: 'The spur wheel between its two pivoted stops; no rail or posts are drawn.',
-  },
   242: {
     remove: ['brake-demonstration-base', 'fixed-brake-wheel-bearing-post', 'fixed-lever-fulcrum-post'],
     note: 'The brake wheel, strap and lever; no base or posts are drawn.',

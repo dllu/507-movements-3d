@@ -9806,16 +9806,19 @@
       "id": 239,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-104 lane, integrated by primary agent",
-        "reviewPass": 104,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p104-g1-review.md",
-        "note": "Pass 104: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6)",
+        "reviewPass": 126,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/opposed-spur-239-contact-review.md",
+        "note": "Compared both versions with the engraving, including front, oblique, free, entering and seated views. Broad tapered heads fit the involute spaces. The right head fills 98.9% of the pitch gap with less than 0.047° total play."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/lane1-belts-gears-review.md",
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): the 0.068 hub/journal overlap is fixed; stop pockets re-cut from 257 positions."
+        "evidence": [
+          "docs/lane1-belts-gears-review.md",
+          "docs/opposed-spur-239-contact-review.md"
+        ],
+        "note": "Pass 126 checked 513 production poses across nine closed meshes, plus both impacts, overtravel, pin clearances and seating against the rendered teeth. Minimum sampled working gap 0.000567. The hub bore faces and loop are clear."
       },
       "references": [
         "docs/opposed-spur-239-contact-review.md",
@@ -9831,13 +9834,13 @@
         "docs/p104-g1-review.md"
       ],
       "mujoco": {
-        "mode": "none",
-        "evidence": "src/simulation/authored-gears-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "mode": "baked",
+        "evidence": "scripts/bake-opposed-spur-239.mjs",
+        "note": "Three hinged bodies under applied torque. The browser interpolates a six-second MuJoCo recording. Disabling contact in the live study leaves the wheel spinning at both catches."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Each stop is one plate (bored boss, smooth arm, Brown's wedge nose) with its working edge on the tooth flank. The stops are held seated and the alternating test torque is prescribed; gravity seating, friction and holding strength are not solved. With 18 teeth the two noses must be a whole number of teeth apart, so the left nose sits 4° from Brown's. p93: low audit finding fixed (see review). p104: the hub boss is a darker shade of the wheel colour; arbor trimmed.",
+      "limits": "The 18 involute teeth, alternating drive and insertion timing are inferred. Damped external drives operate the stops. Contact is frictionless with a small margin. Passive holding and impact stresses remain unverified.",
       "assessment": "reasonable"
     },
     {
