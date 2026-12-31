@@ -20090,24 +20090,25 @@ function coaxialArmCrownRatchet(movement) {
   const root = new THREE.Group();
   const fullTurn = Math.PI * 2;
   const verticalAxis = new THREE.Vector3(0, 1, 0);
-  const toothCount = 20;
+  const toothCount = 24;
   const toothPitch = fullTurn / toothCount;
-  // Brown's crown is a thin open cup: the saw teeth stand upright on a
-  // narrow rim, whose band still contains the pawl nose's whole radial path
-  // (centre radius 1.552-1.594, nose radius 0.055); the inner edge keeps
-  // the ramp-triangle crease clear of the climbing path.
-  const wheelInnerRadius = 1.46;
+  // Keep the whole working end over the rim as it swings around the
+  // radial pin. The long former drop swept the lifted toe outside the cup.
+  const wheelInnerRadius = 1.44;
   const wheelOuterRadius = 1.64;
   const wheelBodyThickness = 0.52;
-  const wheelToothHeight = 0.46;
+  const wheelToothHeight = 0.30;
   const wheelBaseHeight = 0;
   const wheelTipHeight = wheelBaseHeight + wheelToothHeight;
-  const armPivotHeight = 1.02;
-  const armPawlPivotRadius = 1.5;
-  // Plate proportion: handle end 1.40 wheel radii from the fulcrum.
-  const armHandleRadius = wheelOuterRadius * 2.55 / 1.82;
-  const pawlTipTangent = -0.4;
-  const pawlNoseRadius = 0.055;
+  const armPivotHeight = 0.50;
+  const armPawlPivotRadius = 1.475;
+  // Brown's handle projects 1.40 wheel radii from the fulcrum. With
+  // the arm horizontal, account for the foreshortening along its axis.
+  const view = new THREE.Vector3(-9.6, 8.6, 9).normalize();
+  const armHandleRadius = wheelOuterRadius * (2.55 / 1.82) / Math.hypot(view.y, view.z);
+  const pawlTipTangent = -0.37;
+  const pawlNoseRadius = 0.048;
+  const pawlWidth = 0.104;
   // Brown's pawl reaches down into the teeth: its nose seats in the root, the
   // V between a radial face and the next tooth's ramp, touching the face and
   // standing 0.003 clear of the ramp (its tangent plane at the nose radius).
@@ -20384,7 +20385,7 @@ function coaxialArmCrownRatchet(movement) {
     crown.userData.hub = hub;
     crown.userData.indicator = indicator;
     crown.userData.rampFaces = rampFaces;
-    crown.userData.role = 'twenty-tooth-horizontal-crown-ratchet';
+    crown.userData.role = 'twenty-four-tooth-horizontal-crown-ratchet';
     crown.userData.teeth = toothCount;
     crown.userData.toothPitch = toothPitch;
     return crown;
@@ -20417,61 +20418,28 @@ function coaxialArmCrownRatchet(movement) {
   arm.userData.axis = verticalAxis.clone();
   arm.userData.role = 'coaxial-reciprocating-top-arm';
   const armRotor = arm.userData.rotor;
-  // Brown's boss sits low on the stud, about a tooth height above the face;
-  // the straight arm rises from it through the pawl hinge (which keeps its
-  // height over the teeth) to the handle end.
-  const armBossHeight = 0.5;
-  const armBossLocalZ = armBossHeight - armPivotHeight;
-  const armRiseAt = (radius) => armBossLocalZ
-    * (1 - radius / armPawlPivotRadius);
-  // Brown's arm is a plain round rod through the pawl's eye. It is two
-  // straight round rods: each runs from its end to the pawl hinge axis at the
-  // barrel's face (so it enters the barrel centred) and a little on into it,
-  // where a level core rod on the hinge axis joins them out of sight. The barrel is a boss on the rod's
-  // centreline, not on the edge of a square bar.
-  const armRodRadius = 0.065;
-  const armRodEntry = 0.1; // along the hinge axis from the pivot, inside the 0.13 barrel face
-  const armRodOverlap = 0.03; // run on into the barrel past the entry point
-  const armRod = (outerRadius, entryRadius) => {
-    const outer = new THREE.Vector3(outerRadius, 0, armRiseAt(outerRadius));
-    const entry = new THREE.Vector3(entryRadius, 0, 0);
-    const direction = entry.clone().sub(outer).normalize();
-    const inner = entry.clone().addScaledVector(direction, armRodOverlap);
-    const length = outer.distanceTo(inner);
-    const rod = new THREE.Mesh(
-      new THREE.CylinderGeometry(armRodRadius, armRodRadius, length, 32),
-      matte(PALETTE.driver, { metalness: 0.12, roughness: 0.58 }),
-    );
-    rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
-    rod.position.copy(outer).add(inner).multiplyScalar(0.5);
-    rod.userData.rodRadius = armRodRadius;
-    rod.userData.hingeEntry = entry;
-    return rod;
-  };
-  const armBody = armRod(0.2, armPawlPivotRadius - armRodEntry);
-  armBody.userData.role = 'source-radial-top-arm-and-handle';
-  const armHandle = armRod(armHandleRadius, armPawlPivotRadius + armRodEntry);
-  armHandle.userData.role = 'source-radial-top-arm-and-handle';
-  const armCore = new THREE.Mesh(
-    new THREE.CylinderGeometry(armRodRadius, armRodRadius, 2 * armRodEntry, 32),
-    armBody.material,
+  // The lowered radial hinge and arm boss now share a height.
+  // A single straight round rod passes through the center of the eye.
+  const armStart = 0.20;
+  const armBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.056, 0.056, armHandleRadius - armStart, 48),
+    matte(PALETTE.driver, { metalness: 0.12, roughness: 0.58 }),
   );
-  armCore.rotation.z = Math.PI / 2;
-  armCore.position.x = armPawlPivotRadius;
-  armCore.userData.role = 'source-radial-top-arm-and-handle';
-  armRotor.add(armBody, armCore, armHandle);
+  armBody.rotation.z = Math.PI / 2;
+  armBody.position.x = (armStart + armHandleRadius) / 2;
+  armBody.userData.role = 'source-radial-top-arm-and-handle';
+  armRotor.add(armBody);
   const armHub = new THREE.Mesh(
-    makeAnnulusGeometry(0.105, 0.31, 0.2),
+    makeAnnulusGeometry(0.105, 0.255, 0.12),
     matte(PALETTE.driver, { metalness: 0.13, roughness: 0.59 }),
   );
-  armHub.position.z = armBossLocalZ;
   armHub.userData.role = 'loose-top-arm-hub-on-fixed-stud';
   armRotor.add(armHub);
   const armHubRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.31, 0.035, 9, 38),
+    new THREE.TorusGeometry(0.255, 0.035, 9, 38),
     matte(PALETTE.ink, { metalness: 0.21, roughness: 0.5 }),
   );
-  armHubRing.position.z = armBossLocalZ + 0.115;
+  armHubRing.position.z = 0.075;
   armHubRing.userData.role = 'top-arm-bearing-outline';
   armRotor.add(armHubRing);
   const armIndicator = new THREE.Mesh(
@@ -20552,10 +20520,10 @@ function coaxialArmCrownRatchet(movement) {
   const armFulcrumShaft = makeShaft({
     axis: verticalAxis,
     color: PALETTE.ink,
-    length: armBossHeight + 0.2 - 0.01,
+    length: armPivotHeight + 0.2 - 0.01,
     radius: 0.075,
   });
-  armFulcrumShaft.position.y = (armBossHeight + 0.2 + 0.01) / 2;
+  armFulcrumShaft.position.y = (armPivotHeight + 0.2 + 0.01) / 2;
   armFulcrumShaft.userData.role = 'fixed-coaxial-top-arm-fulcrum-stud';
   root.add(armFulcrumShaft);
 
@@ -20713,24 +20681,26 @@ function coaxialArmCrownRatchet(movement) {
       + tipGeometry.angleOffset
       - baseTipAngleOffset;
     const crownSurface = crownSurfaceHeightAt(tipAngle, wheelAngle);
-    const climbingRamp = !drivingHalf
-      && liftState.mode === 'pawl-climbing-crown-ramp';
-    const releaseBoundary = !drivingHalf
-      && Math.abs(halfTravel - releaseReturnTravel) <= boundaryEpsilon;
-    const resetSurfaceHeight = climbingRamp || releaseBoundary
-      ? wheelBaseHeight + rampSlope * Math.min(
-        returnRawPhase,
-        toothPitch,
-      )
-      : crownSurface.height;
-    const localCenter = new THREE.Vector3(tipPlanar.x, tipPlanar.y, tipGeometry.centerHeight).applyAxisAngle(Z_AXIS, -wheelAngle);
-    const finiteContact = crown237Closest(localCenter, contactTriangles);
-    const resetProfileClearance = finiteContact.distance - pawlNoseRadius;
+    // The broad toe rides on the edge of the plate, away from the
+    // central drive witness. Carry that material point with the hinge.
+    const onRamp = !!liftState.witness;
+    const local = onRamp ? new THREE.Vector3().fromArray(liftState.witness, 1)
+      : new THREE.Vector3(0, pawlTipTangent, pawlTipVertical);
+    local.applyAxisAngle(pawl.userData.axis, -pawlLiftAngle);
+    const workingPoint = new THREE.Vector3(armPawlPivotRadius + local.x, local.y, armPivotHeight + local.z)
+      .applyAxisAngle(Z_AXIS, armAngle);
+    const localCenter = workingPoint.clone().applyAxisAngle(Z_AXIS, -wheelAngle);
+    const sector = Math.floor(THREE.MathUtils.euclideanModulo(Math.atan2(localCenter.y, localCenter.x)
+      - crownMountPhase, fullTurn) / toothPitch) % toothCount;
+    const finiteContact = crown237Closest(localCenter, contactTriangles[sector]);
+    const resetProfileClearance = finiteContact.distance - (onRamp ? 0 : pawlNoseRadius);
     const finitePoint = finiteContact.point.clone().applyAxisAngle(Z_AXIS, wheelAngle);
     const finiteNormal = finiteContact.normal.clone().applyAxisAngle(Z_AXIS, wheelAngle);
-    const returnConstraintVelocityError = climbingRamp
-      ? Math.abs(planarTipVelocity.x * finiteNormal.x + planarTipVelocity.y * finiteNormal.y + tipVerticalSpeed * finiteNormal.z)
-      : null;
+    const resetSurfaceHeight = onRamp ? finitePoint.z : crownSurface.height;
+    const workingVelocity = new THREE.Vector3(0, local.z, -local.y)
+      .multiplyScalar(pawlLiftAngularSpeed).applyAxisAngle(Z_AXIS, armAngle)
+      .addScaledVector(new THREE.Vector3(-workingPoint.y, workingPoint.x, 0), armAngularSpeed);
+    const returnConstraintVelocityError = onRamp ? Math.abs(workingVelocity.dot(finiteNormal)) : null;
     const rampContactWorld = planarToWorld(finitePoint, finitePoint.z);
     return {
       activePhysicalToothIndex,
@@ -20768,7 +20738,8 @@ function coaxialArmCrownRatchet(movement) {
       pawlLiftAngle,
       pawlLiftAngularSpeed,
       pawlMode: liftState.mode,
-      rampContactEngaged: climbingRamp,
+      rampContactEngaged: onRamp,
+      rampPawlPoint: onRamp ? planarToWorld(workingPoint, workingPoint.z) : null,
       rampContactWorld,
       resetProfileClearance,
       resetSurfaceHeight,
@@ -20810,11 +20781,11 @@ function coaxialArmCrownRatchet(movement) {
   const cycleStartState = stateAtCycleCoordinate(0);
   const cycleEndState = stateAtCycleCoordinate(1);
   root.userData.archetype =
-    'coaxial-vibrating-arm-pawl-twenty-tooth-crown-ratchet';
+    'coaxial-vibrating-arm-pawl-twenty-four-tooth-crown-ratchet';
   root.userData.blocks = {
     arm,
     armBody,
-    armHandle,
+    armHandle: armBody,
     armFulcrumShaft,
     armHub,
     armHubRing,
@@ -20873,6 +20844,7 @@ function coaxialArmCrownRatchet(movement) {
     pawlSeatHeight,
     pawlTipTangent,
     pawlTipVertical,
+    pawlWidth,
     peakLiftAngle,
     peakLiftDerivative,
     rampContactStartTravel,
@@ -20933,7 +20905,7 @@ function coaxialArmCrownRatchet(movement) {
   root.userData.transmission = {
     armSwingDegrees: THREE.MathUtils.radToDeg(armSwing),
     cyclePeriod,
-    direction: 'clockwise-one-twentieth-turn-per-arm-oscillation',
+    direction: 'clockwise-one-pitch-per-arm-oscillation',
     noHoldingClickDepicted: true,
     outputTeethPerArmCycle: -(
       cycleEndState.wheelAngle - cycleStartState.wheelAngle
@@ -20989,7 +20961,7 @@ function coaxialArmCrownRatchet(movement) {
   };
   installCrown237Parts(root);
   fitCrown237(root, update);
-  return finish(root, update, new THREE.Vector3(5, 3, 12));
+  return finish(root, update, view);
 }
 
 function threeAlternativeRatchetStops(movement) {

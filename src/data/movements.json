@@ -2405,7 +2405,7 @@
       "title": "Top-Arm Crown Ratchet",
       "description": "237. A reciprocating circular motion of the top arm makes its attached pawl produce an intermittent circular motion of the crown-ratchet or rag-wheel.",
       "category": "Ratchets & intermittent motion",
-      "archetype": "coaxial-vibrating-arm-pawl-twenty-tooth-crown-ratchet",
+      "archetype": "coaxial-vibrating-arm-pawl-twenty-four-tooth-crown-ratchet",
       "fidelity": "authored",
       "sourceUrl": "https://507movements.com/mm_237.html"
     },

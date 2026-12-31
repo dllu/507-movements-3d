@@ -294,9 +294,8 @@ export default {
     note: 'Face view of the six-point star with the holding click above and the broad arm below: its hooked tappet is hinged near the left end, and the small return spring runs under the arm to bear up on the tappet\'s tail lobe; no white indices or contact markers are drawn.',
   },
   237: {
-    camera: [-4, 4.4, 9],
     remove: ['fixed-lower-output-bearing', 'crown-wheel-face-inset', 'crown-wheel-output-hub', 'top-arm-bearing-outline', 'white-crown-wheel-rotation-index', 'white-top-arm-motion-index', 'white-pawl-lift-index', 'active-crown-(?:drive-face|ramp-return)-contact'],
-    note: 'Oblique view from about 24 degrees above: the thin open crown cup with upright saw teeth round its rim, the output shaft hanging below, and the top arm on a low boss on the stud rising from the floor of the cup, pointing away and upward to the right with the pawl at the rim; no lower bearing collar, face collar, face ring, hub outline, white indices or contact markers are drawn.',
+    note: 'The level arm projects up and to the right from the stud through the pawl eye. The factory sets the viewing angle used for foreshortening the handle. The open cup carries a ring of saw teeth and a hanging shaft.',
   },
   238: {
     note: 'Face view of the six-point star wheel D in the notch of the anchor, B below it and C at the hooked tip, pivoted at A; the anchor is one flat plate, and no witness marks or edge lines are drawn.',

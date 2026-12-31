@@ -40,7 +40,7 @@ function disposeModel(root) {
   materials.forEach((material) => material.dispose());
 }
 
-test('movement 237 is one coaxial arm, one yielding pawl, and one twenty-tooth crown ratchet', () => {
+test('movement 237 is one coaxial arm, one yielding pawl, and one twenty-four-tooth crown ratchet', () => {
   const movement = catalog.movements[236];
   const model = createMovementModel(movement);
   const {
@@ -59,7 +59,7 @@ test('movement 237 is one coaxial arm, one yielding pawl, and one twenty-tooth c
   assert.equal(fidelity, 'authored');
   assert.equal(
     archetype,
-    'coaxial-vibrating-arm-pawl-twenty-tooth-crown-ratchet',
+    'coaxial-vibrating-arm-pawl-twenty-four-tooth-crown-ratchet',
   );
   assert.equal(archetype, movement.archetype);
   assert.equal(sourceAnimation.available, false);
@@ -74,9 +74,9 @@ test('movement 237 is one coaxial arm, one yielding pawl, and one twenty-tooth c
   assert.equal(blocks.arm.parent, model.root);
   assert.equal(blocks.pawl.parent, blocks.arm.userData.rotor);
   assert.equal(blocks.outputShaft.parent, model.root);
-  assert.equal(blocks.crownWheel.userData.teeth, 20);
-  assert.equal(blocks.crownWheel.userData.crownTeeth.length, 20);
-  assert.equal(blocks.crownWheel.userData.driveFaceTicks.length, 20);
+  assert.equal(blocks.crownWheel.userData.teeth, 24);
+  assert.equal(blocks.crownWheel.userData.crownTeeth.length, 24);
+  assert.equal(blocks.crownWheel.userData.driveFaceTicks.length, 24);
   let pawlCount = 0;
   let holdingClickCount = 0;
   model.root.traverse((object) => {
@@ -111,7 +111,7 @@ test('movement 237 preserves the scanned layout, crown orientation, and source p
   assert.deepEqual(plate.rasterOutputShaftBottom.toArray(), [239, 453]);
   assert.equal(plate.imageWidth, 525);
   assert.equal(plate.imageHeight, 525);
-  assert.equal(plate.inferredCrownTeeth, 20);
+  assert.equal(plate.inferredCrownTeeth, 24);
   assert.equal(plate.officialAnimationAvailable, false);
   assert.match(plate.inferredTopology, /one coaxial reciprocating top arm/);
   assert.deepEqual(sourceReference.primaryScan, {
@@ -129,15 +129,15 @@ test('movement 237 preserves the scanned layout, crown orientation, and source p
     'crown-wheel axis');
   vectorNear(blocks.outputShaft.userData.axis, geometry.axis, 0,
     'output-shaft axis');
-  near(geometry.toothPitch, FULL_TURN / 20, 0, 'twenty-tooth pitch');
+  near(geometry.toothPitch, FULL_TURN / 24, 0, 'twenty-four-tooth pitch');
   near(
-    geometry.armHandleRadius / geometry.wheelOuterRadius,
+    geometry.armHandleRadius * Math.hypot(model.cameraDirection.y, model.cameraDirection.z) / geometry.wheelOuterRadius,
     2.55 / 1.82,
     1e-15,
-    'source handle-to-wheel proportion',
+    'projected handle-to-wheel proportion',
   );
   // A seated nose climbs the whole ramp on return: 1.8 pitches of swing.
-  near(THREE.MathUtils.radToDeg(geometry.armSwing), 32.4, 2e-14,
+  near(THREE.MathUtils.radToDeg(geometry.armSwing), 27, 2e-14,
     'one pitch plus return overtravel');
   // The nose seats in the root: it touches the face below a third of the
   // tooth height, just clear of the next ramp.
@@ -156,12 +156,12 @@ test('movement 237 preserves the scanned layout, crown orientation, and source p
   near(source.armAngle, 0, 2e-17, 'engraving arm pose');
   assert.equal(source.driveEngaged, true);
   assert.equal(source.stage, 'clockwise-drive-against-axial-face');
-  // The seated pawl hangs steeply, so less of its thrust is tangential.
+  // The inclined pawl still has a clockwise component of thrust.
   assert.ok(source.driveCompressionTorque < -0.55);
   disposeModel(model.root);
 });
 
-test('movement 237 builds twenty rising axial ramps with radial drive faces', () => {
+test('movement 237 builds twenty-four rising axial ramps with radial drive faces', () => {
   const model = createMovementModel(catalog.movements[236]);
   const {
     blocks,
@@ -327,11 +327,13 @@ test('movement 237 return pawl remains rigid and clears or follows every crown r
     // Near the crest the lifted plate's edge rides the tooth's top corner.
     'pawl-edge-riding-crown-crest',
     'pawl-prescribed-crest-clearance-and-drop',
+    'pawl-riding-next-crown-ramp',
   ]));
   assert.ok(maximumTipStep < 5e-5,
     `return nose maximum sample step ${maximumTipStep}`);
-  // The drop clears the crest by about 0.1 before landing on the next ramp.
-  assert.ok(maximumClearance > 0.09);
+  // The short relief over the crest must end on the next ramp before reversal.
+  assert.ok(maximumClearance > 0.01 && maximumClearance < 0.09);
+  assert.equal(stateAtCycleCoordinate(0.95).pawlMode, 'pawl-riding-next-crown-ramp');
   near(
     stateAtCycleCoordinate(timeline.faceReleasePhase).pawlLiftAngle,
     geometry.peakLiftAngle,
@@ -400,7 +402,7 @@ test('movement 237 analytic arm, wheel, pawl, and nose speeds match finite diffe
   disposeModel(model.root);
 });
 
-test('movement 237 accumulates one-way indexes and closes after twenty arm cycles', () => {
+test('movement 237 accumulates one-way indexes and closes after twenty-four arm cycles', () => {
   const model = createMovementModel(catalog.movements[236]);
   const { geometry, stateAtCycleCoordinate } = model.root.userData;
   let previousWheelAngle = stateAtCycleCoordinate(0).wheelAngle;
@@ -414,7 +416,7 @@ test('movement 237 accumulates one-way indexes and closes after twenty arm cycle
   }
   assert.ok(dwellSamples > 40_000,
     `intermittent dwell samples ${dwellSamples}`);
-  for (let cycle = 0; cycle <= 40; cycle += 1) {
+  for (let cycle = 0; cycle <= 48; cycle += 1) {
     near(
       stateAtCycleCoordinate(cycle).wheelAngle,
       -cycle * geometry.toothPitch,
@@ -422,10 +424,10 @@ test('movement 237 accumulates one-way indexes and closes after twenty arm cycle
       `accumulated tooth index ${cycle}`,
     );
   }
-  near(stateAtCycleCoordinate(20).wheelAngle, -FULL_TURN, 3e-14,
-    'twenty arm cycles close one wheel revolution');
-  near(stateAtCycleCoordinate(40).wheelAngle, -2 * FULL_TURN, 6e-14,
-    'forty arm cycles close two wheel revolutions');
+  near(stateAtCycleCoordinate(24).wheelAngle, -FULL_TURN, 3e-14,
+    'twenty-four arm cycles close one wheel revolution');
+  near(stateAtCycleCoordinate(48).wheelAngle, -2 * FULL_TURN, 6e-14,
+    'forty-eight arm cycles close two wheel revolutions');
   disposeModel(model.root);
 });
 
@@ -468,7 +470,7 @@ test('movement 237 renderer binds the coaxial rotors and closes before movement 
   // Thin open cup (outer radius 1.64) and the plate's 1.40 handle proportion.
   assert.ok(size.x > 3.9);
   assert.ok(size.y > 2.8);
-  assert.ok(size.z > 3.5);
+  assert.ok(size.z > 3.27); // 3.28 diameter, level rod stays over the wheel in z
   let meshCount = 0;
   model.root.traverse((object) => { if (object.isMesh) meshCount += 1; });
   assert.ok(meshCount >= 54);
@@ -493,7 +495,7 @@ test('movement 237 p92: the arm is a round rod on the pawl hinge axis, centred i
   blocks.arm.userData.rotor.traverse((object) => {
     if (object.isMesh && object.userData.role === 'source-radial-top-arm-and-handle') armMeshes.push(object);
   });
-  assert.equal(armMeshes.length, 3);
+  assert.equal(armMeshes.length, 1);
   for (const rod of armMeshes) {
     assert.equal(rod.geometry.type, 'CylinderGeometry');
     const radius = rod.geometry.parameters.radiusTop;
@@ -502,17 +504,15 @@ test('movement 237 p92: the arm is a round rod on the pawl hinge axis, centred i
     const direction = new THREE.Vector3(0, 1, 0).applyQuaternion(rod.quaternion);
     for (const face of [axisX - halfLength, axisX + halfLength]) {
       const t = (face - rod.position.x) / direction.x;
-      if (Math.abs(t) > rod.geometry.parameters.height / 2) continue;
+      assert.ok(Math.abs(t) < rod.geometry.parameters.height / 2, 'the single rod passes through both ends');
       const offset = Math.hypot(rod.position.y + t * direction.y, rod.position.z + t * direction.z);
       const cosTilt = Math.abs(direction.x);
       assert.ok(offset < 0.2 * barrelRadius, `rod enters the barrel off centre by ${offset}`);
       assert.ok(offset + radius / cosTilt < barrelRadius, 'rod stays inside the barrel face');
     }
-    if (rod.userData.hingeEntry) {
-      near(rod.userData.hingeEntry.y, 0, 1e-12, 'entry on hinge axis (y)');
-      near(rod.userData.hingeEntry.z, 0, 1e-12, 'entry on hinge axis (z)');
-      assert.ok(Math.abs(rod.userData.hingeEntry.x - axisX) < halfLength);
-    }
+    near(rod.position.z, 0, 1e-12, 'rod at the pivot height');
+    near(rod.position.x + rod.geometry.parameters.height / 2,
+      model.root.userData.geometry.armHandleRadius, 1e-7, 'outer handle end');
   }
   disposeModel(model.root);
 });

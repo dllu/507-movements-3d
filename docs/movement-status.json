@@ -9716,16 +9716,19 @@
       "id": 237,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-96 lane, integrated by primary agent",
-        "reviewPass": 96,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p96-fc-review.md",
-        "note": "Pass 96: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6)",
+        "reviewPass": 125,
+        "reviewedOn": "2026-12-31",
+        "evidence": "docs/p125-crown-ratchet.md",
+        "note": "Compared the opening view to the engraving and checked the old and revised lift, drive and landing from above and in profile. Lowering the hinge keeps the shorter, wider pawl over the rim."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w4b-164-253-review.md",
-        "note": "Pass-51 screen: clear."
+        "evidence": [
+          "docs/w4b-164-253-review.md",
+          "docs/p125-crown-ratchet.md"
+        ],
+        "note": "Pass-51 screen: clear. Pass 125 sampled 257 production poses across four bodies. Only a 1.52e-8 pawl-tooth residual was measured. The full tip stayed over the teeth in 513 poses plus peak lift."
       },
       "references": [
         "docs/crown-pawl-237-contact-review.md",
@@ -9740,16 +9743,17 @@
         "docs/p86-1-review.md",
         "docs/p92-e-review.md",
         "docs/p93-g-review.md",
-        "docs/p96-fc-review.md"
+        "docs/p96-fc-review.md",
+        "docs/p125-crown-ratchet.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-intermittent-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytical drive and a baked geometric return fitted to the pawl plate and teeth. No production MuJoCo."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-31",
       "visibleFlaws": "",
-      "limits": "Prescribed crest hold and drop; passive holding, impact and bias unsolved. p86: the pawl is one curved plate of even width whose rounded end is the working nose (the ball is removed). p92: the top arm is a plain round rod through the pawl's hinge barrel, entering on its centreline. p93: audit finding fixed (see review). p96-fc: audit 'proud blocks' disputed. All 20 teeth span exactly 1.46–1.64, flush with the 1.64 cup. The oblique 'tabs' are the 0.46 tooth height. The 0.18 band is forced by the nose path (at least 0.152).",
+      "limits": "The 24 teeth and 27° arm stroke are inferred. The crown advances 15° per oscillation. Drop timing and wheel holding are prescribed. Return bias, friction and impacts are unsolved.",
       "assessment": "reasonable"
     },
     {

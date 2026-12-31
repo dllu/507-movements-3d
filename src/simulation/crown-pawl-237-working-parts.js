@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { crown237Return as bake } from './baked/crown-pawl-237-return.js';
-import { plate, circle, ring, turned } from './finite-plate-geometry.js';
+import { tangentNormal } from './tangent-profile.js';
+import { plate, ring, turned } from './finite-plate-geometry.js';
 export { crown237Return } from './baked/crown-pawl-237-return.js';
 const values = bake.samples, count = values.length - 1, step = bake.armSwing / count;
 const slopes = values.map((v, i) => {
-  if (i === 0 || i === count) return 0;
+  if (i === 0) return 0;
+  // The wheel is still on the ramp at arm reversal. Travel speed
+  // vanishes there, but the geometric slope of the ramp does not.
+  if (i === count) return (v - values[i - 1]) / step;
   const a = (v - values[i - 1]) / step, b = (values[i + 1] - v) / step;
   return a * b > 0 ? 2 * a * b / (a + b) : 0;
 });
@@ -13,32 +17,29 @@ export function crown237LiftAtTravel(travel) {
   const a = values[i], b = values[i + 1], u = slopes[i] * step, v = slopes[i + 1] * step;
   const liftAngle = (2*t**3-3*t*t+1)*a + (t**3-2*t*t+t)*u + (-2*t**3+3*t*t)*b + (t**3-t*t)*v;
   const derivativePerTravel = ((6*t*t-6*t)*a+(3*t*t-4*t+1)*u+(-6*t*t+6*t)*b+(3*t*t-2*t)*v)/step;
-  return { liftAngle, derivativePerTravel, mode: travel < bake.startTravel ? 'clear-over-low-crown-ramp'
-    : travel <= bake.peakTravel ? (!bake.noseContact || (bake.noseContact[i] && bake.noseContact[i + 1]) ? 'pawl-climbing-crown-ramp' : 'pawl-edge-riding-crown-crest')
-      : travel >= bake.armSwing ? 'pawl-seated-after-crown-face' : 'pawl-prescribed-crest-clearance-and-drop' };
+  let mode = 'pawl-climbing-crown-ramp';
+  if (travel < bake.startTravel) mode = 'clear-over-low-crown-ramp';
+  else if (travel >= bake.landTravel) mode = 'pawl-riding-next-crown-ramp';
+  else if (travel > bake.peakTravel) mode = 'pawl-prescribed-crest-clearance-and-drop';
+  else if (travel >= bake.crestTravel) mode = 'pawl-edge-riding-crown-crest';
+  const onRamp = mode === 'pawl-climbing-crown-ramp' || mode === 'pawl-riding-next-crown-ramp';
+  const witness = onRamp ? bake.witnesses.findLast(([start]) => start <= Math.round(x)) : null;
+  return { liftAngle, derivativePerTravel, mode, witness };
 }
-// Drive-stroke approach: before the face the nose rides down the ramp into
-// the root, then drives with the pawl at rest (lift 0).
-const approach = bake.approach ?? [0, 0], approachCount = approach.length - 1,
-  approachStep = (bake.overtravel ?? 1) / approachCount;
-const approachSlopes = approach.map((v, i) => {
-  if (i === 0 || i === approachCount) return i === 0 ? (approach[1] - approach[0]) / approachStep : 0;
-  const a = (v - approach[i - 1]) / approachStep, b = (approach[i + 1] - v) / approachStep;
-  return a * b > 0 ? 2 * a * b / (a + b) : 0;
-});
+
+// With the wheel held, approach is the same lower ramp traversed backwards.
 export function crown237ApproachLiftAtTravel(travel) {
-  const x = THREE.MathUtils.clamp(travel / approachStep, 0, approachCount), i = Math.min(approachCount - 1, Math.floor(x)), t = x - i;
-  const a = approach[i], b = approach[i + 1], u = approachSlopes[i] * approachStep, v = approachSlopes[i + 1] * approachStep;
-  const liftAngle = (2*t**3-3*t*t+1)*a + (t**3-2*t*t+t)*u + (-2*t**3+3*t*t)*b + (t**3-t*t)*v;
-  const derivativePerTravel = ((6*t*t-6*t)*a+(3*t*t-4*t+1)*u+(-6*t*t+6*t)*b+(3*t*t-2*t)*v)/approachStep;
-  return { liftAngle, derivativePerTravel, mode: 'pawl-riding-down-ramp-into-root' };
+  const lift = crown237LiftAtTravel(bake.overtravel - travel);
+  return {...lift, derivativePerTravel: -lift.derivativePerTravel, mode: 'pawl-riding-down-ramp-into-root'};
 }
+
 export function crown237Triangles(wheel) {
-  return wheel.userData.crownTeeth.flatMap(tooth => {
+  const teeth = wheel.userData.crownTeeth.map(tooth => {
     const g = tooth.geometry, p = g.attributes.position, ix = g.index, result = [];
     for (let i = 0; i < ix.count; i += 3) result.push(new THREE.Triangle(...[0,1,2].map(k => new THREE.Vector3().fromBufferAttribute(p, ix.getX(i+k)))));
     return result;
   });
+  return teeth.map((_, i) => [...teeth[(i + teeth.length - 1) % teeth.length], ...teeth[i], ...teeth[(i + 1) % teeth.length]]);
 }
 export function crown237Closest(center, triangles) {
   const point = new THREE.Vector3(), nearest = new THREE.Vector3(); let distance = Infinity;
@@ -51,37 +52,35 @@ export function crown237Closest(center, triangles) {
 export function installCrown237Parts(root) {
   const b = root.userData.blocks, g = root.userData.geometry;
   const replace = (mesh, geometry) => { mesh.geometry.dispose(); mesh.geometry = geometry; };
-  // One smooth curved plate of even width whose rounded end is the working
-  // nose (radius pawlNoseRadius about the old nose centre): no separate ball.
-  // 0.004 inside the round nose it replaces, so the plate's flat faces and
-  // square edges stay inside the working sphere on the helicoidal ramps.
-  const tip = new THREE.Vector2(b.pawlNose.position.y, b.pawlNose.position.z), r = g.pawlNoseRadius - 0.004;
-  // Brown's pawl hangs from its eye in one sweep down into the root; the
-  // control points scale with the drop to the seated nose.
-  const k = tip.y / -0.62;
-  const curve = new THREE.SplineCurve([new THREE.Vector2(-0.14, 0), new THREE.Vector2(-0.25, -0.14 * k), new THREE.Vector2(-0.34, -0.36 * k), tip]);
-  // Three quarters of the nose's width, widening smoothly over the last
-  // third into the nose's own round cap (no bulb or step at the end).
-  const side = sign => Array.from({length: 65}, (_, i) => {
-    const t = sign === 1 ? i / 64 : 1 - i / 64, p = curve.getPoint(t), tangent = curve.getTangent(t);
-    const u = THREE.MathUtils.clamp((t - 2 / 3) * 3, 0, 1), w = r * (0.75 + 0.25 * u * u * (3 - 2 * u));
-    return [p.x - sign * tangent.y * w, p.y + sign * tangent.x * w];
+  // A broad curved shoulder ends in a short straight driving edge.
+  // Two circular flanks run tangent to the round toe. The upper ends
+  // finish within the eye wall, outside the shaft passage.
+  const radius = g.armPawlPivotRadius, tip = g.pawlTipTangent;
+  const face = Math.atan2(tip, radius) - g.faceContactOffset;
+  const r = g.pawlNoseRadius / Math.cos(face);
+  const toe = [tip, g.pawlTipVertical, r];
+  const outer = [-0.12, -0.21, -tip + r - 0.12];
+  const inner = [-0.13, -0.24, -0.155];
+  const arc = ([y, z, rad], from, to, n) => Array.from({length: n + 1}, (_, i) => {
+    const a = from + (to - from) * i / n;
+    return [y + rad * Math.cos(a), z + rad * Math.sin(a)];
   });
-  const end = curve.getTangent(1), endAngle = Math.atan2(end.y, end.x);
-  const cap = Array.from({length: 23}, (_, i) => {
-    // From the first side's end (+90 degrees) round the front to the other side.
-    const a = endAngle + Math.PI / 2 - Math.PI * (i + 1) / 24;
-    return [tip.x + r * Math.cos(a), tip.y + r * Math.sin(a)];
-  });
-  const outline = [...side(1), ...cap, ...side(-1)];
-  const body = plate([[outline]], -0.022, 0.022);
+  const heel = tangentNormal(toe, inner);
+  const outline = [
+    ...arc(outer, Math.PI / 2, Math.PI, 36),
+    ...arc(toe, Math.PI, heel + 2 * Math.PI, 64),
+    ...arc(inner, heel, -Math.PI / 2, 32),
+  ];
+  const body = plate([[outline]], -g.pawlWidth / 2, g.pawlWidth / 2);
   body.applyMatrix4(new THREE.Matrix4().set(0,0,1,0, 1,0,0,0, 0,1,0,0, 0,0,0,1));
-  // Curve the plate with the crown: its tangential coordinate scales with
-  // radius, so the rounded nose's front lies on each radial tooth face
-  // across the plate's thickness, as the round nose it replaces did.
-  { const R = b.pawl.position.x, p = body.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (R + p.getX(i)) / R);
-    p.needsUpdate = true; body.computeVertexNormals(); body.computeBoundingBox(); body.computeBoundingSphere(); }
+  // Match the radial face across the full width of the pawl.
+  const points = body.attributes.position;
+  for (let i = 0; i < points.count; i++) {
+    points.setY(i, points.getY(i) * (radius + points.getX(i)) / radius);
+  }
+  body.computeVertexNormals();
+  body.computeBoundingBox();
+  body.computeBoundingSphere();
   replace(b.pawlBody, body);
   b.pawlNose.visible = false; b.pawlNose.userData.hiddenReason = 'the nose is the rounded end of the pawl plate';
   b.pawlIndicator.visible = false;
@@ -105,11 +104,16 @@ export function installCrown237Parts(root) {
   shaftMesh(b.outputShaft).geometry.dispose();
   // Shaft top and stud foot stop 0.01 apart inside the floor bore.
   const shaftTop = low + floor - 0.04, studFoot = low + floor - 0.03;
-  shaftMesh(b.outputShaft).geometry = new THREE.CylinderGeometry(0.1, 0.1, shaftTop + 2.61, 32);
-  b.outputShaft.position.y = (-2.61 + shaftTop) / 2;
+  // Keep Brown's exposed shaft length below the near side of the cup.
+  const shaftBottom = -2.96;
+  b.outputShaft.userData.length = shaftTop - shaftBottom;
+  shaftMesh(b.outputShaft).geometry = new THREE.CylinderGeometry(0.1, 0.1, shaftTop - shaftBottom, 32);
+  b.outputShaft.position.y = (shaftBottom + shaftTop) / 2;
   shaftMesh(b.armFulcrumShaft).geometry.dispose();
-  shaftMesh(b.armFulcrumShaft).geometry = new THREE.CylinderGeometry(0.075, 0.075, 0.7 - studFoot, 32);
-  b.armFulcrumShaft.position.y = (0.7 + studFoot) / 2;
+  const studTop = g.armPivotHeight + 0.29;
+  b.armFulcrumShaft.userData.length = studTop - studFoot;
+  shaftMesh(b.armFulcrumShaft).geometry = new THREE.CylinderGeometry(0.075, 0.075, studTop - studFoot, 32);
+  b.armFulcrumShaft.position.y = (studTop + studFoot) / 2;
   // Painted crest indices stay inside the ramp; they must not become obstacles.
   for (const tick of b.crownWheel.userData.driveFaceTicks) tick.visible = false;
   // The teeth carry their own exact normals (flat ramps and faces, round walls).
@@ -117,7 +121,7 @@ export function installCrown237Parts(root) {
   root.userData.cameraDistanceScale = 0.94;
   root.userData.minimumDisplayCycleSeconds = g.cyclePeriod;
   root.userData.hideGround = true;
-  root.userData.reconstructionNote = 'The finite rounded pawl follows an offline-baked envelope of the actual crown-tooth triangles, then has a prescribed crest clearance and continuous drop onto the next ramp, down which it rides into the root. Clockwise drive uses the radial tooth face with the nose seated in the root. Return bias, wheel holding, friction and impacts are not dynamically solved; the official page has no registered animation.';
+  root.userData.reconstructionNote = 'The level arm carries a short, curved pawl over 24 evenly spaced teeth. The tooth count and proportions are inferred from the engraving. The pawl advances the crown by one pitch, rises on the ramp and drops onto the next tooth. The return path is computed offline against the rigid plate and tooth surfaces. The drop timing is prescribed. Return bias, wheel holding, friction and impacts are not dynamically solved. The official page has no registered animation.';
   root.traverse(o => { for (const m of [].concat(o.material ?? [])) m.fog = false; });
 }
 

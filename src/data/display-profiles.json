@@ -4500,21 +4500,21 @@
       }
     },
     "237": {
-      "peakAngularSpeed": 1.3267408349544332,
-      "peakVisibleAngularSpeed": 1.3267408349516219,
-      "sustainedVisibleAngularSpeed": 0.5917572448854246,
-      "floorY": -2.610000057220459,
-      "fastestPart": "pawl-eye-around-radial-hinge",
+      "peakAngularSpeed": 1.6108892278467284,
+      "peakVisibleAngularSpeed": 1.6108892278467284,
+      "sustainedVisibleAngularSpeed": 0.626786536991065,
+      "floorY": -2.960000009536743,
+      "fastestPart": "single-vertically-yielding-crown-pawl",
       "motionBounds": {
         "min": [
-          -1.6409986765745899,
-          -2.610000057220459,
-          -1.6409986765745894
+          -1.6409992703553704,
+          -2.960000009536743,
+          -1.6409992703553702
         ],
         "max": [
-          2.321749420768523,
-          1.3569911328304045,
-          1.6409986765745894
+          2.9022393961046618,
+          0.7899999952316283,
+          1.6409992703553702
         ]
       }
     },
