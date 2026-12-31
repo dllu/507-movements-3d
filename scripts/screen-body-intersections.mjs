@@ -137,14 +137,18 @@ async function worker(id) {
     return edges.size > 0;
   };
   const spacing = Number(value('--spacing') ?? Math.max(0.01, diagonal / 400));
-  const prepared = new Map();
+  // Deforming ropes update their vertex buffers every sample. Keep only
+  // the current surface for a geometry, releasing replaced meshes as well.
+  const prepared = new WeakMap();
   const prepare = (item) => {
-    const g = item.mesh.geometry, key = `${g.uuid}:${g.attributes.position.version}`;
-    if (!prepared.has(key)) {
-      const isClosed = closed(g);
-      prepared.set(key, { points: densePoints(g, spacing), field: isClosed ? solidSurface(g) : null, closed: isClosed });
-    }
-    return prepared.get(key);
+    const g = item.mesh.geometry, position = g.attributes.position;
+    const cached = prepared.get(g);
+    if (cached?.position === position && cached.version === position.version) return cached;
+    const isClosed = closed(g);
+    const result = { position, version: position.version, points: densePoints(g, spacing),
+      field: isClosed ? solidSurface(g) : null, closed: isClosed };
+    prepared.set(g, result);
+    return result;
   };
   const inverse = new THREE.Matrix4(), toTarget = new THREE.Matrix4(), q = new THREE.Vector3();
   const localBox = new THREE.Box3();

@@ -502,7 +502,13 @@ test('movement 278 update binds platform travel, mirrored levers, spring, split 
       if (kinematics.ropeSlack === 1) assert.ok(cameraFitBounds.containsBox(new THREE.Box3().setFromObject(blocks.lowerRope, true)));
       assert.ok(kinematics.upperBrokenEnd.y > kinematics.ropeEye.y + 1.4);
     } else {
-      assert.equal(blocks.lowerRope.visible, false);
+      // The two sections should form one uninterrupted rope, including
+      // the three strand phases, without changing topology at the break.
+      const upper = blocks.upperRope.userData.mesh.geometry;
+      const lower = blocks.lowerRope.userData.mesh.geometry;
+      assert.ok(blocks.lowerRope.visible);
+      vectorNear(upper._laid.centers.at(-1),lower._laid.centers[0],1e-10,'joined rope');
+      near(upper._laid.length-upper.userData.travel,-lower.userData.travel,1e-10,'lay at joint');
     }
   }
   assert.equal(cameraFitBounds.containsBox(renderedBounds), true);

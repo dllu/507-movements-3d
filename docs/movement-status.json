@@ -3324,16 +3324,16 @@
       "id": 86,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-98 lane, integrated by primary agent",
-        "reviewPass": 98,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p98-b-review.md",
-        "note": "Pass 98: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — pass 121",
+        "reviewPass": 121,
+        "reviewedOn": "2026-12-30",
+        "evidence": "docs/open-rope-motion.md",
+        "note": "Compared the engraved elevation with the initial model and checked overrun, plinth passage and pickup from the front and both sides."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": "docs/w2c-intermittent-review.md",
-        "note": "Pass-51 screen after the change: only zero-depth working contacts (before not measured)."
+        "evidence": "docs/open-rope-motion.md",
+        "note": "The pump rope cleared the edges of the plinth opening by at least 0.011 after subtracting rope radius at 1,651 poses. The 65-pose body screen found only contacts below 0.00000024 at the catch stop and rope attachments."
       },
       "references": [
         "artifacts/review/086-reconstruction-notes.md",
@@ -3359,16 +3359,21 @@
         "docs/p93-fb-review.md",
         "docs/p94-p-review.md",
         "docs/p95-review.md",
-        "docs/p98-b-review.md"
+        "docs/p98-b-review.md",
+        "docs/open-rope-motion.md"
       ],
       "mujoco": {
-        "mode": "none",
-        "evidence": "src/simulation/pump-catch.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "mode": "baked",
+        "evidence": [
+          "src/simulation/pump-catch-rope-mesh.js",
+          "src/simulation/mujoco-open-rope/problems.js",
+          "src/simulation/mujoco-open-rope/physics.js"
+        ],
+        "note": "MuJoCo supplies the hanging span during overrun. Existing load and catch dynamics set the motion at its ends."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-30",
       "visibleFlaws": "",
-      "limits": "Hangers from the guide crossbar carry the lower bed and pump barrel. The band ends past the crop and the pump rod hangs unguided below the plinth (Brown draws neither). From level views the plinth's edge hides the rope's passage through its hole. The band runs continue straight off-screen in every orbit (open lengths standing in for the omitted remote sheave). The catch is one plain extrusion (the slab behind its head and the heel lug and stop are removed from the display); the motion still comes from the provenance-locked contact study with them. Pass 92: rope/belt recoloured to the shared hemp brown so it contrasts with the pulleys. p93: pump rope in the shared hemp brown. p94: the motion is re-solved without the undisplayed heel lug and stop: after the trip the catch swings free, lands on cam C and is lifted and picked up by it; a hidden head weight remains an assumption. p95: imperceptible at 1280×800 (see docs/p95-review.md): For about 0.3 s before pick-up the catch hovers up to 0.019 clear of cam C. p98: catch B's pivot eye is concentric with its pin; motion re-solved.",
+      "limits": "Hangers from the guide crossbar carry the lower bed and pump barrel. The band ends past the crop and the pump rod hangs unguided below the plinth (Brown draws neither). From level views the plinth's edge hides the rope's passage through its hole. The band runs continue straight off-screen in every orbit (open lengths standing in for the omitted remote sheave). The catch is one plain extrusion (the slab behind its head and the heel lug and stop are removed from the display); the motion still comes from the provenance-locked contact study with them. Pass 92: rope/belt recoloured to the shared hemp brown so it contrasts with the pulleys. p93: pump rope in the shared hemp brown. p94: the motion is re-solved without the undisplayed heel lug and stop: after the trip the catch swings free, lands on cam C and is lifted and picked up by it; a hidden head weight remains an assumption. p95: imperceptible at 1280×800 (see docs/p95-review.md): For about 0.3 s before pick-up the catch hovers up to 0.019 clear of cam C. p98: catch B's pivot eye is concentric with its pin; motion re-solved. p121: The moving span uses planar rope dynamics with a small initial sideways velocity. The fixed clamp lead, winding and ferrule tangent are prescribed. Rope inertia does not feed back into the wheel or pump.",
       "assessment": "reasonable"
     },
     {
@@ -11205,16 +11210,16 @@
       "id": 278,
       "visual": {
         "status": "yes",
-        "reviewer": "Claude Opus 5.5 — pass-102 lane, integrated by primary agent",
-        "reviewPass": 102,
-        "reviewedOn": "2026-09-28",
-        "evidence": "docs/p102-b-review.md",
-        "note": "Pass 102: flaw fixed; checked in default, rotated and phase captures beside the plate."
+        "reviewer": "Codex (GPT-6) — pass 121",
+        "reviewPass": 121,
+        "reviewedOn": "2026-12-30",
+        "evidence": "docs/open-rope-motion.md",
+        "note": "Compared the arrested opening with Brown’s plate. Inspected the break, impact, rebound, settled stub and reset in front and rotated views."
       },
       "intersections": {
         "status": "known",
-        "evidence": "docs/w3d-255-287-review.md",
-        "note": "Pass-51 screen: spring/anchor 0.110 and spring/pin 0.005 removed; only seated pawl/tooth contact and segment joins remain."
+        "evidence": "docs/open-rope-motion.md",
+        "note": "At 1,641 poses the lower rope nodes cleared the platform by at least 0.005 after radius. The 65-pose screen found spring segment joins and seated pawl contacts."
       },
       "references": [
         "docs/release-mechanism-247-278-review.md",
@@ -11232,16 +11237,21 @@
         "docs/p90-fd-review.md",
         "docs/p96-fd-review.md",
         "docs/p101-f4-review.md",
-        "docs/p102-b-review.md"
+        "docs/p102-b-review.md",
+        "docs/open-rope-motion.md"
       ],
       "mujoco": {
-        "mode": "none",
-        "evidence": "src/simulation/authored-safety-stops.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "mode": "baked",
+        "evidence": [
+          "src/simulation/authored-safety-stops.js",
+          "src/simulation/mujoco-open-rope/problems.js",
+          "src/simulation/mujoco-open-rope/physics.js"
+        ],
+        "note": "MuJoCo supplies the broken lower end under gravity with platform contact after arrest. The platform, upper recoil and reset remain scripted."
       },
-      "updatedOn": "2026-09-28",
+      "updatedOn": "2026-12-30",
       "visibleFlaws": "",
-      "limits": "Brown's shallow hook rack (0.264 pitch, 0.10 deep) with chamfered pawl toes seated at the root. The pawls slide level in leg cheeks; the lever pin rides a 0.037 slot. The spring release lags the free fall. Spring force, loaded arrest and reset are prescribed; the spring seat collar and B's head block are inferred. p90: spring c is one continuous flat leaf with a slotted middle resting on pin b. p96: low audit findings fixed (see review). p101: the rope parts above the eye; the lower stub goes limp onto B and the upper piece hangs from the hoist; the fulcrum pins sit in bosses on the pivot bar. p102: the loop opens at the catch (Brown's pose, stub a upright in the eye); the parted stub falls straight with the platform and goes limp after the arrest.",
+      "limits": "Brown's shallow hook rack (0.264 pitch, 0.10 deep) with chamfered pawl toes seated at the root. The pawls slide level in leg cheeks; the lever pin rides a 0.037 slot. The spring release lags the free fall. Spring force, loaded arrest and reset are prescribed; the spring seat collar and B's head block are inferred. p90: spring c is one continuous flat leaf with a slotted middle resting on pin b. p96: low audit findings fixed (see review). p101: the rope parts above the eye; the lower stub goes limp onto B and the upper piece hangs from the hoist; the fulcrum pins sit in bosses on the pivot bar. p102: the loop opens at the catch (Brown's pose, stub a upright in the eye); the parted stub falls straight with the platform and goes limp after the arrest. p121: The broken end falls in the plate plane with an inferred lateral velocity at arrest. Contact treats B as a plane. Rejoining uses a staged angular reset.",
       "assessment": "reasonable"
     },
     {
@@ -17255,19 +17265,16 @@
       "id": 420,
       "visual": {
         "status": "yes",
-        "reviewer": "Codex — primary agent, pass 114",
-        "reviewPass": 114,
-        "reviewedOn": "2026-12-21",
-        "evidence": "docs/p114-hand.md",
-        "note": "Compared the opening with the engraving and inspected the new grip on both sides during the bell cycle. The hand extends the plate’s short cord."
+        "reviewer": "Codex (GPT-6) — pass 121",
+        "reviewPass": 121,
+        "reviewedOn": "2026-12-30",
+        "evidence": "docs/open-rope-motion.md",
+        "note": "Compared the opening hammer and bell with the engraving and inspected the taut pull, strike and swinging cord on both sides of the hand."
       },
       "intersections": {
         "status": "known",
-        "evidence": [
-          "docs/w4d-401-507-review.md",
-          "docs/p114-hand.md"
-        ],
-        "note": "Pass-51 screen: 0.103 intended spring seats; the pedestal/hammer overlaps are gone. The two rendered rope ends meet and strand vertices clear the skin and sleeve at 41 poses."
+        "evidence": "docs/open-rope-motion.md",
+        "note": "Strand vertices clear skin and sleeve at 201 poses. The 65-pose body screen reports overlaps at the cord tie-in (0.033), grip join (0.013), spring seats and segment joins (up to 0.103) and hanger pin (0.012)."
       },
       "references": [
         "docs/spring-pivot-family-review.md",
@@ -17287,16 +17294,21 @@
         "docs/p90-fe-review.md",
         "docs/p91-w-review.md",
         "docs/p101-f5-review.md",
-        "docs/p114-hand.md"
+        "docs/p114-hand.md",
+        "docs/open-rope-motion.md"
       ],
       "mujoco": {
-        "mode": "none",
-        "evidence": "src/simulation/authored-spring-return-bell-hammers.js",
-        "note": "Scripted pull and release, hammer and spring response. No production MuJoCo."
+        "mode": "baked",
+        "evidence": [
+          "src/simulation/authored-spring-return-bell-hammers.js",
+          "src/simulation/mujoco-open-rope/problems.js",
+          "src/simulation/mujoco-open-rope/physics.js"
+        ],
+        "note": "MuJoCo supplies both moving cord sections, driven by the prescribed hammer and grip motion."
       },
-      "updatedOn": "2026-12-21",
+      "updatedOn": "2026-12-30",
       "visibleFlaws": "",
-      "limits": "The hand pulls the cord to lift the hammer; the fall is a prescribed constant-acceleration stand-in for gravity and the rebound a prescribed damped spring lift; forces are not integrated; the hand follows a prescribed path. p90: low-severity audit finding fixed (see review). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p101: the bell hangs on a minimal wall-mounted hanger behind it (Brown draws no support), hidden by the bell in the default view. The grip and loose tail shape are inferred. Strand phase can change at the join.",
+      "limits": "The hand pulls the cord to lift the hammer; the fall is a prescribed constant-acceleration stand-in for gravity and the rebound a prescribed damped spring lift; forces are not integrated; the hand follows a prescribed path. p90: low-severity audit finding fixed (see review). p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. p101: the bell hangs on a minimal wall-mounted hanger behind it (Brown draws no support), hidden by the bell in the default view. p121: The grip position and exit angle are inferred. Both cord sections swing in the plate plane. Cord forces do not drive the hammer. Strand phase can change at the join.",
       "assessment": "reasonable"
     },
     {

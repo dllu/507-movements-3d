@@ -1,16 +1,15 @@
 import * as THREE from 'three';
 import {pumpCatchRope} from './pump-catch-rope.js';
+import pumpMotion from './mujoco-open-rope/pump.js';
+import {hangingSpan, ropeTrack} from './mujoco-open-rope/playback.js';
 
-// A massless slack rope has no unique equilibrium shape. This explicit smooth
-// bow retains the analytic rope length, keeps both terminations attached and
-// moves the slack forward, clear of the overhead post and rear drive band.
-// It is a rendering completion, not a finite-mass catenary solution.
+const fallingSpan = ropeTrack(pumpMotion);
 const integral=(f,n=256)=>{
   let sum=f(0)+f(1);
   for(let i=1;i<n;i++)sum+=(i%2?4:2)*f(i/n);
   return sum/(3*n);
 };
-export function pumpCatchRopeCenterline(q,{radius,ropeLength=4.75,z=-.49,arcStep=.003}={}){
+export function pumpCatchRopeCenterline(q,{radius,ropeLength=4.75,z=-.49,arcStep=.003,time}={}){
   const rope=pumpCatchRope(q,{radius,ropeLength}),p=rope.path;
   if(rope.gap < -1e-7)throw Error('Cannot draw an overstretched pump rope');
   if(p.winding<0||q[0]<-Math.PI)throw Error('Rope mesh requires the qualified left-wrap motion range');
@@ -20,16 +19,15 @@ export function pumpCatchRopeCenterline(q,{radius,ropeLength=4.75,z=-.49,arcStep
     lead=t=>{const s=1-t;return [0,1].map(k=>s*s*s*A[k]+3*s*s*t*C[k]+3*s*t*t*D[k]+t*t*t*B[k]);},
     leadDerivative=t=>{const s=1-t;return [0,1].map(k=>3*s*s*(C[k]-A[k])+6*s*t*(D[k]-C[k])+3*t*t*(B[k]-D[k]));},
     leadLength=integral(t=>Math.hypot(...leadDerivative(t))),
-    cut=-.85,endCut=p.pump[1]+.20,bowSpan=cut-endCut,
-    verticalLength=B[1]-p.pump[1],arcLength=wrapped?radius*p.arcAngle:0;
-  if(bowSpan<=0||B[1]<cut||verticalLength<=0)throw Error('Pump rope is outside the reconstructed guide range');
-  const freeLength=amplitude=>verticalLength-bowSpan+bowSpan*integral(t=>Math.hypot(1,amplitude*Math.PI*Math.sin(2*Math.PI*t)/bowSpan)),
+    verticalLength=B[1]-p.pump[1],arcLength=wrapped?radius*p.arcAngle:0,
     target=ropeLength-arcLength-leadLength;
   if(target<verticalLength-1e-7)throw Error('The rope clamp lead-in exceeds the available length');
-  let low=0,high=.25;
-  while(freeLength(high)<target){high*=2;if(high>4)throw Error('Excessive slack bow');}
-  for(let i=0;i<42;i++){const mid=(low+high)/2;if(freeLength(mid)>target)high=mid;else low=mid;}
-  const amplitude=target-verticalLength<1e-12?0:(low+high)/2,points=[],tangents=[],append=(point,t)=>{points.push(point);tangents.push(new THREE.Vector3(...t).normalize().toArray());};
+  const slack=Math.max(0,target-verticalLength);
+  // Material leaves the wheel along its tangent. During overrun the
+  // supported lead descends with the clamp, feeding the free span.
+  const cut=-.85-slack,endCut=p.pump[1]+.20,bowSpan=cut-endCut;
+  if(bowSpan<=0||B[1]<cut||verticalLength<=0)throw Error('Pump rope is outside the reconstructed guide range');
+  const points=[],tangents=[],append=(point,t)=>{points.push(point);tangents.push(new THREE.Vector3(...t).normalize().toArray());};
   if(wrapped){
     const count=Math.ceil(p.arcAngle/arcStep);
     for(let i=0;i<count;i++){const a=p.alpha+p.arcAngle*i/count;append([radius*Math.cos(a),radius*Math.sin(a),z],[-Math.sin(a),Math.cos(a),0]);}
@@ -39,12 +37,23 @@ export function pumpCatchRopeCenterline(q,{radius,ropeLength=4.75,z=-.49,arcStep
   // through the hollow ferrule on the crosshead.
   append([B[0],B[1],z],[0,-1,0]);
   append([-radius,cut,z],[0,-1,0]);
-  for(let i=1;i<=512;i++){const s=i/512;append([-radius,cut-bowSpan*s,z+amplitude*Math.sin(Math.PI*s)**2],
-    [0,-bowSpan,amplitude*Math.PI*Math.sin(2*Math.PI*s)]);}
+  let amplitude=0;
+  if(slack>1e-10){
+    // A position-only geometry query lacks motion history. Use the shape
+    // near maximum overrun in that case. Playback always supplies time.
+    const {along,across}=hangingSpan(fallingSpan,time??6.97,bowSpan,bowSpan+slack,512);
+    for(let i=1;i<=512;i++){
+      const tangent=i===512?[0,-1,0]:[across[i+1]-across[i-1],along[i-1]-along[i+1],0];
+      append([-radius+across[i],cut-along[i],z],tangent);
+      amplitude=Math.max(amplitude,Math.abs(across[i]));
+    }
+  }else{
+    for(let i=1;i<=512;i++)append([-radius,cut-bowSpan*(i/512),z],[0,-bowSpan,0]);
+  }
   append([...p.pump,z],[0,-1,0]);
   return {points,tangents,amplitude,arcLength,leadLength,verticalLength,
-    length:arcLength+leadLength+freeLength(amplitude),ideal:rope,
-    qualification:'Fixed-length massless rope with a smooth forward slack bow and a wheel-fixed clamp tangent. The bow is an explicit display choice; tension and winding use the analytic unilateral rope.'};
+    length:arcLength+leadLength+verticalLength+slack,ideal:rope,
+    qualification:'Fixed-length winding and clamp lead with a baked planar MuJoCo free span during overrun. Rope inertia does not feed back into the catch solve.'};
 }
 
 // Closed swept circular section. Shared side rings and separate flat caps

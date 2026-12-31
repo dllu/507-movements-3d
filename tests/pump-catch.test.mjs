@@ -62,13 +62,13 @@ test('086 all rigid solids and changing rope meshes are closed with consistent s
  dispose(model);
 });
 
-test('086 production has exact candidate pose, rigid geometry and live rope parity',()=>{
+test('086 production has exact candidate pose, rigid geometry and taut rope parity',()=>{
  const model=makePumpCatchDrive(),u=model.root.userData,candidate=makePumpCatchLiveCandidate(),v=candidate.root.userData,motion=makePumpCatchPlayback(profile);
  indexPumpCatchHardware(candidate);
  assert.deepEqual(u.source,v.source);
  // Production prunes the undrawn hardware, lengthens the pump rod to the rope
  // end, opens the band and runs the plinth slab left to abut post B as Brown
- // draws it; every other part matches the qualified candidate.
+ // draws it. The new free-span solve replaces only the slack rope shape.
  assert.deepEqual(u.families,Object.fromEntries(Object.entries(v.families).filter(([n])=>!u.prunedHardware.includes(n))));
  const {headBackDepth,headWeightQualification,...integrated}=v.geometry;
  assert.equal(headBackDepth,.1);assert.equal(u.displayOmitsIntegratedCatchDetails.headBackDepth,.1);
@@ -81,9 +81,17 @@ test('086 production has exact candidate pose, rigid geometry and live rope pari
   for(const [name,mesh]of Object.entries(u.parts)){
    if(reshaped.has(name)){assert.deepEqual(mesh.matrixWorld.elements,v.parts[name].matrixWorld.elements,name+' transform');continue;}
    const other=v.parts[name];assert.deepEqual(mesh.matrixWorld.elements,other.matrixWorld.elements,name+' transform');
+   if(name==='pumpRope' && u.ropeCenterline.ideal.gap>1e-8){
+    assert.ok(u.ropeCenterline.amplitude>0);
+    assert.equal(mesh.geometry.index.count,other.geometry.index.count);
+    continue;
+   }
    for(const [key,a]of Object.entries(mesh.geometry.attributes)){
     const b=other.geometry.attributes[key];assert.equal(a.count,b.count);
-    assert.deepEqual(a.array.subarray(0,a.count*a.itemSize),b.array.subarray(0,b.count*b.itemSize),name+'/'+key);
+    // The old out-of-plane bow left signed zeros on taut normals.
+    if(name==='pumpRope' && key==='normal'){
+     assert.ok(a.array.subarray(0,a.count*a.itemSize).every((v,i)=>v===b.array[i]),'taut rope normals');
+    }else assert.deepEqual(a.array.subarray(0,a.count*a.itemSize),b.array.subarray(0,b.count*b.itemSize),name+'/'+key);
    }
    const a=mesh.geometry.index,b=other.geometry.index;assert.equal(a.count,b.count);
    assert.deepEqual(a.array.subarray(0,a.count),b.array.subarray(0,b.count),name+' topology');

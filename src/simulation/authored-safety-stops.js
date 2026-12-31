@@ -1,3 +1,5 @@
+import liftMotion from './mujoco-open-rope/lift.js';
+import {freeRopePoints, ropeTrack} from './mujoco-open-rope/playback.js';
 import { finishOtis278Parts } from './release-mechanism-working-parts.js';
 import * as THREE from 'three';
 import { circle, plate, poly, polygonClipping } from './finite-plate-geometry.js';
@@ -181,43 +183,17 @@ function otisSafetyStop(movement) {
   const hoistEnd = 5.7;
   const normalLowerEnd = 6.8;
   const catchTime = 8;
-  const stubCollapseEnd = 0.55;
+  const fallingRope = ropeTrack(liftMotion);
+  const stubCollapseEnd = fallingRope.end;
   const ropeTongueDepth = 0.10;
   const ropeLayerZ = 0.44 + ropeTongueDepth / 2 + 0.052 + 0.001;
-  // Rope a runs on up past Brown's crop to the (unmodelled) hoist, so its
-  // break and upper piece stay well out of every framed view instead of a
-  // short stub floating just above the platform.
+  // Rope a runs past Brown's crop to the unmodelled hoist.
   const upperRopeAnchor = new THREE.Vector3(0, 12, ropeLayerZ);
-  const maximumRopeGap = 0.48;
+  const recoil = 0.06;
+  const maximumRopeGap = rackPitch + leftPivot.y + recoil;
   const ropeRadius = 0.052;
   const ropeStubLength = 1.45;
-  const sourcePlatformHeadTopY = sourcePointToModel(sourceRasterPlatformLeftTop).y;
   const smootherStep = (u) => u * u * u * (10 - 15 * u + 6 * u * u);
-  // The broken stub, from its free end down to the eye: straight up the
-  // rope's line when slack is 0, limp at 1 (up out of the thimble, over to
-  // the right and along the top of B's head), with the same point spacing
-  // by arc length so it blends between the two.
-  const limpRopeStub = (eye, headTopY, slack) => {
-    const bezier = Array.from({ length: 17 }, (_, index) => cubicBezierPoint(
-      eye,
-      eye.clone().add(new THREE.Vector3(0.03, 0.42, 0)),
-      new THREE.Vector3(eye.x + 0.42, headTopY, eye.z),
-      new THREE.Vector3(eye.x + 0.72, headTopY, eye.z),
-      index / 16,
-    ));
-    let curveLength = 0;
-    for (let index = 1; index < bezier.length; index += 1) curveLength += bezier[index].distanceTo(bezier[index - 1]);
-    const tail = Math.max(0.1, ropeStubLength - curveLength);
-    const limp = [...bezier, ...[1, 2, 3].map((k) => bezier.at(-1).clone().add(new THREE.Vector3(tail * k / 3, 0, 0)))];
-    const cumulative = [0];
-    for (let index = 1; index < limp.length; index += 1) cumulative.push(cumulative.at(-1) + limp[index].distanceTo(limp[index - 1]));
-    const total = cumulative.at(-1);
-    const points = limp.map((point, index) => eye.clone()
-      .add(new THREE.Vector3(0, ropeStubLength * cumulative[index] / total, 0))
-      .lerp(point, slack));
-    return points.reverse();
-  };
-
   const leftLowerJointAtAngle = (angle) => new THREE.Vector3(
     leftPivot.x + lowerArmLength * Math.cos(angle + elbowAngle),
     leftPivot.y + lowerArmLength * Math.sin(angle + elbowAngle),
@@ -405,15 +381,9 @@ function otisSafetyStop(movement) {
       platformY + pinEyeY + ropeEyeOffset,
       ropeLayerZ,
     );
-    // Pass 101: rope a parts just above the eye as soon as the drop starts
-    // (it had stood rigidly upright after breaking). The long upper piece
-    // hangs straight from the hoist and recoils a little; the short lower
-    // stub goes limp, curling over and lying on B's head. Both re-join as
-    // the demonstration reset re-tensions the rope.
-    // ropeBreak opens the gap (the upper piece recoils as the rope parts at
-    // the start of the drop); ropeSlack is how limp the lower stub is. The
-    // stub falls straight with the platform and collapses onto B's head
-    // just after the catch; both re-join through the demonstration reset.
+    // The stub falls with the platform. At arrest the free end buckles
+    // under gravity and lands on B. During the staged reset unwind the
+    // settled link angles to lift the tip without changing rope length.
     let ropeBreak;
     let ropeSlack;
     if (failurePosition !== null) {
@@ -426,13 +396,14 @@ function otisSafetyStop(movement) {
       ropeBreak = springRelease;
       ropeSlack = springRelease;
     }
-    const headTopY = platformY + sourcePlatformHeadTopY + ropeRadius + 0.004;
-    const stubPoints = limpRopeStub(ropeEye, headTopY, ropeSlack);
-    const upperBrokenEnd = ropeEye.clone().add(new THREE.Vector3(
-      0,
-      ropeStubLength + maximumRopeGap * ropeBreak,
-      0,
-    ));
+    const stubPoints = freeRopePoints(
+      fallingRope.sample(cycleTime), ropeEye, ropeStubLength,
+      cycleTime < sourceDwellEnd ? 1 : ropeSlack,
+    ).reverse();
+    // After parting, only the lower piece follows the falling platform.
+    const gap = failurePosition === null ? maximumRopeGap * ropeBreak
+      : rackPitch - platformY + leftPivot.y - pinEyeY + recoil * ropeBreak;
+    const upperBrokenEnd = ropeEye.clone().add(new THREE.Vector3(0, ropeStubLength + gap, 0));
     const lowerBrokenEnd = ropeBreak > 0 ? stubPoints[0].clone() : upperBrokenEnd.clone();
     const leftEyeHeight = leftPivot.y
       + (-leftPivot.x) * Math.tan(leverAngle);
@@ -961,14 +932,14 @@ function otisSafetyStop(movement) {
     color: PALETTE.belt,
     laid: true,
     maxSegments: 9,
-    radius: 0.052,
+    radius: ropeRadius,
   });
   upperRope.userData.role = 'upper-segment-of-hoisting-rope-a';
   const lowerRope = makeDynamicCable({
     color: PALETTE.belt,
     laid: true,
     maxSegments: 24,
-    radius: 0.052,
+    radius: ropeRadius,
   });
   lowerRope.userData.role = 'lower-segment-of-hoisting-rope-a';
   root.add(upperRope, lowerRope);
@@ -1097,6 +1068,8 @@ function otisSafetyStop(movement) {
     leftPivot: leftPivot.clone(),
     lowerArmLength,
     maximumRopeGap,
+    ropeRadius,
+    ropeStubLength,
     pawlCenterY,
     pawlLength,
     pawlRootGap,
@@ -1126,6 +1099,7 @@ function otisSafetyStop(movement) {
     upperArmVisibleLength,
     upperRopeAnchor: upperRopeAnchor.clone(),
   };
+  root.userData.ropeMotion = 'Baked MuJoCo free end after arrest, with planar head contact. The break, upper recoil, fall of B and reset are prescribed.';
   root.userData.mechanism =
     'one hoisting rope a lifts vertical pin b against transverse spring c; the sliding eye on b contains the overlapping inner arms of two rigid elbow levers, so rope tension retracts both pawls d during normal platform travel, while loss of tension lets the spring lower the eye, rotate both levers outward, and seat both pawls d simultaneously on the fixed upward-hook racks A';
   root.userData.movement = movement;
@@ -1276,21 +1250,14 @@ function otisSafetyStop(movement) {
   };
 
   const updateRope = (state) => {
-    // The rope material rises and falls with the platform eye, so the lay
-    // travels with it (both pieces run downward from their upper ends).
-    const ropeTravel = -state.ropeEye.y;
-    const broken = state.ropeBreak > 0;
-    const upperEnd = broken ? state.upperBrokenEnd : state.ropeEye;
+    // Keep both sections throughout. Before the break their end caps
+    // coincide and the strand phase matches at the joint. After it the
+    // material on the upper section moves only with its own end.
     const upperPoints = Array.from({ length: 10 }, (_, index) => (
-      upperRopeAnchor.clone().lerp(upperEnd, index / 9)
+      upperRopeAnchor.clone().lerp(state.upperBrokenEnd, index / 9)
     ));
-    upperRope.userData.setPoints(upperPoints, ropeTravel);
-    lowerRope.visible = broken;
-    if (broken) {
-      // Keep the lay continuous with the upper piece at the break.
-      const stubTop = upperRopeAnchor.y - state.ropeEye.y - ropeStubLength;
-      lowerRope.userData.setPoints(state.stubPoints, ropeTravel - stubTop);
-    }
+    upperRope.userData.setPoints(upperPoints, ropeStubLength - state.upperBrokenEnd.y);
+    lowerRope.userData.setPoints(state.stubPoints, ropeStubLength - upperRopeAnchor.y);
     upperRope.userData.brokenEnd = state.upperBrokenEnd.clone();
     lowerRope.userData.brokenEnd = state.lowerBrokenEnd.clone();
     lowerRope.userData.attachment = state.ropeEye.clone();

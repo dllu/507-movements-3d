@@ -62,10 +62,10 @@ export function makePumpCatchLiveRope({radius=.0625,sides=24,capacity=1700}={}){
 export function makePumpCatchGeometry(){
   const model=makePumpCatchCompleteGeometry(),u=model.root.userData,{radius,ropeRadius,ropeLength,z}=u.completeHardware,
     live=makePumpCatchLiveRope({radius:ropeRadius});u.parts.pumpRope.geometry.dispose();u.parts.pumpRope.geometry=live.geometry;
-  const setState=({pumpHeight=0,...state}={})=>{
+  const setState=({pumpHeight=0,time,...state}={})=>{
     if(!Number.isFinite(pumpHeight))throw Error('Nonfinite pump height');
     const result=model.setRigidState(state);u.blocks.pump.position.set(-radius,pumpHeight-ropeLength,z);
-    const centerline=pumpCatchRopeCenterline([result.wheelAngle,result.catchAngle+result.wheelAngle,pumpHeight],{radius,ropeLength,z});
+    const centerline=pumpCatchRopeCenterline([result.wheelAngle,result.catchAngle+result.wheelAngle,pumpHeight],{radius,ropeLength,z,time});
     live.update(centerline);u.ropeCenterline=centerline;model.root.updateMatrixWorld(true);return u.state={...result,pumpHeight};
   };
   model.setState=setState;u.setState=setState;setState();return model;

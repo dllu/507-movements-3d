@@ -1,5 +1,8 @@
+import bellMotion from './mujoco-open-rope/bell.js';
+import tailMotion from './mujoco-open-rope/tail.js';
+import {freeRopePoints, hangingSpan, ropeTrack} from './mujoco-open-rope/playback.js';
 import * as THREE from 'three';
-import { makeLaidRopeMesh } from './laid-rope.js';
+import { makeLaidRopeMesh, replaceWithLaidRope } from './laid-rope.js';
 import { makeHaulingHand } from './hauling-hand.js';
 import { boreBoxAtLocalPoint, boreZCylinder, addZJournal, finishSpringFamily, bellLipSphereGap } from './spring-pivot-family-parts.js';
 import {
@@ -75,34 +78,6 @@ const leadingEase = (u) => {
   return 6 * x ** 2 - 8 * x ** 3 + 3 * x ** 4;
 };
 
-// Catenary of length `length` hanging between a and b (x-y plane, a.x != b.x).
-// A rope that is exactly taut is the straight chord.
-function catenaryPoints(a, b, length, count) {
-  const chord = a.distanceTo(b);
-  const points = [];
-  if (length - chord < 1e-6) {
-    for (let i = 0; i <= count; i++) points.push(a.clone().lerp(b, i / count));
-    return points;
-  }
-  const [p, q] = a.x < b.x ? [a, b] : [b, a];
-  const h = q.x - p.x, v = q.y - p.y;
-  const ratio = Math.sqrt(length ** 2 - v ** 2) / h;
-  let low = 1e-9, high = 50;
-  for (let i = 0; i < 200; i++) {
-    const mid = (low + high) / 2;
-    if (Math.sinh(mid) / mid < ratio) low = mid; else high = mid;
-  }
-  const scale = h / (low + high); // h / (2 xi)
-  const x0 = (p.x + q.x) / 2 - scale * Math.atanh(v / length);
-  const c = p.y - scale * Math.cosh((p.x - x0) / scale);
-  for (let i = 0; i <= count; i++) {
-    const t = a.x < b.x ? i / count : 1 - i / count;
-    const x = p.x + h * t;
-    points.push(new THREE.Vector3(x, scale * Math.cosh((x - x0) / scale) + c, a.z));
-  }
-  return points;
-}
-
 function bellRingAngle(
   cycleTime,
   strikeTime,
@@ -175,7 +150,7 @@ function springReturnBellHammer(movement) {
 
   // Rope: tied to the tail end, held by the ringer's hand on a fixed line
   // just left of the tail. Taut (straight, full length) only while the hand
-  // pulls; otherwise it hangs as a slack catenary.
+  // pulls. At release it swings under gravity.
   // Pass 90: Brown's cord hangs only a short way below the tail, so the
   // ringer's hand is in view just below the plank's end (was 3.35 long).
   const pullCordLength = 1.25;
@@ -185,11 +160,11 @@ function springReturnBellHammer(movement) {
     pivot.y + Math.sin(angle + tailDirection) * hammerTailLength,
     pivot.z,
   );
-  // The ringer stands a little to the left, so the slack cord sags to the
-  // left of its chord rather than looping below the fist.
+  // The ringer stands a little to the left of the hammer tail.
   const handX = pivot.x - hammerTailLength - 0.30;
   // The cord enters the top of the (0.75-scale) fist this far above its centre.
-  const gripEntry = 0.15 * 0.75;
+  const handScale = 0.75;
+  const gripEntry = 0.25 * handScale;
   const restSlack = 0.03;
   const handYFor = (angle, slack) => {
     const tip = tailTipAt(angle);
@@ -373,6 +348,7 @@ function springReturnBellHammer(movement) {
     fallDuration,
     liftAngle,
     pullCordLength,
+    tailLength: 0.60,
     springFreeAngle,
   };
 
@@ -483,9 +459,8 @@ function springReturnBellHammer(movement) {
 
   // Brown draws a twisted pull cord hanging from the end of the tail, just
   // past the end of the plank; it runs off the bottom of the plate to the
-  // ringer's hand below the default view. The cord can only pull: it is a
-  // straight taut chord while the hand hauls the tail down, and a slack
-  // catenary of the same length whenever the hammer is free.
+  // ringer's hand. The taut span straightens as the hand hauls down.
+  const ringingRope = ropeTrack(bellMotion);
   const pullCordRadius = 0.035;
   const pullCordMaterial = matte(PALETTE.belt, { roughness: 0.78 });
   const pullCordPath = (state) => {
@@ -493,22 +468,44 @@ function springReturnBellHammer(movement) {
     const tieIn = tip.clone().add(new THREE.Vector3(
       Math.cos(state.hammerAngle + tailDirection),
       Math.sin(state.hammerAngle + tailDirection), 0).multiplyScalar(-0.03));
-    const points = catenaryPoints(tip, state.gripPosition, pullCordLength, 40);
-    return new THREE.CatmullRomCurve3([tieIn, ...points], false, 'centripetal');
+    // One recording crosses the cycle boundary, from release until the
+    // next pull. Use the exact pins even between recorded frames.
+    const t = state.cycleTime;
+    const {along, across} = hangingSpan(ringingRope, t < releaseTime ? t + cycleDuration : t,
+      state.cordSpan, pullCordLength, 72);
+    const chord = state.gripPosition.clone().sub(tip).normalize();
+    const normal = new THREE.Vector3(-chord.y, chord.x, 0);
+    const points = Array.from(along, (s,i) =>
+      tip.clone().addScaledVector(chord,s).addScaledVector(normal,across[i]));
+    const path = new THREE.CurvePath();
+    path.add(new THREE.LineCurve3(tieIn, tip));
+    path.add(new THREE.CatmullRomCurve3(points, false, 'centripetal'));
+    return path;
   };
   const pullCord = makeLaidRopeMesh(pullCordPath(stateAtCycleTime(0)), pullCordMaterial, {
     radius: pullCordRadius,
   });
   pullCord.userData.role = 'twisted-pull-cord-hanging-from-hammer-tail';
   root.add(pullCord);
-  const pullHand = makeHaulingHand(new THREE.Vector3(0, 1, 0), pullCordRadius / 0.75, {
-    clearance: 0.022, entry: gripEntry / 0.75,
+  const handRadius = pullCordRadius / handScale;
+  const pullHand = makeHaulingHand(new THREE.Vector3(0, 1, 0), handRadius, {
+    clearance: 0.022, entry: gripEntry / handScale,
   });
-  pullHand.scale.setScalar(0.75);
+  pullHand.scale.setScalar(handScale);
   pullHand.userData.role = 'ringer-hand-on-pull-cord-below-plate';
   root.add(pullHand);
+  const tail = pullHand.getObjectByName('loose-rope-tail');
+  const looseEnd = ropeTrack(tailMotion);
+  const gripTop = new THREE.Vector3(0, gripEntry / handScale, 0);
+  const gripExit = new THREE.Vector3(0, -0.31, 0);
   const placePullHand = (state) => {
     pullHand.position.copy(state.handPosition);
+    const points = freeRopePoints(looseEnd.sample(state.cycleTime), gripExit, geometry.tailLength / handScale);
+    // Keep the section inside the fist straight as the free end swings.
+    const path = new THREE.CurvePath();
+    path.add(new THREE.LineCurve3(gripTop, gripExit));
+    for (let i=1; i<points.length; i++) path.add(new THREE.LineCurve3(points[i-1], points[i]));
+    replaceWithLaidRope(tail, path, {radius: handRadius});
   };
 
   const springHeel = new THREE.Mesh(
@@ -705,6 +702,7 @@ function springReturnBellHammer(movement) {
     },
     dynamics: {
       actuatorAndImpactContactForceHistoryModeled: false,
+      cordMotion: 'Baked MuJoCo spans above and below the grip, driven by the hammer and hand. No feedback into the strike.',
       bellResponse:
         'small finite-duration damped display rotation begins at the strike event; it is a legibility cue rather than an elastic shell solution',
       hammerMotion:
@@ -767,7 +765,7 @@ function springReturnBellHammer(movement) {
       springCompression:
         'preload+restContactHeight-currentContactHeight',
       cord:
-        'taut (span = cord length) only while the hand pulls; a slack catenary of the same length otherwise',
+        'taut (span = cord length) only while the hand pulls; baked planar MuJoCo cord under gravity between prescribed tip and grip otherwise',
     },
     update,
   };
