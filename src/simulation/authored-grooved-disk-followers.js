@@ -372,10 +372,14 @@ function groovedDiskFollower(movement) {
   const grooveFloor = new THREE.Mesh(plate(grooveSection, -0.05, grooveFloorZ), darkMaterial);
   grooveFloor.userData.role = 'recessed-face-groove-floor';
   diskRotor.add(grooveOuter, grooveFloor);
-  // The shaft runs back through the crank arm to the rear bearing.
-  const diskHub = cylinderAlongZ(diskHubRadius, 1.48,
+  // The rear crank handle sweeps to -0.65. Keep the A-frame behind it
+  // and leave the front of the shaft just proud of the disk.
+  const frameZ = -0.86;
+  const shaftBack = frameZ - 0.18;
+  const shaftFront = diskFrontZ + 0.015;
+  const diskHub = cylinderAlongZ(diskHubRadius, shaftFront - shaftBack,
     darkMaterial, 36);
-  diskHub.position.z = -0.38;
+  diskHub.position.z = (shaftFront + shaftBack) / 2;
   diskHub.userData.role = 'fixed-center-disk-shaft-hub';
   diskRotor.add(diskHub);
   const diskIndex = new THREE.Mesh(
@@ -432,7 +436,9 @@ function groovedDiskFollower(movement) {
   diskRotor.add(crankHandle);
 
   const lever = new THREE.Group();
-  lever.position.set(leverPivot.x, leverPivot.y, 0.67);
+  const leverHalfDepth = 0.13;
+  const leverZ = diskFrontZ + 0.03 + leverHalfDepth;
+  lever.position.set(leverPivot.x, leverPivot.y, leverZ);
   lever.userData.axis = Z_AXIS.clone();
   lever.userData.role = 'fixed-pivot-groove-driven-vibrating-lever';
   root.add(lever);
@@ -448,7 +454,7 @@ function groovedDiskFollower(movement) {
     poly(circle([0, 0], leverPivotPinRadius + 0.012, 64)),
   );
   const leverBody = new THREE.Mesh(
-    plate(leverOutline, -0.13, 0.13),
+    plate(leverOutline, -leverHalfDepth, leverHalfDepth),
     drivenMaterial,
   );
   leverBody.rotation.z = leverGripAngle;
@@ -465,9 +471,12 @@ function groovedDiskFollower(movement) {
   ), -0.12, 0.12), drivenMaterial);
   followerBracket.userData.role = 'rigid-offset-pin-bracket-on-lever';
   lever.add(followerBracket);
-  const followerPin = cylinderAlongZ(followerPinRadius, 0.78,
+  // The tip still reaches z = 0, 0.04 above the floor. The opposite
+  // end seats just inside the head on the lever's front face.
+  const followerLength = leverZ + leverHalfDepth + 0.01;
+  const followerPin = cylinderAlongZ(followerPinRadius, followerLength,
     brassMaterial, 28);
-  followerPin.position.set(followerArmLength, 0, -0.28);
+  followerPin.position.set(followerArmLength, 0, followerLength / 2 - leverZ);
   followerPin.userData.role = 'fixed-pin-sliding-in-disk-face-groove';
   lever.add(followerPin);
   // Brown draws the pin head as a plain stud, not a white marker.
@@ -490,9 +499,11 @@ function groovedDiskFollower(movement) {
   lever.add(leverIndex);
   // The fulcrum pin runs back through the lever bore to the hidden rear
   // brace; Brown draws no other support for the upper fulcrum.
-  const leverPivotPin = cylinderAlongZ(leverPivotPinRadius, 1.92,
+  const pivotBack = frameZ - 0.16;
+  const pivotFront = leverZ + leverHalfDepth + 0.01;
+  const leverPivotPin = cylinderAlongZ(leverPivotPinRadius, pivotFront - pivotBack,
     darkMaterial, 36);
-  leverPivotPin.position.set(leverPivot.x, leverPivot.y, -0.20);
+  leverPivotPin.position.set(leverPivot.x, leverPivot.y, (pivotFront + pivotBack) / 2);
   leverPivotPin.userData.role = 'fixed-output-lever-fulcrum';
   root.add(leverPivotPin);
 
@@ -501,20 +512,20 @@ function groovedDiskFollower(movement) {
   const baseRightX = sourcePointToModel(sourceRasterBaseRight).x;
   // Brown's base is a deep plank; its top edge is raster y 454.
   const base = makeBeam(
-    new THREE.Vector3(baseLeftX, baseY, -0.96),
-    new THREE.Vector3(baseRightX, baseY, -0.96),
+    new THREE.Vector3(baseLeftX, baseY, frameZ - 0.02),
+    new THREE.Vector3(baseRightX, baseY, frameZ - 0.02),
     { color: PALETTE.frame, depth: 0.38, thickness: 0.42 },
   );
   base.userData.role = 'fixed-display-base';
   const leftDiskBrace = makeBeam(
-    new THREE.Vector3(-1.72, baseY + 0.13, -0.94),
-    new THREE.Vector3(-0.30, -0.12, -0.94),
+    new THREE.Vector3(-1.72, baseY + 0.13, frameZ),
+    new THREE.Vector3(-0.30, -0.12, frameZ),
     { color: PALETTE.frame, depth: 0.32, thickness: 0.24 },
   );
   leftDiskBrace.userData.role = 'fixed-left-disk-bearing-brace';
   const rightDiskBrace = makeBeam(
-    new THREE.Vector3(1.42, baseY + 0.13, -0.94),
-    new THREE.Vector3(0.30, -0.12, -0.94),
+    new THREE.Vector3(1.42, baseY + 0.13, frameZ),
+    new THREE.Vector3(0.30, -0.12, frameZ),
     { color: PALETTE.frame, depth: 0.32, thickness: 0.24 },
   );
   rightDiskBrace.userData.role = 'fixed-right-disk-bearing-brace';
@@ -523,7 +534,7 @@ function groovedDiskFollower(movement) {
   // deeper than the leg braces each side so their end faces do not z-fight.
   const rearBearing = new THREE.Mesh(
     plate(polygonClipping.difference(poly(circle([0, 0], 0.42, 64)),
-      poly(circle([0, 0], diskHubRadius + 0.012, 48))), -1.105, -0.775),
+      poly(circle([0, 0], diskHubRadius + 0.012, 48))), frameZ - 0.165, frameZ + 0.165),
     frameMaterial,
   );
   rearBearing.userData.role = 'fixed-rear-disk-shaft-bearing';
@@ -543,7 +554,7 @@ function groovedDiskFollower(movement) {
     boreRadius: leverPivotPinRadius - 0.004,
     fillet: 0.10,
   });
-  const upperCrossBrace = new THREE.Mesh(plate(braceOutline, -1.15, -0.85),
+  const upperCrossBrace = new THREE.Mesh(plate(braceOutline, frameZ - 0.15, frameZ + 0.15),
     frameMaterial);
   upperCrossBrace.position.set(leverPivot.x, leverPivot.y, 0);
   // The outline's post runs down -y from the eye; turn it to the hub.

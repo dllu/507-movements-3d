@@ -27,7 +27,7 @@ test('241 actual driving and retaining surfaces provide the required clockwise n
   let minDriveMoment = Infinity;
   for (let i = 0; i <= 64; i++) {
     const s = at(m, d.geometry.engagementFraction * i / 65);
-    const p = new THREE.Vector3(s.driverContact.point.x, s.driverContact.point.y, 0.1);
+    const p = new THREE.Vector3(s.driverContact.point.x, s.driverContact.point.y, 0);
     const normal = contactNormals(b.outputWheelBody, p).find(n => -cross(p, n) < -1);
     assert.ok(normal, 'actual radial tooth face exists at the reported contact');
     minDriveMoment = Math.min(minDriveMoment, cross(p, normal));
@@ -36,7 +36,7 @@ test('241 actual driving and retaining surfaces provide the required clockwise n
     assert.ok(Math.abs(s.driverContact.normalVelocityError) < 1e-12);
   }
   for (const phase of [0.2, 0.5, 0.9, 1.5]) {
-    const s = at(m, phase), p = new THREE.Vector3(s.holdingContact.point.x, s.holdingContact.point.y, 0.1);
+    const s = at(m, phase), p = new THREE.Vector3(s.holdingContact.point.x, s.holdingContact.point.y, 0);
     const normal = contactNormals(b.outputWheelBody, p).find(n => -cross(p, n) < -1);
     assert.ok(normal);
     // The click's rounded nose bears on the radial lock face just above
@@ -66,7 +66,8 @@ test('241 unexpanded finite curved bodies clear the actual wheel through engagem
         assert.ok(gap > -1e-7, `${phase} ${part.userData.role}: ${gap}`);
       }
       const a = new THREE.Box3().setFromObject(part), w = new THREE.Box3().setFromObject(wheel);
-      assert.ok(Math.min(a.max.z, w.max.z) - Math.max(a.min.z, w.min.z) > 0.0999);
+      assert.ok(Math.min(a.max.z, w.max.z) - Math.max(a.min.z, w.min.z) > 0.1799);
+      assert.ok(Math.abs(a.max.z + a.min.z - w.max.z - w.min.z) < 1e-7, 'centred on A');
     }
   }
   console.log({ minimumActualWorkingBodyClearance: minimum });

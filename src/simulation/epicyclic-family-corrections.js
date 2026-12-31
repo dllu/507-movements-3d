@@ -87,10 +87,8 @@ export function correctEpicyclicFamily(root,id){
   g.carrierPlaneY=-.84;
   root.userData.cameraFitBounds=new THREE.Box3(new THREE.Vector3(-4.22,-1.72,-4.22),new THREE.Vector3(4.22,1.42,4.22));
  }else if(id===505){
-  boreSpur(b.sunA,.161,true);boreSpur(b.planetB,.091,true);boredCylinder(b.sunOutputShaft,.131);boredCylinder(b.carrierPivots[0],.161);
+  boreSpur(b.sunA,.161,true);boreSpur(b.planetB,.091,true);
   replaceGeometry(b.sunOutputIndex,new THREE.BoxGeometry(.43,.07,.024));b.sunOutputIndex.position.set(.425,0,.18);
-  arm(b.carrierBar,[[-.32,-.11],[2.84,-.11],[2.84,.11],[-.32,.11]],[[0,0,.23],[g.planetCenterRadius,0,.19]],[[0,0,.161],[g.planetCenterRadius,0,.091]],.45,.61);
-  spindle(b.carrierD,g.planetCenterRadius,0,.23,.09,.92,'z',b.centralStud.material);
   root.userData.cameraFitBounds=new THREE.Box3(new THREE.Vector3(-3.25,-3.25,-.72),new THREE.Vector3(3.25,3.25,1.04));
   root.userData.generatedGearParameters={...rack};
   g.toothHeight=rack.module*(rack.addendum+rack.dedendum);

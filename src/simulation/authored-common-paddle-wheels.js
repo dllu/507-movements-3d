@@ -253,11 +253,15 @@ function commonPaddleWheel(movement) {
   rotor.position.y = 0.22;
   root.add(rotor);
 
+  // Both journals sit inboard in the finished assembly. Stop the shaft
+  // .08 past the aft journal and .09 beyond the outboard hub face.
+  const shaftBack = -1.81 - .08, shaftFront = .79 + .09;
   const shaft = addRole(new THREE.Mesh(
-    new THREE.CylinderGeometry(0.20, 0.20, 4.00, 28),
+    new THREE.CylinderGeometry(0.20, 0.20, shaftFront - shaftBack, 28),
     darkMaterial,
   ), 'single-transverse-paddle-wheel-shaft');
   shaft.rotation.x = Math.PI / 2;
+  shaft.position.z = (shaftBack + shaftFront) / 2;
   rotor.add(shaft);
 
   const hub = addRole(new THREE.Mesh(

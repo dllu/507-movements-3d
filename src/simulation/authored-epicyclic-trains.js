@@ -10,6 +10,7 @@ import {
   plate,
   poly,
   polygonClipping,
+  turned,
 } from './finite-plate-geometry.js';
 import {
   PALETTE,
@@ -1910,11 +1911,11 @@ function fixedAnnulusSimplePlanetary(movement) {
   ), 'stationary-support-for-fixed-annular-wheel-C');
   rearPost.position.set(0, -1.50, -0.82);
   const centralStud = addRole(new THREE.Mesh(
-    new THREE.CylinderGeometry(0.13, 0.13, 1.42, 28),
+    new THREE.CylinderGeometry(.13, .13, .762, 48),
     darkMaterial,
   ), 'central-axis-shared-by-A-C-and-carrier-D');
   centralStud.rotation.x = Math.PI / 2;
-  centralStud.position.z = 0.02;
+  centralStud.position.z = .089;
 
   const fixedRingC = makeInvoluteInternalGear({
     addendum: module * 0.8,
@@ -1967,11 +1968,13 @@ function fixedAnnulusSimplePlanetary(movement) {
   sunA.userData.role = 'fourteen-tooth-coaxial-output-sun-A';
 
   const sunOutputShaft = addRole(new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.16, 1.62, 30),
+    // Fit the actual .161 sun bore. The output sleeve projects just
+    // past the carrier eye in front and the rotating hub behind.
+    boredLatheGeometry([{ radial: .16, axial: -.27 }, { radial: .16, axial: .448 }], .131, 96),
     darkMaterial,
   ), 'output-shaft-rigid-with-sun-A');
   sunOutputShaft.rotation.x = Math.PI / 2;
-  sunOutputShaft.position.z = 0.20;
+  sunOutputShaft.userData.boreRadius = .131;
   const sunOutputIndex = addRole(new THREE.Mesh(
     new THREE.BoxGeometry(0.88, 0.07, 0.055),
     whiteMaterial,
@@ -1984,20 +1987,18 @@ function fixedAnnulusSimplePlanetary(movement) {
   carrierD.userData.axis = Z_AXIS.clone();
   carrierD.userData.input = true;
   const carrierBar = addRole(new THREE.Mesh(
-    new THREE.BoxGeometry(3.16, 0.22, 0.16),
+    new THREE.BufferGeometry(),
     carrierMaterial,
   ), 'rigid-arm-D-through-central-and-planet-axes');
-  carrierBar.position.set(1.26, 0, 0.53);
   const carrierPivots = [
     ['central-arm-D-pivot', 0],
     ['planet-B-carrier-pin', planetCenterRadius],
   ].map(([role, x]) => {
     const pivot = addRole(new THREE.Mesh(
-      new THREE.CylinderGeometry(0.19, 0.19, 0.30, 28),
+      new THREE.BufferGeometry(),
       darkMaterial,
     ), role);
-    pivot.rotation.x = Math.PI / 2;
-    pivot.position.set(x, 0, 0.55);
+    pivot.position.x = x;
     carrierD.add(pivot);
     return pivot;
   });
@@ -2287,7 +2288,7 @@ function fixedAnnulusSimplePlanetary(movement) {
 
 // Brown's arm D is one slender bar with a broad central eye round A's boss,
 // reaching about half the ring radius beyond C; there is no separate handle.
-// The central eye is bored to clear the sun's output sleeve (outer .166).
+// The central eye is bored to clear the sun's output sleeve (outer radius .16).
 function fit505SourceArm(root) {
   const b = root.userData.blocks;
   const g = root.userData.geometry;
@@ -2295,6 +2296,9 @@ function fit505SourceArm(root) {
     mesh.geometry.dispose();
     mesh.geometry = geometry;
   };
+  // Both hubs extend to z .216. Leave .018 to the back of the pivot
+  // boss and .030 to the flat arm, throughout the carrier revolution.
+  const armBack = .246, armFront = armBack + .16;
   const armEnd = 3.72;
   const outline = polygonClipping.union(
     poly([[0, -0.145], [armEnd, -0.145], [armEnd, 0.145], [0, 0.145]]),
@@ -2309,17 +2313,23 @@ function fit505SourceArm(root) {
     outline,
     poly(circle([0, 0], 0.2785, 96)),
     poly(circle([g.planetCenterRadius, 0], 0.091, 64)),
-  ), 0.45, 0.61));
+  ), armBack, armFront));
   b.carrierBar.position.set(0, 0, 0);
   const pivot = b.carrierPivots[0];
   replace(pivot, boredLatheGeometry([
-    { radial: 0.28, axial: -0.15 },
-    { radial: 0.28, axial: 0.15 },
+    { radial: 0.28, axial: armBack - .012 },
+    { radial: 0.28, axial: armFront + .026 },
   ], 0.171, 96));
+  pivot.rotation.x = Math.PI / 2;
   pivot.userData.boreRadius = 0.171;
+  // A single headed pin runs through D's bored eye into the planet.
+  replace(b.carrierPivots[1], turned([
+    [-.24, 0], [-.24, .09], [armFront, .09],
+    [armFront, .19], [armFront + .03, .19], [armFront + .03, 0],
+  ], 96));
   b.carrierHandle.removeFromParent();
   b.carrierHandle.geometry.dispose();
-  b.carrierIndex.position.x = 2.9;
+  b.carrierIndex.position.set(2.9, 0, armFront + .02);
   root.userData.cameraFitBounds = new THREE.Box3(
     new THREE.Vector3(-3.90, -3.90, -0.72),
     new THREE.Vector3(3.90, 3.90, 1.04),

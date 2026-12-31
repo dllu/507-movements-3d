@@ -32,18 +32,20 @@ export function finishSingleTooth241(model) {
   }
   const click = polygonClipping.difference(polygonClipping.union(poly(clickPoints), ...swell, poly(circle([0, 0], 0.24, 96))), poly(circle([0, 0], 0.09, 96)));
   replace(b.holdingClickBody, plate(click, -0.09, 0.09));
-  replace(b.driverDisk, ring(0.1, g.driverBodyRadius, -0.12, 0.12, 96)); // bore hidden inside the hub's
+  // Both working tips run centrally on A. The disk backs the tooth
+  // directly, with the hub passing through both members.
+  replace(b.driverDisk, ring(0.16, g.driverBodyRadius, -0.08, 0.08, 96));
   b.driverDisk.rotation.set(0, 0, 0);
-  b.driverDisk.position.z = 0; // Recess the disk so the source curl stays visible.
+  b.driverDisk.position.z = -0.17;
   const driverHub = b.driver.userData.rotor.children.find(o => o.isMesh && o.geometry.type === 'CylinderGeometry');
   // p101: every pin and hub ends at its part stack plus a small head (they ran
   // well out of both faces), and A's hub lies within the wheel's faces, so the
   // bore reads as Brown's plain hole instead of a crescent shadow.
-  replace(driverHub, ring(0.098, 0.16, -0.28, 0.14, 96));
+  replace(driverHub, ring(0.098, 0.16, -0.27, 0.11, 96));
   driverHub.rotation.set(0, 0, 0);
   driverHub.userData.role = 'bored-single-tooth-driver-hub';
-  replace(b.outputWheel.userData.hub, ring(0.122, 0.39, -0.145, 0.145, 96));
-  for (const [shaft, length, z] of [[b.outputShaft, 0.5, -0.01], [b.driverShaft, 0.48, 0.06], [b.holdingClickPivot, 0.26, 0.14]]) {
+  replace(b.outputWheel.userData.hub, ring(0.122, 0.14, -0.145, 0.145, 96));
+  for (const [shaft, length, z] of [[b.outputShaft, 0.46, 0], [b.driverShaft, 0.44, -0.08], [b.holdingClickPivot, 0.24, 0]]) {
     const mesh = shaft.userData.rotor.children.find(o => o.isMesh);
     mesh.geometry.scale(1, length / shaft.userData.length, 1);
     shaft.userData.length = length; shaft.position.z = z;
@@ -53,7 +55,7 @@ export function finishSingleTooth241(model) {
   replace(outputIndex, new THREE.BoxGeometry(0.045, 0.72, 0.012));
   outputIndex.position.set(0, 1.08, 0.156);
   replace(b.driverIndicator, new THREE.BoxGeometry(0.3, 0.045, 0.012));
-  b.driverIndicator.position.set(0.41, 0, 0.126);
+  b.driverIndicator.position.set(0.41, 0, 0.096);
   const clickWitness = b.holdingClick.children.find(o => o.userData.role === 'holding-click-rotation-witness');
   clickWitness.visible = false;
   root.userData.workingParts241 = { driverHub };

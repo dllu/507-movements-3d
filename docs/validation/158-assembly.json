@@ -4,7 +4,7 @@
   "parts": 16,
   "pairs": 99,
   "poses": 129,
-  "checks": 4431726,
+  "checks": 4791738,
   "failures": {},
   "sources": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "file": "src/simulation/source-treadle.js",
-      "sha256": "205231ce13e0f452a2756c258ea31c33bb3a9d38fd6be7e8ea84624e67948a45"
+      "sha256": "2d275102ff7f1e417afa98dcddd5c1f0f7c42d2d0a306bf0716e27ad20c26735"
     },
     {
       "file": "src/simulation/source-treadle-motion.js",

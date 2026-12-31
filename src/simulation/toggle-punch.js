@@ -22,32 +22,39 @@ export function makeTogglePunch(){
  // it from the front) so, seen from behind, it is visibly carried by the web
  // rather than hanging short of the base.
  add(root,'rear-frame',bore(drawn([[185,66],[224,65],[224,131],[242,149],[279,148],[279,400],[185,400]]),[g.top,[0,0]],.0715),-.25,-.15,PALETTE.frame);
- add(root,'pedestal',drawn([[239,248],[280,248],...curve([[280,265],[299,282],[326,308],[343,335],[347,361],[348,390],[359,417],[375,436],[387,447]]),[408,447],[408,483],[118,483],[118,448],...curve([[218,448],[232,439],[239,421]])]),-.15,.16,PALETTE.frame);
+ // The hand lever and lower toggle share the middle layer. The connector
+ // passes in front of both, including the lever shaft at full closure.
+ const linkDepth=.06, rear=.05, middle=.12, front=.20;
+ add(root,'pedestal',drawn([[239,248],[280,248],...curve([[280,265],[299,282],[326,308],[343,335],[347,361],[348,390],[359,417],[375,436],[387,447]]),[408,447],[408,483],[118,483],[118,448],...curve([[218,448],[232,439],[239,421]])]),-.15,middle-.01,PALETTE.frame);
  const lever=group('lever');
  const leverShape=clip.union(eye([0,0],g.pin,.10),capsule([0,0],g.handleEnd,.065,32),poly(circle([0,0],.15,64)));
- add(lever,'hand-lever',bore(leverShape,[[0,0]],.0715),.25,.33,PALETTE.driver);
- pin(lever,'lever-connector-pin',g.pin,.245,.45);
- pin(root,'fixed-lever-shaft',[0,0],-.26,.35,.07);
- pin(root,'fixed-top-shaft',g.top,-.26,.095,.045);
+ add(lever,'hand-lever',bore(leverShape,[[0,0]],.0715),middle,middle+linkDepth,PALETTE.driver);
+ pin(lever,'lever-connector-pin',g.pin,middle-.005,front+linkDepth+.015);
+ pin(root,'fixed-lever-shaft',[0,0],-.26,middle+linkDepth+.005,.07);
+ pin(root,'fixed-top-shaft',g.top,-.26,rear+linkDepth+.015,.045);
  // A bored boss locates the smaller upper shaft in the larger cast passage.
- add(root,'top-bearing',bore(poly(circle(g.top,.085,48)),[g.top]),-.26,-.14,PALETTE.ink);
+ add(root,'top-bearing',bore(poly(circle(g.top,.085,48)),[g.top]),-.26,rear-.01,PALETTE.ink);
  const upper=group('upper'),lower=group('lower'),connector=group('connector'),ram=group('ram');
- for(const [parent,name,length,z]of [[upper,'upper-toggle',g.upperLength,.02],[lower,'lower-toggle',g.lowerLength,.09],[connector,'connecting-link',g.connectorLength,.37]]){
-  add(parent,name,bore(eye([0,0],[length,0]),[[0,0],[length,0]]),z,z+.06,name==='connecting-link'?PALETTE.accent:PALETTE.driven);
+ for(const [parent,name,length,z]of [[upper,'upper-toggle',g.upperLength,rear],[lower,'lower-toggle',g.lowerLength,middle],[connector,'connecting-link',g.connectorLength,front]]){
+  add(parent,name,bore(eye([0,0],[length,0]),[[0,0],[length,0]]),z,z+linkDepth,name==='connecting-link'?PALETTE.accent:PALETTE.driven);
  }
- pin(upper,'knee-pin',[g.upperLength,0],.015,.45);
- add(ram,'ram-eye',bore(poly(circle([0,0],.09,48)),[[0,0]]),.01,.07,PALETTE.driven);
- pin(ram,'ram-joint-pin',[0,0],.005,.165);
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.92,48),matte(PALETTE.driven));shaft.position.set(0,-.53,.03);shaft.name='punch-shaft';ram.add(shaft);parts[shaft.name]=shaft;
- const tip=new THREE.Mesh(new THREE.ConeGeometry(.055,.08,48),matte(PALETTE.driven));tip.rotation.z=Math.PI;tip.position.set(0,-1.03,.03);tip.name='punch-tip';ram.add(tip);parts[tip.name]=tip;
+ pin(upper,'knee-pin',[g.upperLength,0],rear-.005,front+linkDepth+.015);
+ // Centre the transverse eye over the round ram and its die bore.
+ const ramAxis=.03, eyeHalfDepth=.07;
+ add(ram,'ram-eye',bore(poly(circle([0,0],.09,48)),[[0,0]]),ramAxis-eyeHalfDepth,ramAxis+eyeHalfDepth,PALETTE.driven);
+ pin(ram,'ram-joint-pin',[0,0],ramAxis-eyeHalfDepth-.005,middle+linkDepth+.015);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.92,48),matte(PALETTE.driven));shaft.position.set(0,-.53,ramAxis);shaft.name='punch-shaft';ram.add(shaft);parts[shaft.name]=shaft;
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.055,.08,48),matte(PALETTE.driven));tip.rotation.z=Math.PI;tip.position.set(0,-1.03,ramAxis);tip.name='punch-tip';ram.add(tip);parts[tip.name]=tip;
  // Open-ended guide: the lower toggle enters the upper part during closing.
  for(const [side,x1,x2]of [['left',185,198],['right',218,225]]){
-  add(root,side+'-guide',drawn([[x1,305],[x2,305],[x2,358],[x1,358]]),-.15,.195,PALETTE.frame);
+  add(root,side+'-guide',drawn([[x1,305],[x2,305],[x2,358],[x1,358]]),-.15,.225,PALETTE.frame);
  }
- for(const [side,x1,x2]of [['left',198,201],['right',215,218]])add(root,side+'-guide-lip',drawn([[x1,305],[x2,305],[x2,358],[x1,358]]),.165,.195,PALETTE.frame);
+ for(const [side,x1,x2]of [['left',198,201],['right',215,218]])add(root,side+'-guide-lip',drawn([[x1,305],[x2,305],[x2,358],[x1,358]]),.195,.225,PALETTE.frame);
  // The shelf has a vertical through-hole, allowing the tool to pass below
  // its surface without inventing a solid workpiece or material-cutting force.
- const shelfShape=clip.difference(rect(-.93,-.25,-.39,.24),poly(circle([g.ram[0],.03],.058,64)));
+ // Finish the shelf flush with the pedestal. The handle sweeps over
+ // its outer corner as the punch reaches bottom dead centre.
+ const shelfShape=clip.difference(rect(-.93,-.25,-.39,middle-.01),poly(circle([g.ram[0],ramAxis],.058,64)));
  const shelf=new THREE.Mesh(plate(shelfShape,0,.06),matte(PALETTE.frame));
  shelf.rotation.x=Math.PI/2;shelf.position.y=(216-source.shelfY)/100;shelf.name='bored-die-shelf';root.add(shelf);parts[shelf.name]=shelf;
  const place=(block,a,b)=>{block.position.set(a[0],a[1],0);block.rotation.z=Math.atan2(b[1]-a[1],b[0]-a[0]);};

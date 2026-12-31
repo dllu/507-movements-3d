@@ -43,3 +43,28 @@ test('158 crank pin sits at Brown\'s 0.85 throw and clears the treadle it passes
  // retainer radius 0.165 plus treadle half-width 0.084
  assert.ok(min>.165+.084+.2);
 });
+
+test('158 encloses the connecting rod between the disk and the treadle', () => {
+ const model = makeSourceTreadle();
+ const {parts: p} = model.root.userData;
+ try {
+  const bounds = part => new Box3().setFromObject(part, true);
+  const rod = bounds(p.connectingRod), beam = bounds(p.treadle);
+  assert.ok(bounds(p.diskStand).max.z < bounds(p.disk).min.z);
+  assert.ok(bounds(p.diskAxle).max.z < bounds(p.treadleRetainer).min.z);
+  assert.ok(bounds(p.treadleRetainer).max.z < rod.min.z);
+  assert.ok(bounds(p.crankRetainer).min.z > rod.max.z);
+  assert.ok(rod.max.z < beam.min.z && beam.min.z - rod.max.z < 0.03);
+  for (const part of [p.crankPin, p.treadlePin]) {
+   const pin = bounds(part);
+   assert.ok(pin.min.z < rod.min.z && pin.max.z > rod.max.z);
+   assert.ok(pin.max.z - pin.min.z < 0.36);
+  }
+  for (const gap of [beam.min.z - bounds(p.treadleRearBearing).max.z,
+    bounds(p.treadleFrontBearing).min.z - beam.max.z]) {
+   assert.ok(gap > 0 && gap < 0.05);
+  }
+ } finally {
+  model.dispose();
+ }
+});

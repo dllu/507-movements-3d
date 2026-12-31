@@ -72,8 +72,8 @@ test('movement 236 is one lever, two alternating pawls, and one fifteen-tooth ra
   assert.equal(transmission.wheelStandsWhileEachPawlSeats, false);
   assert.equal(transmission.standingFractionOfCycle, 0);
   near(transmission.flywheel.minimumSpeedRatio, 0.85, 1e-15, 'coasting loses at most 15% of the speed');
-  near(transmission.outputTeethPerLeverCycle, 2, 2e-14,
-    'two tooth pitches per lever oscillation');
+  near(transmission.outputTeethPerLeverCycle, 1, 2e-14,
+    'one tooth pitch per lever oscillation');
   assert.equal(blocks.ratchet.parent, model.root);
   assert.equal(blocks.lever.parent, model.root);
   assert.equal(blocks.longPawl.parent, model.root);
@@ -94,12 +94,12 @@ test('movement 236 preserves the measured engraving layout and solved handoff', 
   } = model.root.userData;
   const plate = sourceReference.plate236;
 
-  assert.deepEqual(plate.rasterWheelCenter.toArray(), [285, 335]);
+  assert.deepEqual(plate.rasterWheelCenter.toArray(), [285, 318]);
   assert.deepEqual(plate.rasterFulcrum.toArray(), [326, 140]);
   assert.deepEqual(plate.rasterLongPawlPivot.toArray(), [242, 130]);
   assert.deepEqual(plate.rasterShortPawlPivot.toArray(), [372, 178]);
   assert.deepEqual(plate.rasterHandleEnd.toArray(), [48, 113]);
-  assert.deepEqual(plate.rasterLongPawlNose.toArray(), [205, 305]);
+  assert.deepEqual(plate.rasterLongPawlNose.toArray(), [209, 282]);
   assert.deepEqual(plate.rasterShortPawlNose.toArray(), [260, 243]);
   assert.equal(plate.imageWidth, 525);
   assert.equal(plate.imageHeight, 525);
@@ -127,12 +127,9 @@ test('movement 236 preserves the measured engraving layout and solved handoff', 
     3e-14,
     'the two selected roots share one ratchet phase',
   );
-  near(THREE.MathUtils.radToDeg(geometry.leverAmplitude), 14.7, 1e-12, 'lever amplitude');
-  // p99: b and c share the two teeth of each lever cycle in proportion to
-  // their own leverage (b 1.175, c 0.825), so neither idles through spare
-  // stroke; each returning pawl still retreats exactly two pitches.
-  near(geometry.longDriveTeeth + geometry.shortDriveTeeth, 2, 1e-15, 'two teeth per lever cycle');
-  near(geometry.longDriveTeeth, 1.175, 1e-15, 'b drives 1.175 teeth');
+  near(THREE.MathUtils.radToDeg(geometry.leverAmplitude), 8.75, 1e-12, 'lever amplitude');
+  near(geometry.longDriveTeeth, 0.5, 1e-15, 'half a pitch for b including coast');
+  near(geometry.shortDriveTeeth, 0.5, 1e-15, 'half a pitch for c including coast');
   // Brown's drawn pose is the handoff: the lever at the top of its swing.
   assert.equal(geometry.sourceCyclePhase, geometry.flywheelTopCoordinate);
   const source = stateAtCycleCoordinate(geometry.sourceCyclePhase);
@@ -148,12 +145,12 @@ test('movement 236 preserves the measured engraving layout and solved handoff', 
     'engraving long-pawl pivot');
   vectorNear(source.shortAnchor, geometry.sourceShortAnchor, 0.05,
     'engraving short-pawl pivot');
-  vectorNear(
-    source.longTipCenter,
-    new THREE.Vector2(-1.28, 0.48),
-    0.33,
-    'source nose region with the nose seated in its root',
-  );
+  near(geometry.layoutWheelCenter.distanceTo(plate.rasterWheelCenter), 17, 1e-12, 'wheel lowered for crest clearance');
+  for (const [tip, reference] of [[source.longTipCenter, plate.rasterLongPawlNose],
+    [source.shortTipCenter, plate.rasterShortPawlNose]]) {
+    const raster = new THREE.Vector2(tip.x, -tip.y).divideScalar(geometry.sourceScale).add(geometry.layoutWheelCenter);
+    vectorNear(raster, reference, 18, 'toe near its engraved root');
+  }
   disposeModel(model.root);
 });
 
@@ -188,17 +185,42 @@ for (const [longPawl, name] of [[true, 'long pawl b'], [false, 'short pawl c']])
       near(state.wheelAngularSpeed, state.wheelAngleDerivativePerLeverAngle * state.leverAngularSpeed,
         1e-7, `driven speed at ${coordinate}`);
     }
-    // Pass 102: the unloaded lever returns briskly, so c's drive is short;
-    // it still takes up at least minimumDriveTeeth of pitch.
-    assert.ok(driven / samples > (longPawl ? 0.4 : 0.15), `${name} drives for ${driven / samples} of its half`);
-    // Each pawl lets go a twentieth of a pitch short of its end seat and is
-    // caught again after the wheel has coasted through the reversal.
+    assert.ok(driven / samples > 0.38, `${name} drives for ${driven / samples} of its half`);
+    // Release just before the end seat, then coast through the reversal.
     const released = stateAtCycleCoordinate(separateAt);
     near(released.localWheelAngle / geometry.toothPitch,
-      longPawl ? geometry.longDriveTeeth - 0.05 : 1.95, 1e-9, 'separation station');
+      longPawl ? 0.475 : 0.975, 1e-9, 'separation station');
     disposeModel(model.root);
   });
 }
+
+test('movement 236 each pawl crosses one crest per return and takes consecutive teeth', () => {
+  const model = createMovementModel(catalog.movements[235]);
+  const { geometry: g, stateAtCycleCoordinate: at, transmission: { flywheel: { events } } } = model.root.userData;
+  for (const [tip, start, end] of [['longTipCenter', events.bCatch, events.bSeparation],
+    ['shortTipCenter', events.cCatch, events.cSeparation]]) {
+    const drive = (start + end) / 2;
+    const tooth = at(drive).activeToothIndex;
+    for (let k = 1; k <= g.toothCount; k++) {
+      const state = at(drive + k);
+      assert.ok(state.engaged);
+      assert.equal(state.activeToothIndex, (tooth + g.toothCount - k) % g.toothCount);
+    }
+    // Count crest centres passing under the physical toe, including any
+    // backtracking that would be invisible in a net rotation check.
+    const crest = (g.toothOuterStartPhase + g.toothOuterEndPhase) / 2;
+    let previous, crossings = 0;
+    for (let i = 0; i <= 2048; i++) {
+      const state = at(drive + i / 2048);
+      const angle = Math.atan2(state[tip].y, state[tip].x) - state.wheelAngle - g.ratchetMountPhase;
+      const slot = Math.floor(angle / g.toothPitch - crest);
+      if (previous !== undefined) crossings += Math.abs(slot - previous);
+      previous = slot;
+    }
+    assert.equal(crossings, 1, tip);
+  }
+  disposeModel(model.root);
+});
 
 test('movement 236 returned pawls ride the teeth, rigid and outside every tooth', () => {
   const model = createMovementModel(catalog.movements[235]);
@@ -241,7 +263,6 @@ test('movement 236 returned pawls ride the teeth, rigid and outside every tooth'
   // Brown draws both pawls lying on the teeth: the idle pawl rests on the
   // wheel (toe or flank) except for brief drops off a tooth corner, and never
   // swings clear of the rim.
-  // p106: drops take about two displayed frames; the idle pawl rests 97.7%.
   assert.ok(restingSamples / (samples + 1) > 0.95,
     `idle pawl rests on the teeth ${restingSamples / (samples + 1)}`);
   assert.ok(maximumIdleToeClearance < 0.25,
@@ -277,7 +298,9 @@ test('movement 236 flywheel turns continuously: never stands, coasts through eac
     assert.ok(state.wheelAngularSpeed > 0.85 * drivingSpeed, `wheel runs on at ${coordinate}`);
   }
   near(stateAtCycleCoordinate(1).wheelAngle - stateAtCycleCoordinate(0).wheelAngle,
-    2 * geometry.toothPitch, 4e-15, 'two pitches per lever cycle');
+    geometry.toothPitch, 4e-15, 'one pitch per lever cycle');
+  near((stateAtCycleCoordinate(geometry.flywheelTopCoordinate).wheelAngle
+    - stateAtCycleCoordinate(0).wheelAngle) / geometry.toothPitch, 0.5, 0.001, 'half a pitch at the handoff');
   disposeModel(model.root);
 });
 
@@ -362,8 +385,8 @@ test('movement 236 renderer binds both pawls and closes before movement 339', ()
   assert.equal(animationTiming.authoredCyclePeriod, transmission.cyclePeriod);
   assert.equal(animationTiming.targetCycleDuration, 2);
   assertReadableTiming(animationTiming);
-  near(stateAtCycleCoordinate(15).wheelAngle - stateAtCycleCoordinate(0).wheelAngle, 2 * FULL_TURN, 2e-14,
-    'fifteen lever cycles close two wheel revolutions');
+  near(stateAtCycleCoordinate(15).wheelAngle - stateAtCycleCoordinate(0).wheelAngle, FULL_TURN, 2e-14,
+    'fifteen lever cycles close one wheel revolution');
   model.root.updateMatrixWorld(true);
   const size = new THREE.Box3().setFromObject(model.root)
     .getSize(new THREE.Vector3());
@@ -372,9 +395,11 @@ test('movement 236 renderer binds both pawls and closes before movement 339', ()
   // Only the wheel, pawls, lever and their plain pins: no studs or flanges
   // reach back behind the mechanism.
   // Brown's two eyes are visible on the viewer's side of the lever.
-  assert.ok(size.z > 0.65 && size.z < 0.76);
+  assert.ok(size.z > 0.4 && size.z < 0.46);
   const leverFront = new THREE.Box3().setFromObject(blocks.leverBody).max.z;
   for (const pawl of [blocks.longPawl, blocks.shortPawl]) {
+    const bar = new THREE.Box3().setFromObject(pawl.userData.body);
+    near((bar.min.z + bar.max.z) / 2, blocks.ratchet.position.z, 1e-7, 'bar centred on the teeth');
     const eye = new THREE.Box3().setFromObject(pawl.userData.pivotHub);
     near(eye.min.z - leverFront, 0.002, 1e-6, 'eye runs against the lever front');
     assert.ok(new THREE.Box3().setFromObject(pawl.userData.body).min.z > leverFront);

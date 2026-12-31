@@ -114,8 +114,8 @@ test('movement 206 is one lever carrying two independent curved pawls around one
   assert.equal(blocks.leftPawl.userData.independentAtSharedPivot, true);
   assert.equal(blocks.rightPawl.userData.independentAtSharedPivot, true);
   assert.notEqual(blocks.leftPawl, blocks.rightPawl);
-  // Both flat pawls lie inside the wheel's tooth band and bear on the teeth
-  // with their own rounded noses: no finger, pin or offset reaches back.
+  // Both formed pawls lie inside the wheel's tooth band and bear on the
+  // teeth with their own rounded noses.
   model.update(0);
   model.root.updateMatrixWorld(true);
   const ratchetBox = new THREE.Box3().setFromObject(blocks.ratchetBody);
@@ -127,7 +127,7 @@ test('movement 206 is one lever carrying two independent curved pawls around one
     assert.ok(pawlBox.max.z <= ratchetBox.max.z + 1e-9, 'pawl in front of the tooth band');
     const meshes = [];
     pawl.traverse((object) => { if (object.isMesh) meshes.push(object); });
-    assert.equal(meshes.length, 2, 'one flat body and its pin eye');
+    assert.equal(meshes.length, 2, 'one body and its pin eye');
   }
   assert.equal(blocks.ratchet.userData.teeth, 53);
   assert.equal(blocks.ratchet.userData.profilePoints.length, 159);
@@ -828,6 +828,45 @@ test('movement 206 carries both independent bored eyes in front of the narrow le
       const c = Math.cos(angle), s = Math.sin(angle);
       assert.equal(hits(pin + 0.087 * c, 0.087 * s, [...eyes, b.leftPawlBody, b.rightPawlBody]).length, 0);
       assert.equal(hits(0.153 * c, 0.153 * s, boss).length, 0);
+    }
+  } finally {
+    disposeModel(model.root);
+  }
+});
+
+test('movement 206 centers both working bands on the teeth while their eyes stay separate', () => {
+  const model = createMovementModel(catalog.movements[205]);
+  const { blocks: b, geometry: g } = model.root.userData;
+  const bounds = mesh => new THREE.Box3().setFromObject(mesh, true);
+  try {
+    model.update(0);
+    model.root.updateMatrixWorld(true);
+    const centerZ = bounds(b.ratchetBody).getCenter(new THREE.Vector3()).z;
+    for (const pawl of [b.leftPawl, b.rightPawl]) {
+      const { body, pivotHub } = pawl.userData;
+      const eye = bounds(pivotHub);
+      const { position, normal } = body.geometry.attributes;
+      assert.ok(normal.array.every(Number.isFinite));
+      const working = new THREE.Box3(), root = new THREE.Box3();
+      const point = new THREE.Vector3();
+      for (let i = 0; i < position.count; i++) {
+        point.fromBufferAttribute(position, i);
+        const section = point.x > 0.82 ? working : point.x < 0.25 ? root : null;
+        if (section) section.expandByPoint(point.applyMatrix4(body.matrixWorld));
+      }
+      assert.ok(root.min.z > eye.min.z && root.max.z < eye.max.z);
+      near(root.getCenter(point).z, eye.getCenter(point).z, 1e-7, 'flat inside the eye');
+      near(working.getCenter(point).z, centerZ, 1e-7, 'working band centered');
+      near(working.max.z - working.min.z, root.max.z - root.min.z, 1e-7, 'same stock thickness');
+    }
+    for (let i = 0; i <= 128; ++i) {
+      model.update(g.inputCyclePeriod * i / 128);
+      model.root.updateMatrixWorld(true);
+      for (const side of ['left', 'right']) {
+        const tip = b[side + 'PawlContactFinger'].getWorldPosition(new THREE.Vector3());
+        near(tip.z, centerZ, 1e-7, 'pawl nose centered');
+        near(model.root.userData.contacts[side + 'PawlTooth'].pawlTip.z, centerZ, 1e-7, 'contact centered');
+      }
     }
   } finally {
     disposeModel(model.root);

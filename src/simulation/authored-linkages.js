@@ -151,11 +151,14 @@ function lazyTongsRectilinearAmplifier() {
   ));
   const sourceCyclePhase = sourcePhaseAngle / fullTurn;
 
-  const frontLinkPlaneZ = 0.24;
-  const rearLinkPlaneZ = -0.24;
   const linkThickness = 0.18;
   const linkDepth = 0.20;
-  const pinSpan = 0.88;
+  // Every crossing joins two equal plates. Leave a running gap between
+  // their faces and carry the pins just past the two outside faces.
+  const frontLinkPlaneZ = (linkDepth + 0.01) / 2;
+  const rearLinkPlaneZ = -frontLinkPlaneZ;
+  const linkFaceZ = frontLinkPlaneZ + linkDepth / 2;
+  const pinSpan = 2 * (linkFaceZ + 0.025);
   const pinRadius = 0.105;
   const jointRingMajorRadius = 0.135;
   const jointRingTubeRadius = 0.035;
@@ -170,12 +173,18 @@ function lazyTongsRectilinearAmplifier() {
     + handleRingTubeRadius;
   const minimumCriticalRingClearance = minimumCellWidth
     - fixedBearingOuterRadius - handleRingOuterRadius;
-  // Brown dots the tongs' links where they pass behind the post, so the post
-  // stands in front of the whole linkage, on its own plane: its back face
-  // clears the input clevis's front cap (z 0.695) and the pin rings. The
-  // name is kept for the post's centre depth.
+  // The rear clevis cheek only needs to clear the rear links. On the
+  // front, adjacent pin heads sweep past the cheek as the tongs fold.
+  const rearCheekZ = -linkFaceZ - 0.015;
+  const frontCheekZ = pinSpan / 2 + 0.09;
+  const cheekDepth = 0.06;
+  const clevisBack = rearCheekZ - cheekDepth;
+  const clevisFront = frontCheekZ + cheekDepth;
+  const endPinFront = clevisFront + 0.05;
+  // Brown dots the links where they pass behind the post. It clears the
+  // clevis cap by 0.05. pedestalFrontZ refers to the post's centre.
   const pedestalDepth = 0.30;
-  const pedestalFrontZ = 0.74 + pedestalDepth / 2;
+  const pedestalFrontZ = endPinFront + 0.025 + 0.06 + 0.05 + pedestalDepth / 2;
   const fixedBaseY = -(sourceBaseY - sourceFixedCenterPivot.y)
     * sourceScale;
   const pedestalWidth = (sourcePedestalRightX - sourcePedestalLeftX)
@@ -742,14 +751,14 @@ function lazyTongsRectilinearAmplifier() {
     const outer = clip.union(poly(circle([0, 0], .27, 64)),
       rectangle(Math.min(0, direction * .62), -.12, Math.max(0, direction * .62), .12));
     const cheek = clip.difference(outer, poly(circle([0, 0], pinRadius + .003, 64)));
-    for (const [low, high] of [[-.43, -.37], [.50, .56]]) {
+    for (const [low, high] of [[clevisBack, rearCheekZ], [frontCheekZ, clevisFront]]) {
       const mesh = new THREE.Mesh(plate(cheek, low, high), material);
       mesh.userData.role = `${role}-bored-clevis-cheek-${low}`;
       hub.add(mesh);
     }
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(.22, .24, .99), material);
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(.22, .24, clevisFront - clevisBack), material);
     bridge.position.x = direction * .51;
-    bridge.position.z = .065;
+    bridge.position.z = (clevisFront + clevisBack) / 2;
     bridge.userData.role = `${role}-clevis-bridge`;
     hub.add(bridge);
     hub.userData.role = `${role}-clevis-hub`;
@@ -762,7 +771,7 @@ function lazyTongsRectilinearAmplifier() {
       ),
       accentMaterial,
     );
-    hubRing.position.z = 0.58;
+    hubRing.position.z = clevisFront + .02;
     hubRing.userData.role = `${role}-front-clevis-ring`;
     // Visible rod ends measured from the engraving; the left stub is shorter.
     const rodLength = (direction < 0 ? 57 : 101) * sourceScale;
@@ -779,10 +788,11 @@ function lazyTongsRectilinearAmplifier() {
     );
     const { shaft, frontRing, frontCap } = endpointPin.userData.blocks;
     shaft.geometry.dispose();
-    shaft.geometry = new THREE.CylinderGeometry(pinRadius, pinRadius, 1.05, 28);
-    shaft.position.z = .085;
-    frontRing.position.z = .628;
-    frontCap.position.z = .635;
+    const endPinBack = clevisBack - .01;
+    shaft.geometry = new THREE.CylinderGeometry(pinRadius, pinRadius, endPinFront - endPinBack, 28);
+    shaft.position.z = (endPinFront + endPinBack) / 2;
+    frontRing.position.z = endPinFront + .018;
+    frontCap.position.z = endPinFront + .025;
     const motionIndex = new THREE.Mesh(
       new THREE.SphereGeometry(0.09, 18, 12),
       whiteMaterial,

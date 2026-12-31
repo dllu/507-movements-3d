@@ -43,6 +43,21 @@ test('487 flat annular rims connect spokes to paddles and expose the face index'
  for(const r of b.rims){assert.equal(r.geometry.type,'BufferGeometry');assert.ok(solidSurface(r.geometry).inside(new T.Vector3(g.rimPitchRadiusSceneUnit,0,0)));}
  }finally{disposeObject3D(m.root);}
 });
+test('487 shaft spans both inboard bearings and ends just beyond the outboard hub', () => {
+  const model = paddle({ id:487 }), b = model.root.userData.blocks;
+  const bounds = mesh => new T.Box3().setFromObject(mesh, true);
+  try {
+    model.update(0);
+    model.root.updateMatrixWorld(true);
+    const shaft = bounds(b.shaft), hub = bounds(b.hub);
+    const bearings = b.bearings.map(bounds);
+    const back = Math.min(...bearings.map(box => box.min.z)) - shaft.min.z;
+    const front = shaft.max.z - hub.max.z;
+    assert.ok(bearings.every(box => box.max.z < hub.min.z));
+    assert.ok(back > .05 && back < .10);
+    assert.ok(front > .05 && front < .10);
+  } finally { disposeObject3D(model.root); }
+});
 for(const[id,create]of[[487,paddle],[488,screw]])test(`${id} readable playback preserves scene and GPU storage`,()=>{
  const m=create({id}),d=m.root.userData,objects=[];try{m.root.traverse(o=>objects.push([o,o.geometry,o.geometry?.attributes.position.array]));for(let i=0;i<100;i++)m.update(i*.13);
  const after=[];m.root.traverse(o=>after.push(o));assert.equal(after.length,objects.length);for(const[o,g,a]of objects){assert.equal(o.geometry,g);assert.equal(o.geometry?.attributes.position.array,a);}

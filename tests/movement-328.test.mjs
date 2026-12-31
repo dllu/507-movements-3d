@@ -623,6 +623,35 @@ test('movement 328 p109: crosshead, rod B and cylinder lie in the connecting rod
   assert.ok(Math.abs((rodB.min.z + rodB.max.z) / 2 - (bar.min.z + bar.max.z) / 2) < 1e-6, 'rod B on the crosshead plane');
 });
 
+test('328 carries the flywheel just behind the gears with both wheel shafts clear', () => {
+  const model = createMovementModel(catalog.movements[327]);
+  const { blocks: b, geometry: g } = model.root.userData;
+  const bounds = mesh => new THREE.Box3().setFromObject(mesh, true);
+  const hub = b.inputFlywheel.children.find(mesh => mesh.userData.role === 'input-flywheel-hub');
+  try {
+    for (let i = 0; i <= 64; i++) {
+      model.update(g.assemblyClosurePeriod * i / 64);
+      model.root.updateMatrixWorld(true);
+      const flywheel = bounds(hub);
+      for (const mesh of [b.inputFlywheelRim, ...b.inputFlywheelSpokes]) flywheel.union(bounds(mesh));
+      const pinion = bounds(b.inputPinion);
+      assert.ok(pinion.min.z > flywheel.max.z && pinion.min.z - flywheel.max.z < 0.08);
+      assert.ok(bounds(b.inputShaft).min.z < flywheel.min.z);
+      assert.ok(bounds(b.inputShaft).max.z > pinion.max.z);
+      for (const side of ['left', 'right']) {
+        const gear = bounds(b[side + 'WheelC']);
+        const shaft = b[side + 'GearBody'].children.find(mesh =>
+          mesh.userData.role?.endsWith('live-equal-wheel-shaft'));
+        const back = bounds(shaft).min.z;
+        assert.ok(back - flywheel.max.z > 0.03);
+        assert.ok(gear.min.z > back && gear.min.z - back < 0.03);
+      }
+    }
+  } finally {
+    disposeModel(model.root);
+  }
+});
+
 test('328 p104: round piston rod, closed cylinder bottom, brass input pinion', () => {
   const model = createMovementModel(catalog.movements[327]);
   const find = (role) => {

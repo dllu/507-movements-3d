@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {boredLatheGeometry} from './bored-lathe-geometry.js';
 import {addDrawingBoard} from './drawing-board-parts.js';
-const turn=2*Math.PI,cordRadius=.012,pencilRadius=.085,cordZ0=.16,cordZ1=.36;
+const turn=2*Math.PI,cordRadius=.012,pencilRadius=.085,cordZ0=-.042,cordZ1=.158;
 // Untone-mapped board colour that shades to the scene paper (0xf3f0e9) under
 // the default key light, so the board's face reads as Brown's page.
 const BOARD_PAGE_TINT=0xe8e5e5;
@@ -15,18 +15,40 @@ export function hyperbolaCordPath(state){
 }
 function wrapGeometry(){const geometry=new THREE.BufferGeometry(),positions=new Float32Array(65*9*3),indices=[];for(let i=0;i<64;i++)for(let j=0;j<8;j++){let a=i*9+j,b=a+9;indices.push(a,a+1,b,b,a+1,b+1);}geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(positions.length),3));geometry.setIndex(indices);return geometry;}
 export function installHyperbolaFiniteGeometry(root){
- const b=root.userData.blocks,ruleZ=.50,shift=-.195;
+ // Move both ends of the cord together so the helical winding and
+ // strand clearance at the vertex are unchanged. The rule passes just
+ // above the wrap, leaving room underneath for the anchor bridge.
+ const b=root.userData.blocks,ruleZ=.255,shift=-.195,half=.05;
+ const replace=(mesh,geometry)=>{mesh.geometry.dispose();mesh.geometry=geometry;};
  b.board.visible=false;b.boardFrame.visible=false;b.lowerThreadLoop.visible=false;
- b.rule.position.z=ruleZ;b.ruleBody.position.x=shift;for(const tick of b.ruleTicks)tick.position.x=shift;b.ruleEndCap.position.x=-.215;
- const eye=new THREE.Mesh(boredLatheGeometry([{radial:.14,axial:-.08},{radial:.14,axial:.08}],.074,64).rotateX(Math.PI/2),b.ruleBody.material);eye.userData.role='bored-upper-focus-rule-eye';b.rule.add(eye);b.ruleEye=eye;
- for(const pin of[b.upperFocusPin,b.lowerFocusPin])pin.collar.position.z=-.18;
- b.upperFocusPin.axle.geometry.dispose();b.upperFocusPin.axle.geometry=new THREE.CylinderGeometry(.07,.07,.9,32);b.upperFocusPin.axle.position.z=.17;b.upperFocusPin.cap.position.z=.67;
- b.lowerFocusPin.axle.geometry.dispose();b.lowerFocusPin.axle.geometry=new THREE.CylinderGeometry(.07,.07,.32,32);b.lowerFocusPin.cap.geometry.dispose();b.lowerFocusPin.cap.geometry=new THREE.SphereGeometry(.04,18,12);b.lowerFocusPin.cap.position.z=.165;
+ b.rule.position.z=ruleZ;
+ b.ruleBody.position.x=shift;
+ replace(b.ruleBody,new THREE.BoxGeometry(.22,root.userData.geometry.ruleLength,2*half));
+ for(const tick of b.ruleTicks){tick.position.x=shift;tick.position.z=half+.011;}
+ b.ruleEndCap.position.x=-.215;
+ replace(b.ruleEndCap,new THREE.BoxGeometry(.26,.18,.11));
+ const eye=new THREE.Mesh(boredLatheGeometry([{radial:.14,axial:-half},{radial:.14,axial:half}],.074,64).rotateX(Math.PI/2),b.ruleBody.material);
+ eye.userData.role='bored-upper-focus-rule-eye';b.rule.add(eye);b.ruleEye=eye;
+ // The brass collars seat on the board. A narrower neck fits each blind
+ // socket. Both pins stop just beyond the part they carry.
+ for(const [pin,top] of [[b.upperFocusPin,ruleZ+half+.012],[b.lowerFocusPin,cordZ0+.036]]){
+  const back=-.24;
+  replace(pin.collar,boredLatheGeometry([
+   {axial:-.244,radial:.169},{axial:-.17,radial:.169},
+   {axial:-.17,radial:.175},{axial:-.087,radial:.175},
+  ],.071,64));
+  pin.collar.position.z=-pin.group.position.z;
+  replace(pin.axle,new THREE.CylinderGeometry(.07,.07,top-back,32));
+  pin.axle.position.z=(top+back)/2-pin.group.position.z;
+  pin.cap.position.z=top-pin.group.position.z;
+ }
  b.threadAnchor.position.z=cordZ1-ruleZ;
- const bridge=new THREE.Mesh(new THREE.BoxGeometry(.23,.055,.045),b.ruleBody.material);bridge.position.set(-.115,-root.userData.geometry.ruleLength,cordZ1-ruleZ);const leg=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,.13),b.ruleBody.material);leg.position.set(shift,-root.userData.geometry.ruleLength,-.07);b.rule.add(bridge,leg);b.anchorBridge=[bridge,leg];
+ const bridge=new THREE.Mesh(new THREE.BoxGeometry(.23,.055,.025),b.ruleBody.material);
+ bridge.position.set(-.115,-root.userData.geometry.ruleLength,-.0675);
+ b.rule.add(bridge);b.anchorBridge=[bridge];
  const find=role=>b.pencil.children.find(o=>o.userData.role===role),barrel=find('moving-pencil-barrel'),cone=find('moving-pencil-conical-tip'),point=find('pencil-point-on-hyperbola');
- barrel.geometry.dispose();barrel.geometry=new THREE.CylinderGeometry(pencilRadius,pencilRadius,.65,32);barrel.position.z=.33;
- cone.geometry.dispose();cone.geometry=new THREE.CylinderGeometry(.018,pencilRadius,.13,32);cone.rotation.x=-Math.PI/2;cone.position.z=-.06;point.position.z=-.145;find('white-thread-bight-around-pencil').visible=false;
+ replace(barrel,new THREE.CylinderGeometry(pencilRadius,pencilRadius,.54,32));barrel.position.z=.215;
+ replace(cone,new THREE.CylinderGeometry(.018,pencilRadius,.07,32));cone.rotation.x=-Math.PI/2;cone.position.z=-.09;point.position.z=-.145;find('white-thread-bight-around-pencil').visible=false;
  b.pencilBarrel=barrel;b.pencilPoint=point;
  for(const cord of[b.focusCord,b.ruleCord]){cord.geometry.dispose();cord.geometry=new THREE.CylinderGeometry(cordRadius,cordRadius,1,16);}
  const wrap=new THREE.Mesh(wrapGeometry(),b.focusCord.material);wrap.userData.role='continuous-finite-cord-wrapped-around-pencil';root.add(wrap);b.pencilWrap=wrap;

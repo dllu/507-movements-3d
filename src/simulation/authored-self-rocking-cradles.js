@@ -160,8 +160,14 @@ function selfRockingCradle(movement) {
   const root = new THREE.Group();
   const cycleDuration = 4;
   const inputAngularSpeed = FULL_TURN / cycleDuration;
-  const inputCenter = new THREE.Vector3(0, -1.02, 0.42);
-  const outputCenter = new THREE.Vector3(0, 1.15, 0.42);
+  // The two plain wheels share the band plane just ahead of the rocker.
+  // Only the pin heads and the connecting rod need a second moving plane.
+  const rockerZ = -.10, rockerDepth = .44;
+  const rockerFront = rockerZ + rockerDepth / 2;
+  const inputWidth = .20, outputWidth = .22;
+  const bandZ = rockerFront + .015 + outputWidth / 2;
+  const inputCenter = new THREE.Vector3(0, -1.02, bandZ);
+  const outputCenter = new THREE.Vector3(0, 1.15, bandZ);
   const groundPivotDistance = outputCenter.y - inputCenter.y;
   const inputCrankRadius = 0.37;
   const outputPinRadius = 0.94;
@@ -202,7 +208,6 @@ function selfRockingCradle(movement) {
   // 0.12 taller to keep the band attachments C and D where Brown draws them.
   const groundY = -2.72;
   const cradleCenterY = groundY + rockerRollRadius;
-  const bandZ = .42;
   const leftPostLocal = new THREE.Vector2(-2.02, 1.17);
   const rightPostLocal = new THREE.Vector2(2.02, 1.17);
 
@@ -473,9 +478,9 @@ function selfRockingCradle(movement) {
   // Brown's floor is a hatched ground line: notation for the solid floor.
   // Model the floor itself as a plain ground block under the rocking cradle E.
   const groundDepth = 0.24;
-  const ground = groundBlock(6.8, groundDepth, 1.40,
+  const ground = groundBlock(6.8, groundDepth, rockerDepth + .22,
     { name: 'fixed-floor-beneath-rocking-cradle-E' });
-  ground.position.set(0, groundY - groundDepth / 2, -0.44);
+  ground.position.set(0, groundY - groundDepth / 2, rockerZ);
   ground.userData.role = 'fixed-floor-beneath-rocking-cradle-E';
   root.add(ground);
 
@@ -487,8 +492,8 @@ function selfRockingCradle(movement) {
     'fixed-rear-frame-carrying-A-and-B-axes';
   // Each stub meets the back face of its plain wheel (its journal is not
   // shown), so the wheel faces stay plain as Brown draws them.
-  const axleBack = -.33;
-  for (const [center, wheelWidth] of [[inputCenter, .34], [outputCenter, .42]]) {
+  const axleBack = rockerFront - .125;
+  for (const [center, wheelWidth] of [[inputCenter, inputWidth], [outputCenter, outputWidth]]) {
     const axleFront = center.z - wheelWidth / 2 - .002;
     const axle = cylinderAlongZ(.11,axleFront-axleBack,groundMaterial,28);
     axle.position.copy(center);
@@ -502,7 +507,9 @@ function selfRockingCradle(movement) {
 
   // Brown draws A and B as plain wheels, each carrying only the crank pin
   // on which the connecting rod rides: no hub, crank arm or face marks.
-  const rodPlaneZ = .76, pinOuterZ = .87;
+  const rodDepth = .12;
+  const rodPlaneZ = bandZ + outputWidth / 2 + .018 + rodDepth / 2;
+  const pinOuterZ = rodPlaneZ + rodDepth / 2 + .025;
   const plainWheel = (color, radius, width, role) => {
     const wheel = makePulley({ color, grooves: 0, radius, spokes: 0, width,
       rotationIndicator: false });
@@ -522,24 +529,24 @@ function selfRockingCradle(movement) {
     wheel.userData.rotor.add(pin);
     return pin;
   };
-  const inputWheelA = plainWheel(PALETTE.driver, 0.59, 0.34,
+  const inputWheelA = plainWheel(PALETTE.driver, 0.59, inputWidth,
     'continuously-rotating-crank-wheel-A');
   inputWheelA.position.copy(inputCenter);
-  const inputPinMarker = crankPin(inputWheelA, inputCrankRadius, 0.34,
+  const inputPinMarker = crankPin(inputWheelA, inputCrankRadius, inputWidth,
     'crank-pin-of-wheel-A');
   root.add(inputWheelA);
 
   // Pass 101: light grey (muted), not rocker E's blue, which it fills the
   // frame against; the yellow rod and brown band still read over it.
-  const outputWheelB = plainWheel(PALETTE.muted, outputWheelRadius, 0.42,
+  const outputWheelB = plainWheel(PALETTE.muted, outputWheelRadius, outputWidth,
     'larger-fixed-axis-oscillating-wheel-B');
   outputWheelB.position.copy(outputCenter);
-  const outputPinMarker = crankPin(outputWheelB, outputPinRadius, 0.42,
+  const outputPinMarker = crankPin(outputWheelB, outputPinRadius, outputWidth,
     'oscillating-pin-of-wheel-B');
   root.add(outputWheelB);
 
   const {rod:connectingRod,body:connectingRodBody,startAnchor:rodStart,endAnchor:rodEnd}=makeBoredLinkRod({
-    bodyMaterial:rodMaterial,depth:.12,length:connectingRodLength,planeZ:0,
+    bodyMaterial:rodMaterial,depth:rodDepth,length:connectingRodLength,planeZ:0,
     width:.15,boreRadius:.074,role:'constant-length-link-from-A-to-B',
   });
   connectingRod.userData.setEndpoints=(a,b)=>{
@@ -560,16 +567,17 @@ function selfRockingCradle(movement) {
   rockerShape.absarc(0, 0, rockerRollRadius,
     Math.atan2(rockerTopY, -rockerHalfChord), Math.atan2(rockerTopY, rockerHalfChord), false);
   rockerShape.closePath();
-  const rockerDepth = 0.82;
   const rockerShoe = new THREE.Mesh(
     new THREE.ExtrudeGeometry(rockerShape, { depth: rockerDepth, bevelEnabled: false, curveSegments: 96 })
-      .translate(0, 0, -.25 - rockerDepth / 2),
+      .translate(0, 0, rockerZ - rockerDepth / 2),
     cradleMaterial,
   );
   rockerShoe.userData.role = 'solid-circular-segment-rocker-E';
   cradleE.add(rockerShoe);
   // The segment's flat top is the cradle's bed.
   const cradleBed = rockerShoe;
+  const postDepth = .18, postBack = rockerFront - .02 - postDepth;
+  const anchorBack = postBack - .01, anchorFront = bandZ + .056;
   for (const side of [-1, 1]) {
     // Each standard is one flat extrusion: a straight post whose inner
     // edge sweeps into E's bed on a fillet, as Brown's U-shaped standards do.
@@ -585,26 +593,26 @@ function selfRockingCradle(movement) {
     postShape.lineTo(outer, postTop);
     postShape.closePath();
     const standard = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(postShape, { depth: 0.26, bevelEnabled: false, curveSegments: 24 })
-        .translate(0, 0, -.25 - 0.13),
+      new THREE.ExtrudeGeometry(postShape, { depth: postDepth, bevelEnabled: false, curveSegments: 24 })
+        .translate(0, 0, postBack),
       cradleMaterial,
     );
     standard.userData.role = side < 0
       ? 'left-band-standard-attached-to-rocker-E'
       : 'right-band-standard-attached-to-rocker-E';
     cradleE.add(standard);
-    const anchor = cylinderAlongZ(.115, .88, cradleMaterial, 24);
-    anchor.position.set(side * 2.02, 1.17, .05);
+    const anchor = cylinderAlongZ(.115, anchorFront - anchorBack, cradleMaterial, 24);
+    anchor.position.set(side * 2.02, postTop, (anchorFront + anchorBack) / 2);
     anchor.userData.role = side < 0
       ? 'attachment-of-flexible-band-C-to-E'
       : 'attachment-of-flexible-band-D-to-E';
     cradleE.add(anchor);
   }
   const cradleLoad = new THREE.Mesh(
-    new THREE.BoxGeometry(2.15, 0.42, 0.72),
+    new THREE.BoxGeometry(2.15, 0.42, rockerDepth - .04),
     cradleMaterial,
   );
-  cradleLoad.position.set(0, -2.50, -.25);
+  cradleLoad.position.set(0, -2.50, rockerZ);
   cradleLoad.userData.role = 'representative-cradle-body-on-rocker-E';
   cradleE.add(cradleLoad);
   root.add(cradleE);

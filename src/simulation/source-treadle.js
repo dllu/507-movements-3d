@@ -12,28 +12,32 @@ export function makeSourceTreadle(){
  const pixel=p=>[(p[0]-source.diskCenter[0])*source.scale,(source.diskCenter[1]-p[1])*source.scale];
  const imagePoly=points=>poly(points.map(pixel));
  add('disk',ring(.184,source.diskRadius*source.scale,-.30,0,128),'disk',PALETTE.driver);
- add('diskHub',ring(.184,.238,0,.12,128),'disk',PALETTE.ink);
- place('crankPin',disk(.125,0,.88,128),'disk',g.pin,PALETTE.brass);
- place('crankRetainer',ring(.125,.165,.824,.88,128),'disk',g.pin,PALETTE.ink);
- place('crankFace',disk(.095,.88,.90,128),'disk',g.pin,PALETTE.brass);
+ // Brown's uninterrupted treadle edge crosses in front of the lower rod
+ // eye. Put the rod between disk and treadle, retaining its ends on
+ // opposite faces. The shallow hub clears the rod throughout the swing.
+ add('diskHub',ring(.184,.238,0,.04,128),'disk',PALETTE.ink);
+ place('crankPin',disk(.125,0,.34,128),'disk',g.pin,PALETTE.brass);
+ place('crankRetainer',ring(.125,.165,.284,.34,128),'disk',g.pin,PALETTE.ink);
+ place('crankFace',disk(.095,.34,.36,128),'disk',g.pin,PALETTE.brass);
  const treadleShape=clip.difference(clip.union(rectangle(0,g.footLength,-.084,.084),poly(circle([0,0],.168,128)),poly(circle([g.armLength,0],.182,128))),poly(circle([0,0],.144,128)));
  add('treadle',plate(treadleShape,.30,.52),'treadle',PALETTE.driven);
- place('treadlePin',disk(.125,.52,.88,128),'treadle',[g.armLength,0],PALETTE.ink);
- place('treadleRetainer',ring(.125,.165,.824,.88,128),'treadle',[g.armLength,0],PALETTE.ink);
+ place('treadlePin',disk(.125,.06,.30,128),'treadle',[g.armLength,0],PALETTE.ink);
+ place('treadleRetainer',ring(.125,.165,.06,.116,128),'treadle',[g.armLength,0],PALETTE.ink);
  const rodShape=clip.difference(clip.union(capsule([0,0],[g.rodLength,0],.05,64),poly(circle([0,0],.182,128)),poly(circle([g.rodLength,0],.182,128))),poly(circle([0,0],.129,128)),poly(circle([g.rodLength,0],.129,128)));
- add('connectingRod',plate(rodShape,.66,.82),'rod',PALETTE.brass);
+ add('connectingRod',plate(rodShape,.12,.28),'rod',PALETTE.brass);
  // The engraving's tapered pedestal is behind the disk, with a curved foot.
  const stand=new THREE.Shape();stand.moveTo(192,448);stand.bezierCurveTo(225,446,233,424,237,381);stand.lineTo(247,240);
  for(let i=1;i<=64;i++){const a=Math.PI*(1-i/64);stand.lineTo(281+34*Math.cos(a),240-34*Math.sin(a));}
  stand.lineTo(327,381);stand.bezierCurveTo(331,431,343,447,360,448);stand.closePath();
- add('diskStand',plate(clip.difference(imagePoly(stand.getPoints(64).map(p=>[p.x,p.y])),poly(circle([0,0],.184,128))),-.88,-.56),'fixed',PALETTE.frame);
- add('diskAxle',disk(.18,-.88,.18,128),'fixed',PALETTE.ink);
- const pedestal=clip.union(poly(circle(g.pivot,27*source.scale,128)),imagePoly([[421,418],[449,418],[449,460],[421,460]]),imagePoly([[394,418],[421,448],[379,448]]),imagePoly([[192,448],[449,448],[449,460],[192,460]]));
+ add('diskStand',plate(clip.difference(imagePoly(stand.getPoints(64).map(p=>[p.x,p.y])),poly(circle([0,0],.184,128))),-.66,-.34),'fixed',PALETTE.frame);
+ add('diskAxle',disk(.18,-.66,.045,128),'fixed',PALETTE.ink);
+ // The two cheeks sit on one continuous foot, each 0.04 from the treadle.
+ const pedestal=clip.union(poly(circle(g.pivot,27*source.scale,128)),imagePoly([[394,418],[448,418],[449,448],[379,448]]));
  const boredPedestal=clip.difference(pedestal,poly(circle(g.pivot,.144,128)));
  add('treadleFrontBearing',plate(boredPedestal,.56,.76),'fixed',PALETTE.frame);
- add('treadleRearBearing',plate(boredPedestal,-.88,-.56),'fixed',PALETTE.frame);
- add('base',plate(imagePoly([[192,448],[449,448],[449,460],[192,460]]),-.56,.56),'fixed',PALETTE.frame);
- place('treadleAxle',disk(.14,-.88,.84,128),'fixed',g.pivot,PALETTE.ink);
+ add('treadleRearBearing',plate(boredPedestal,.06,.26),'fixed',PALETTE.frame);
+ add('base',plate(imagePoly([[192,448],[449,448],[449,460],[192,460]]),-.66,.76),'fixed',PALETTE.frame);
+ place('treadleAxle',disk(.14,.02,.84,128),'fixed',g.pivot,PALETTE.ink);
  place('pivotRetainer',ring(.14,.185,.764,.82,128),'fixed',g.pivot,PALETTE.ink);
  let disposed=false;
  const update=time=>{if(disposed)throw new Error('Movement has been disposed');const s=sourceTreadleState(time,g);blocks.disk.rotation.z=s.diskAngle;blocks.treadle.position.set(...g.pivot,0);blocks.treadle.rotation.z=s.treadleAngle;blocks.rod.position.set(...s.pin,0);blocks.rod.rotation.z=s.rodAngle;root.userData.state=s;root.updateMatrixWorld(true);};

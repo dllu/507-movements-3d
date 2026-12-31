@@ -35,6 +35,11 @@ test('348: both finite shoes clear the cross-slot walls and engage the disk dept
   for (let sample = 0; sample <= 128; sample += 1) {
     update(4 * sample / 128); root.updateMatrixWorld(true);
     const disk = bounds(b.slottedDisk);
+    const rod = bounds(b.rodBody), bearing = bounds(b.shaftBearing);
+    const gap = rod.min.z - disk.max.z;
+    assert.ok(gap > .015 && gap < .02, 'rod passes just in front of the disk');
+    const projection = bearing.min.z - bounds(b.inputShaft).min.z;
+    assert.ok(projection > .03 && projection < .05, 'short shaft end past bearing');
     for (const slide of [b.primarySlide, b.secondarySlide]) {
       const box = bounds(slide.block);
       assert.ok(box.min.z > disk.min.z && box.max.z < disk.max.z);
@@ -48,6 +53,9 @@ test('348: both finite shoes clear the cross-slot walls and engage the disk dept
         // Nothing of disk A lies over the shoe: the first hit is the groove floor.
         for (const hit of ray.intersectObject(b.slottedDisk, true)) assert.ok(hit.point.z <= floorZ + 1e-6);
       }
+      const pin = bounds(slide.pivotPin);
+      assert.ok(pin.min.z > box.min.z && pin.min.z < box.max.z);
+      assert.ok(pin.max.z > rod.max.z && pin.max.z - rod.max.z < .03);
       clearsPin(slide.pivotPin, [b.rodBody, b.rodLowerCap]);
     }
     const pin = bounds(b.guideRoller), guides = b.guideRails.map(bounds);

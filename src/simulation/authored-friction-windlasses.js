@@ -605,7 +605,8 @@ function frictionWindlass(movement) {
 
   const handLever = new THREE.Group();
   handLever.position.copy(handlePivot);
-  handLever.position.z = 0.58;
+  // The long and short arms work in the wheel's middle plane.
+  handLever.position.z = 0;
   handLever.userData.axis = Z_AXIS.clone();
   handLever.userData.role = 'alternating-long-hand-lever';
   root.add(handLever);
@@ -681,9 +682,17 @@ function frictionWindlass(movement) {
   );
   handGrip.userData.role = 'free-end-turned-hand-grip';
   handLever.add(upperHandleSegment, lowerHandleSegment, handleKnee, handGrip);
-  const handlePivotPin = cylinderAlongZ(0.22, 0.90, darkMaterial, 36);
+  // The fulcrum is close to the right edge of the post. A narrower
+  // tenon seats 0.12 into the wood with its shoulder against the face.
+  const postZ = -0.36;
+  const postDepth = 0.34;
+  const postFace = postZ + postDepth / 2;
+  const stud = [[0, postFace - 0.12], [0.13, postFace - 0.12],
+    [0.13, postFace], [0.22, postFace], [0.22, 0.15], [0, 0.15]];
+  const handlePivotPin = new THREE.Mesh(new THREE.LatheGeometry(
+    stud.map(([r, z]) => new THREE.Vector2(r, z)), 64), darkMaterial);
+  handlePivotPin.rotation.x = Math.PI / 2;
   handlePivotPin.position.copy(handlePivot);
-  handlePivotPin.position.z = 0.28;
   handlePivotPin.userData.role = 'fixed-long-handle-fulcrum';
   root.add(handlePivotPin);
   const upperLinkPin = cylinderAlongZ(0.15, 0.48,
@@ -840,21 +849,21 @@ function frictionWindlass(movement) {
   const rightPostMaxX = (419 - sourceRasterWheelCenter.x) * sourceScale;
   const rightPostX = (rightPostMinX + rightPostMaxX) / 2;
   const rightPost = makeBeam(
-    new THREE.Vector3(rightPostX, -2.12, -0.82),
-    new THREE.Vector3(rightPostX, handlePivot.y + 0.66, -0.82),
-    { color: PALETTE.frame, depth: 0.34,
+    new THREE.Vector3(rightPostX, -2.12, postZ),
+    new THREE.Vector3(rightPostX, handlePivot.y + 0.66, postZ),
+    { color: PALETTE.frame, depth: postDepth,
       thickness: rightPostMaxX - rightPostMinX },
   );
   rightPost.userData.role = 'fixed-hand-lever-support-post';
   const slopingBrace = makeBeam(
-    new THREE.Vector3(0.35, 1.95, -0.82),
-    new THREE.Vector3(handlePivot.x, handlePivot.y + 0.42, -0.82),
+    new THREE.Vector3(0.35, 1.95, postZ),
+    new THREE.Vector3(handlePivot.x, handlePivot.y + 0.42, postZ),
     { color: PALETTE.frame, depth: 0.32, thickness: 0.26 },
   );
   slopingBrace.userData.role = 'fixed-sloping-frame-brace';
   const base = makeBeam(
-    new THREE.Vector3(-1.88, -2.12, -0.82),
-    new THREE.Vector3(5.15, -2.12, -0.82),
+    new THREE.Vector3(-1.88, -2.12, postZ),
+    new THREE.Vector3(5.15, -2.12, postZ),
     { color: PALETTE.frame, depth: 0.38, thickness: 0.26 },
   );
   base.userData.role = 'fixed-windlass-display-base';
@@ -886,7 +895,7 @@ function frictionWindlass(movement) {
     standardBox(0.24, 2.77, 1.76, 2.04, standardZ - standardDepth / 2,
       standardZ + standardDepth / 2, 'fixed-head-joining-rear-standards'),
     standardBox(0.24, 0.62, 1.76, 2.04, standardZ + standardDepth / 2,
-      -0.98, 'fixed-block-carrying-sloping-brace-foot'),
+      postZ - 0.16, 'fixed-block-carrying-sloping-brace-foot'),
   ];
   root.add(wheelPost, rightPost, slopingBrace, base, ...rearStandards);
 

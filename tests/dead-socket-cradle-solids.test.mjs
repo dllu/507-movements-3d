@@ -110,17 +110,25 @@ test('419 bored connecting rod spans both actual crank pins and clears wheel fac
    assert.ok(bounds(pin).max.z>bounds(b.connectingRodBody).max.z);
   }
   // Plain wheels: the rod clears both wheel faces; only the pins reach it.
-  for(const wheel of [b.inputWheelA,b.outputWheelB])assert.ok(bounds(b.connectingRodBody).min.z>bounds(wheel.userData.tread).max.z);
+  for(const wheel of [b.inputWheelA,b.outputWheelB]){
+   const gap=bounds(b.connectingRodBody).min.z-bounds(wheel.userData.tread).max.z;
+   assert.ok(gap>.01&&gap<.04,`crank pin stand-off ${gap}`);
+  }
   assert.ok(bounds(b.cradleBed).max.z<bounds(b.inputWheelA).min.z);
  }
 });
 
 test('419 visible rocker shoe meets its floor and finite bands occupy the drum tread depth',()=>{
  const {root,update}=createMovementModel(catalog[418]),d=root.userData,{blocks:b,geometry:g}=d;
+ const anchors=b.cradleE.children.filter(o=>o.userData.role?.startsWith('attachment-of-flexible-band-'));
+ const posts=b.cradleE.children.filter(o=>o.userData.role?.endsWith('standard-attached-to-rocker-E'));
+ assert.equal(posts.length,2);assert.equal(anchors.length,2);
  let largestGap=0;
  for(let i=0;i<=128;i++){
   update(i*4/128);root.updateMatrixWorld(true);
-  const gap=bounds(b.rockerShoe).min.y-bounds(b.ground).max.y;
+  const shoe=bounds(b.rockerShoe),floor=bounds(b.ground),tread=bounds(b.outputWheelB.userData.tread);
+  const gap=shoe.min.y-floor.max.y;
+  assert.ok(shoe.min.z>floor.min.z&&shoe.max.z<floor.max.z);
   assert.ok(gap>=-2e-4&&gap<.008,`shoe/floor ${gap}`);largestGap=Math.max(largestGap,gap);
   const center=b.outputWheelB.getWorldPosition(new THREE.Vector3());
   const top=center.clone().setY(center.y+g.bandPitchRadius).setZ(g.bandZ);
@@ -128,8 +136,13 @@ test('419 visible rocker shoe meets its floor and finite bands occupy the drum t
   const endC=b.flexibleBandC.localToWorld(b.flexibleBandC.userData.curve.getPoint(1));
   const startD=b.flexibleBandD.localToWorld(b.flexibleBandD.userData.curve.getPoint(0));
   assert.ok(endC.distanceTo(top)<1e-12&&startD.distanceTo(top)<1e-12,'signed wrap reaches the shared drum top');
-  for(const band of [b.flexibleBandC,b.flexibleBandD]){
-   assert.ok(bounds(band).min.z>center.z-.21&&bounds(band).max.z<center.z+.21);
+  for(const [index,band] of [b.flexibleBandC,b.flexibleBandD].entries()){
+   const cord=bounds(band),anchor=bounds(anchors[index]),post=bounds(posts[index]);
+   assert.ok(cord.min.z>tread.min.z+.03&&cord.max.z<tread.max.z-.03);
+   assert.ok(post.min.z>shoe.min.z&&post.max.z<shoe.max.z);
+   assert.ok(anchor.min.z<post.min.z&&post.min.z-anchor.min.z<.02);
+   assert.ok(post.max.z<cord.min.z&&cord.min.z-post.max.z<.12);
+   assert.ok(anchor.max.z>cord.max.z&&anchor.max.z-cord.max.z<.03);
    for(const segment of band.children){
     const p=segment.geometry.attributes.position;
     for(let j=0;j<p.count;j++){

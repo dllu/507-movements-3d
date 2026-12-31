@@ -19,23 +19,31 @@ export function makeSilkTraverseGeometry(){
  const add=(parent,name,p,z1,z2,color)=>{const m=new THREE.Mesh(plate(p,z1,z2),matte(color));m.name=name;parent.add(m);parts[name]=m;return m;};
  const pin=(parent,name,p,z1,z2,r)=>add(parent,name,circleAt(p,r),z1,z2,PALETTE.ink);
  const carrier=group('carrier'),planet=group('planet',carrier),rod=group('rod'),slider=group('slider');planet.position.set(...k.orbit,0);
- add(carrier,'carrier-disk',bore(circleAt([0,0],1.78),[[0,0]],.081),-.18,-.10,PALETTE.driver);
- add(carrier,'carrier-bearing',bore(circleAt([0,0],.18),[[0,0]],.081),-.28,-.18,PALETTE.driver);
+ // Leave one running gap behind the two gears. Both rotate relative
+ // to the disk, and their rear faces share a plane.
+ const plateDepth=.08;
+ const diskFront=-gears.planet.userData.depth/2-.01, diskBack=diskFront-plateDepth;
+ add(carrier,'carrier-disk',bore(circleAt([0,0],1.78),[[0,0]],.081),diskBack,diskFront,PALETTE.driver);
+ add(carrier,'carrier-bearing',bore(circleAt([0,0],.18),[[0,0]],.081),diskBack-.10,diskBack,PALETTE.driver);
  for(const [name,geometry,parent,phase,color]of [['sun-gear',gears.sun,root,gears.sunPhase,PALETTE.ink],['planet-gear',gears.planet,planet,gears.planetPhase,PALETTE.driven]]){
   const mesh=new THREE.Mesh(geometry,matte(color));mesh.name=name;mesh.rotation.z=phase;parent.add(mesh);parts[name]=mesh;
  }
- pin(root,'fixed-stud',[0,0],-.45,.08,.078);
+ pin(root,'fixed-stud',[0,0],diskBack-.12,.08,.078);
  add(root,'visible-stud-cap',circleAt([0,0],.24),.08,.17,PALETTE.frame);
  pin(root,'fixed-sun-collar',[0,0],.06,.08,.16);
  // The axle stands 0.01 proud of the disk's back face (it was flush and z-fought).
- pin(carrier,'planet-axle',k.orbit,-.19,.285,.078);
+ pin(carrier,'planet-axle',k.orbit,diskBack-.01,.285,.078);
  const hex=poly(circle(k.orbit,.115,6));add(carrier,'planet-axle-nut',hex,.285,.325,PALETTE.ink);
  const crank=clip.union(capsule([0,0],k.crank,.17,32),rect(-.17,-.20,.19,.23),circleAt(k.crank,.18));
- add(planet,'bolted-crank',bore(crank,[[0,0]],.081),.19,.27,PALETTE.accent);
+ add(planet,'bolted-crank',bore(crank,[[0,0]],.081),.19,.19+plateDepth,PALETTE.accent);
  add(planet,'crank-hub',bore(circleAt([0,0],.12),[[0,0]],.081),.06,.19,PALETTE.driven);
  pin(planet,'crank-fastener',[.01,-.42],.04,.28,.035);
  add(planet,'square-bolt-head',rect(-.055,-.485,.075,-.355),.28,.315,PALETTE.ink);
- pin(planet,'wrist-pin',k.crank,.185,.575,.07);
+ // The rod crosses both fasteners. Let it run just over the taller axle
+ // nut with the same plate thickness as the crank.
+ const rodBack=parts['planet-axle-nut'].geometry.userData.plate.high+.01;
+ const rodFront=rodBack+plateDepth;
+ pin(planet,'wrist-pin',k.crank,.185,rodFront+.015,.07);
  // Brown breaks the rod off below the crank eye; the traverse guide-bar the
  // caption names is not drawn. The whole rod runs on straight past the rod's
  // ideally guided lower joint (on the vertical line x=0, k.rodLength from the
@@ -46,7 +54,7 @@ export function makeSilkTraverseGeometry(){
  // ideal joint for the kinematics.
  const rodEnd=k.rodLength+ROD_RUN_ON;
  const rodShape=clip.union(capsule([0,0],[rodEnd,0],.08,32),circleAt([0,0],.18));
- add(rod,'connecting-rod',bore(rodShape,[[0,0]],.071),.49,.55,PALETTE.driven);
+ add(rod,'connecting-rod',bore(rodShape,[[0,0]],.071),rodBack,rodFront,PALETTE.driven);
  let minimum=Infinity,maximum=-Infinity;for(let i=0;i<=3000;i++){const s=silkTraverseAtTime(k.period*i/3000);minimum=Math.min(minimum,s.slider[1]);maximum=Math.max(maximum,s.slider[1]);}
  const update=time=>{const s=silkTraverseAtTime(time);carrier.rotation.z=s.angle;planet.rotation.z=k.ratio*s.angle;rod.position.set(...s.wrist,0);rod.rotation.z=s.rodAngle;slider.position.set(...s.slider,0);root.updateMatrixWorld(true);root.userData.state=s;};
  update(0);markShadows(root);root.traverse(o=>{if(o.material)o.material.fog=false;});

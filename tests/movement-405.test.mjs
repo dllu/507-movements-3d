@@ -326,7 +326,7 @@ test('movement 405 renders finite tangent endpoints while retaining the ideal st
       vectorNear(cord.localToWorld(new THREE.Vector3(0, -.5, 0)), start, 1e-13, 'finite cord start');
       vectorNear(cord.localToWorld(new THREE.Vector3(0, .5, 0)), end, 1e-13, 'finite cord end');
     }
-    vectorNear(blocks.threadAnchor.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(state.ruleEnd.x, state.ruleEnd.y, .36), 1e-13, 'rule anchor');
+    vectorNear(blocks.threadAnchor.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(state.ruleEnd.x, state.ruleEnd.y, .158), 1e-13, 'rule anchor');
     near(blocks.pencilPoint.getWorldPosition(new THREE.Vector3()).z, -.145, 0, 'graphite on trace');
     near(data.contacts.threadAtRuleEnd.totalLengthResidual, state.threadLengthResidual, 0, 'ideal thread law');
     assert.ok(path.lengthResidual > 0, 'finite visual winding is explicitly distinct from the ideal length');

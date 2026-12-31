@@ -25,3 +25,20 @@ test('232 upper carrier eye is round about the actual pawl pivot', () => {
   assert.ok(crown.length > 24);
   for (const [x, y] of crown) assert.ok(Math.abs(Math.hypot(x, y - g.groundLength) - 0.175) < 1e-6);
 });
+
+test('232 wheel and finger share a band, with close-running links and fitted pins', () => {
+  const bounds = o => new T.Box3().setFromObject(o);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} versus ${b}`);
+  for (let i = 0; i <= 32; i++) {
+    pose(g.cyclePeriod * i / 32);
+    const [rim, finger, frame, handle, link] = [wheel, b.pawlBody, b.framePlate, b.inputLeverBody, b.coupler].map(bounds);
+    near(rim.min.z, finger.min.z);
+    near(rim.max.z, finger.max.z);
+    for (const [back, front] of [[rim, frame], [frame, handle], [handle, link]]) near(front.min.z - back.max.z, 0.015);
+    near(bounds(shaft).min.z, rim.min.z - 0.02);
+    near(bounds(shaft).max.z, handle.max.z + 0.02);
+    near(bounds(b.pawlUpperBoss).max.z, frame.min.z - 0.002);
+    near(bounds(b.pawlCouplerBoss).max.z, link.min.z - 0.002);
+    for (const pin of [b.inputCouplerPin, b.pawlCouplerPin]) near(bounds(pin).max.z, link.max.z + 0.02);
+  }
+});

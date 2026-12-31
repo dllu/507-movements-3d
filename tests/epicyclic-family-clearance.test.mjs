@@ -42,3 +42,45 @@ test('505 generated working flanks have equal base pitch and contact ratios abov
  assert.equal(sun.toothProfile,'offline-rounded-rack-generated-involute');assert.equal(planet.toothProfile,sun.toothProfile);
  disposeObject3D(m.root);
 });
+
+test('505 arm hugs the hub faces while both concentric shafts and the planet pin clear their bores', () => {
+  const model = createAuthoredEpicyclicTrainMovement(catalog[504]);
+  const { blocks:b, canonicalTimes } = model.root.userData;
+  const [pivot, pin] = b.carrierPivots;
+  const [sunHub, planetHub] = [b.sunA, b.planetB].map(g => g.userData.rotor.children[1]);
+  const bounds = mesh => new THREE.Box3().setFromObject(mesh, true);
+  const axialGap = (gap, limit) => assert.ok(gap > .01 && gap < limit, `axial gap ${gap}`);
+  const radius = (mesh, outer) => {
+    const p = mesh.geometry.attributes.position;
+    let extreme = outer ? 0 : Infinity;
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getZ(i));
+      extreme = outer ? Math.max(extreme, r) : Math.min(extreme, r);
+    }
+    return extreme;
+  };
+  try {
+    const sleeve = b.sunOutputShaft;
+    assert.ok(radius(sleeve, false) > b.centralStud.geometry.parameters.radiusTop);
+    assert.ok(radius(sleeve, true) + .0005 < radius(sunHub, false));
+    assert.ok(radius(sleeve, true) < radius(pivot, false));
+    const p = pin.geometry.attributes.position;
+    let shank = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (p.getZ(i) < 0) shank = Math.max(shank, Math.hypot(p.getX(i), p.getY(i)));
+    }
+    assert.ok(shank > .089 && shank + .0005 < radius(planetHub, false));
+    for (let i = 0; i <= 64; i++) {
+      model.update(canonicalTimes.carrierQuarterTurn * i / 16);
+      model.root.updateMatrixWorld(true);
+      const arm = bounds(b.carrierBar), journal = bounds(pin);
+      axialGap(arm.min.z - bounds(planetHub).max.z, .04);
+      axialGap(bounds(pivot).min.z - bounds(sunHub).max.z, .03);
+      axialGap(journal.max.z - arm.max.z, .04);
+      axialGap(bounds(planetHub).min.z - journal.min.z, .03);
+      axialGap(bounds(sleeve).max.z - bounds(pivot).max.z, .025);
+      axialGap(bounds(b.centralStud).max.z - bounds(sleeve).max.z, .03);
+      axialGap(bounds(sleeve).min.z - bounds(b.centralStud).min.z, .03);
+    }
+  } finally { disposeObject3D(model.root); }
+});

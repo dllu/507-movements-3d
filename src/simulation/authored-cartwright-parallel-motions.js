@@ -279,13 +279,17 @@ function makeCrankedEqualGear({
     drivenMaterial, 32);
   crankPinBoss.position.set(crankRadius, 0, crankPlaneZ);
   crankPinBoss.userData.role = `${role}-crank-A-moving-pin-boss`;
+  // Both wheels C are carried by the bed in front. End each shaft just
+  // beyond the back of its hub, clear of the passing flywheel spokes.
+  const shaftBack = gearPlaneZ - .21;
+  const shaftFront = crankPlaneZ + .12;
   const shaft = cylinderAlongZ(
     0.47 * scale,
-    crankPlaneZ + .12 + .33,
+    shaftFront - shaftBack,
     darkMaterial,
     34,
   );
-  shaft.position.z = (crankPlaneZ + .12 - .33) / 2;
+  shaft.position.z = (shaftFront + shaftBack) / 2;
   shaft.userData.role = `${role}-live-equal-wheel-shaft`;
   const crankPinAnchor = new THREE.Object3D();
   crankPinAnchor.position.set(crankRadius, 0, crankPlaneZ);
@@ -429,10 +433,12 @@ function CartwrightParallelMotion(movement) {
   const frameBottomY = -27.875 * sourceScale;
   const commonToothHeight = 0.60 * sourceScale;
 
-  const flywheelPlaneZ = -0.48;
-  const flywheelDepth = 0.24;
   const inputPinionPlaneZ = .51;
   const inputPinionDepth = 0.28;
+  // One input shaft carries the pinion and the flywheel directly behind
+  // it. Even the raised hub clears the wheel-C shafts by over 0.03.
+  const flywheelPlaneZ = inputPinionPlaneZ - .40;
+  const flywheelDepth = 0.24;
   const equalGearPlaneZ = .51;
   const equalGearDepth = 0.28;
   const crankPlaneZ = 1.10;

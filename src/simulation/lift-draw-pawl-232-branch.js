@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {poly,circle,capsule,plate,polygonClipping as clip} from './finite-plate-geometry.js';
+import {poly,circle,capsule,plate,ring,polygonClipping as clip} from './finite-plate-geometry.js';
 import {boredLatheGeometry} from './bored-lathe-geometry.js';
 
 // Position, velocity and acceleration jets keep the inverse linkage law exact.
@@ -41,7 +41,7 @@ export function finishRockingPawl232(model){
  const carrier=new T.Group();carrier.userData.role='232-inferred-rocking-carrier-A';model.root.add(carrier);carrier.add(b.framePlate,b.upperPivotPin);b.carrier=carrier;
  const lo=inverse(j(clearRadius),j(seatAngle+slip)).carrier.x,hi=pitch;
  for(const key of['retainingPivotPin','frameMountBolt']){const pin=b[key];pin.removeFromParent();pin.geometry.dispose();delete b[key];}
- const hub=new T.Mesh(boredLatheGeometry([{axial:-.075,radial:.23},{axial:.075,radial:.23}],.112,96),b.framePlate.material);hub.rotation.x=Math.PI/2;hub.position.z=.49;hub.userData.role='232-carrier-through-bored-central-journal';carrier.add(hub);b.carrierHub=hub;
+ const hub=new T.Mesh(boredLatheGeometry([{axial:-.075,radial:.23},{axial:.075,radial:.23}],.112,96),b.framePlate.material);hub.rotation.x=Math.PI/2;hub.position.z=b.framePlate.position.z;hub.userData.role='232-carrier-through-bored-central-journal';carrier.add(hub);b.carrierHub=hub;
  // Pawl C lies in the wheel's own tooth plane (p64 in-plane rule). Its body is
  // Brown's sector band, concentric with the wheel just outside the tip circle
  // (source pose), hung from its eye on A's upper pin. The band's square end
@@ -60,9 +60,26 @@ export function finishRockingPawl232(model){
   poly(circle([0,0],.09,96)),poly(circle([g.shortLinkLength,0],.076,96)));
  const oldBody=b.pawlBody.geometry;b.pawlBody.geometry=plate(bodyRegion,-.1,.1);oldBody.dispose();b.pawlBody.userData.role='232-in-plane-C-band-with-oblong-finger';b.pawl.position.z=0;
  b.workingTip=b.pawlBody;
- // A's upper pin and the coupler pin reach back through C's eyes to its rear face.
- b.upperPivotPin.geometry.dispose();b.upperPivotPin.geometry=new T.CylinderGeometry(.088,.088,.74,64);b.upperPivotPin.position.z=.27;
- b.pawlCouplerPin.geometry.dispose();b.pawlCouplerPin.geometry=new T.CylinderGeometry(.07,.07,1.04,48);
+ // Keep the eye bosses on C just shy of the two plates they run against.
+ const {frameA,inputB,coupler}=g.axialLayers;
+ const upperBoss=new T.Mesh(ring(.077,.15,.1,frameA.center-frameA.depth/2-.002,96),b.pawlBody.material);
+ upperBoss.userData.role='232-C-upper-eye-boss-to-carrier-A';
+ const couplerBoss=new T.Mesh(ring(.0705,.13,.1,coupler.center-coupler.depth/2-.002,96),b.pawlBody.material);
+ couplerBoss.position.x=g.shortLinkLength;
+ couplerBoss.userData.role='232-C-coupler-eye-boss';
+ b.pawl.add(upperBoss,couplerBoss);
+ b.pawlUpperBoss=upperBoss;
+ b.pawlCouplerBoss=couplerBoss;
+ const fitPin=(pin,r,back,front)=>{
+  pin.geometry.dispose();
+  pin.geometry=new T.CylinderGeometry(r,r,front-back,48);
+  pin.position.z=(front+back)/2;
+  return pin.position.z;
+ };
+ fitPin(b.upperPivotPin,.075,-.12,frameA.center+frameA.depth/2+.02);
+ const front=coupler.center+coupler.depth/2+.02;
+ const pawlPinZ=fitPin(b.pawlCouplerPin,.07,-.12,front);
+ const inputPinZ=fitPin(b.inputCouplerPin,.07,inputB.center-inputB.depth/2-.008,front);
  b.pawlIndex.position.set(1.73,-.71,.085);
  Object.assign(g,{cyclePeriod:period,cyclesPerSecond:1/period,workingTipRadius:radius,fingerWidth,fingerEndRadius,fingerFaceClearance:faceClearance,drawBacklashAngle:slip,drawContactOffset:seat.distanceTo(point(faceRadius,faceAngle)),drawFaceRadius:faceRadius,workingTipLocal:noseLocal,sourceHookRadius:seatRadius,sourceHookPolarAngle:seatAngle,liftedHookRadius:clearRadius,liftedHookPolarAngle:seatAngle+pitch,inputSwing:state(.4).inputAngle,carrierRange:[lo,hi]});g.axialLayers.pawlC={center:0,depth:.2};
  d.previousFixedCarrierApproximation={hookGeometryAtPawlAngle:d.hookGeometryAtPawlAngle,contactSurfaceAtPawlAngle:d.contactSurfaceAtPawlAngle,pawlSurfaceSamples:g.pawlSurfaceSamples};delete d.hookGeometryAtPawlAngle;delete d.contactSurfaceAtPawlAngle;delete g.pawlSurfaceSamples;g.workingHookLocal=noseLocal;
@@ -70,7 +87,7 @@ export function finishRockingPawl232(model){
  d.mechanism='rocking-A-carrier-and-equal-link-parallelogram-lift-a-short-pawl-tip-clear-then-drop-and-draw-on-the-radial-tooth-face';d.transmission={...d.transmission,topology:'parallelogram-with-inferred-rocking-A-carrier',inputStroke:'raise-through-lift-and-back-lower-through-drop-and-draw',returnStrokeWheelDwell:true,outputTeethPerCycle:1};
  d.reconstructionNote='A is reconstructed as a rocking carrier on the wheel axis, preserving the parallelogram; a fixed A would return C along the arc it lifted on. Pawl C lies in the wheel plane: its band runs outside the tips and its oblong finger drops into the space behind the tooth, takes up a small backlash, and draws on the radial tooth face. Carrier lift/drop is prescribed and the wheel dwells by friction (Brown draws no click); trial spring-driven MuJoCo did not validate passive selection. Loads, impact and friction remain unqualified.';
  d.carrierReconstruction={inferred:true,passiveValidated:false,nativeTrial:'trial-springs-jammed-not-used-for-playback',minimumClearRadialGap:.04,radialToothContactRadius:faceRadius};
- model.update=t=>{oldUpdate(t);const s=d.stateAtTime(t);carrier.rotation.z=s.carrierAngle;b.pawl.position.set(s.upperGroundPivot.x,s.upperGroundPivot.y,0);b.pawl.rotation.z=s.pawlAngle;b.inputLever.rotation.z=s.inputAngle;for(const part of[b.wheel,b.outputShaft]){part.userData.rotor.rotation.z=s.wheelAngle;part.userData.angularSpeed=s.wheelAngularSpeed;}b.coupler.userData.setEndpoints(new T.Vector3(s.inputCouplerPivot.x,s.inputCouplerPivot.y,.86),new T.Vector3(s.pawlCouplerPivot.x,s.pawlCouplerPivot.y,.86));b.inputCouplerPin.position.set(s.inputCouplerPivot.x,s.inputCouplerPivot.y,.78);b.pawlCouplerPin.position.set(s.pawlCouplerPivot.x,s.pawlCouplerPivot.y,.42);b.contactMarker.visible=!!s.contact;if(s.contact)b.contactMarker.position.set(s.contact.wheelPoint.x,s.contact.wheelPoint.y,.22);b.pawl.userData.angularSpeed=s.pawlAngularSpeed;b.inputLever.userData.angularSpeed=s.inputAngularSpeed;d.contacts={drawingPawlToothFlank:s.contact};d.kinematics=s;};
+ model.update=t=>{oldUpdate(t);const s=d.stateAtTime(t);carrier.rotation.z=s.carrierAngle;b.pawl.position.set(s.upperGroundPivot.x,s.upperGroundPivot.y,0);b.pawl.rotation.z=s.pawlAngle;b.inputLever.rotation.z=s.inputAngle;for(const part of[b.wheel,b.outputShaft]){part.userData.rotor.rotation.z=s.wheelAngle;part.userData.angularSpeed=s.wheelAngularSpeed;}b.coupler.userData.setEndpoints(new T.Vector3(s.inputCouplerPivot.x,s.inputCouplerPivot.y,coupler.center),new T.Vector3(s.pawlCouplerPivot.x,s.pawlCouplerPivot.y,coupler.center));b.inputCouplerPin.position.set(s.inputCouplerPivot.x,s.inputCouplerPivot.y,inputPinZ);b.pawlCouplerPin.position.set(s.pawlCouplerPivot.x,s.pawlCouplerPivot.y,pawlPinZ);b.contactMarker.visible=!!s.contact;if(s.contact)b.contactMarker.position.set(s.contact.wheelPoint.x,s.contact.wheelPoint.y,.13);b.pawl.userData.angularSpeed=s.pawlAngularSpeed;b.inputLever.userData.angularSpeed=s.inputAngularSpeed;d.contacts={drawingPawlToothFlank:s.contact};d.kinematics=s;};
  model.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}for(const mat of(Array.isArray(o.material)?o.material:[o.material]))if(mat)mat.fog=false;});
  const bounds=new T.Box3();for(let i=0;i<=64;i++){model.update(period*i/64);model.root.updateMatrixWorld(true);model.root.traverseVisible(o=>{if(o.geometry){o.geometry.computeBoundingBox();bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});}d.cameraFitBounds=bounds;d.cameraDistanceScale=1.05;model.update(0);return model;
 }

@@ -275,6 +275,7 @@ function makeOpenRimTappetDriver({
 
 function makeSpringIndexedRatchet({
   boreRadius,
+  boreSegments = 96,
   depth,
   mountPhase,
   outerRadius,
@@ -351,7 +352,9 @@ function makeSpringIndexedRatchet({
   shape.holes.push(bore);
   const geometry = new THREE.ExtrudeGeometry(shape, {
     bevelEnabled: false,
-    curveSegments: 1,
+    // EllipseCurve samples a full arc at twice this resolution. A
+    // one-segment setting collapses the shaft opening to a diameter.
+    curveSegments: boreSegments / 2,
     depth,
     steps: 1,
   });
@@ -7252,6 +7255,66 @@ function reciprocatingElbowPawlRatchetFeed() {
   return model;
 }
 
+// On 206 the two eyes turn independently on one pin. Give each band a
+// short fixed bend just beyond its eye so that both noses run down the
+// middle of the wheel. Only z changes, preserving the fitted tooth profiles.
+function centerRatchet206Band(pawl, offset) {
+  const { body, contactFinger, tipLocal } = pawl.userData;
+  const geometry = body.geometry;
+  const { position, normal } = geometry.attributes;
+  const vertices = [], normals = [];
+  const start = 0.27, span = 0.54, steps = 12;
+  const cuts = Array.from({ length: steps + 1 }, (_, i) => start + span * i / steps);
+  const n = new THREE.Vector3();
+  const emit = (point) => {
+    const u = THREE.MathUtils.clamp((point.x - start) / span, 0, 1);
+    const slope = offset * 6 * u * (1 - u) / span;
+    vertices.push(point.x, point.y, point.z + offset * smoothStep01(u));
+    // Transform the flat extrusion's face normal by the inverse transpose.
+    const x = n.x - slope * n.z;
+    const length = Math.hypot(x, n.y, n.z);
+    normals.push(x / length, n.y / length, n.z / length);
+  };
+  const emitPolygon = points => {
+    for (let i = 2; i < points.length; i++) {
+      emit(points[0]);
+      emit(points[i - 1]);
+      emit(points[i]);
+    }
+  };
+  // Some cap triangles span most of the arm. Split them at the same
+  // stations as the bevels before forming the bend, once at construction.
+  for (let i = 0; i < position.count; i += 3) {
+    n.fromBufferAttribute(normal, i);
+    let polygon = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(position, i + k));
+    const low = Math.min(...polygon.map(p => p.x));
+    const high = Math.max(...polygon.map(p => p.x));
+    for (const x of cuts) {
+      if (x <= low || x >= high) continue;
+      const left = [], right = [];
+      let a = polygon.at(-1);
+      for (const b of polygon) {
+        if ((a.x - x) * (b.x - x) < 0) {
+          const cut = a.clone().lerp(b, (x - a.x) / (b.x - a.x));
+          left.push(cut);
+          right.push(cut);
+        }
+        if (b.x <= x) left.push(b);
+        if (b.x >= x) right.push(b);
+        a = b;
+      }
+      emitPolygon(left);
+      polygon = right;
+    }
+    emitPolygon(polygon);
+  }
+  geometry.clearGroups();
+  geometry.deleteAttribute('uv');
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  contactFinger.position.z = tipLocal.z = offset;
+}
+
 function sharedPivotDoubleStrokeRatchet() {
   const root = new THREE.Group();
   const origin = new THREE.Vector2();
@@ -8039,6 +8102,8 @@ function sharedPivotDoubleStrokeRatchet() {
     outline: hookedPawlOutline(true),
     role: 'right-curved-pawl-driving-while-common-pin-falls',
   });
+  centerRatchet206Band(leftPawl, ratchetPlaneZ - leftPawlPlaneZ);
+  centerRatchet206Band(rightPawl, ratchetPlaneZ - rightPawlPlaneZ);
   const leftPawlBody = leftPawl.userData.body;
   const leftPawlContactFinger = leftPawl.userData.contactFinger;
   const leftPawlPivotHub = leftPawl.userData.pivotHub;
@@ -8660,14 +8725,14 @@ function sharedPivotDoubleStrokeRatchet() {
         pawlTip: new THREE.Vector3(
           state.leftTip.x,
           state.leftTip.y,
-          ratchet.position.z + ratchetDepth / 2,
+          ratchetPlaneZ,
         ),
         profileSegmentIndex: state.leftProfileContact.segmentIndex,
         ratchetPoint: state.leftDriving
           ? new THREE.Vector3(
             state.leftProfileContact.profilePoint.x,
             state.leftProfileContact.profilePoint.y,
-            ratchet.position.z + ratchetDepth / 2,
+            ratchetPlaneZ,
           )
           : null,
         toothIndex: state.leftDriving ? state.activeToothIndex : null,
@@ -8684,14 +8749,14 @@ function sharedPivotDoubleStrokeRatchet() {
         pawlTip: new THREE.Vector3(
           state.rightTip.x,
           state.rightTip.y,
-          ratchet.position.z + ratchetDepth / 2,
+          ratchetPlaneZ,
         ),
         profileSegmentIndex: state.rightProfileContact.segmentIndex,
         ratchetPoint: state.rightDriving
           ? new THREE.Vector3(
             state.rightProfileContact.profilePoint.x,
             state.rightProfileContact.profilePoint.y,
-            ratchet.position.z + ratchetDepth / 2,
+            ratchetPlaneZ,
           )
           : null,
         toothIndex: state.rightDriving ? state.activeToothIndex : null,
@@ -15259,7 +15324,7 @@ function vibratingCarrierSinglePawlRatchet(movement) {
   );
 
   const ratchet = makeSpringIndexedRatchet({
-    boreRadius: 0.18,
+    boreRadius: 0.32,
     depth: 0.28,
     mountPhase: ratchetMountPhase,
     outerRadius: ratchetOuterRadius,
@@ -15643,7 +15708,7 @@ function parallelogramLiftAndDrawPawlRatchet(movement) {
     const bore = new THREE.Path();
     bore.absarc(0, 0, 0.105, 0, fullTurn, true);
     shape.holes.push(bore);
-    const wheelDepth = 0.38;
+    const wheelDepth = 0.20;
     const body = new THREE.Mesh(
       centeredExtrusion(shape, wheelDepth),
       matte(PALETTE.driven, { metalness: 0.12, roughness: 0.63 }),
@@ -15700,10 +15765,10 @@ function parallelogramLiftAndDrawPawlRatchet(movement) {
   const outputShaft = makeShaft({
     axis: Z_AXIS,
     color: PALETTE.ink,
-    length: 1.18,
+    length: 0.55,
     radius: 0.105,
   });
-  outputShaft.position.z = 0.17;
+  outputShaft.position.z = 0.155;
   outputShaft.userData.role = 'fixed-axis-intermittent-output-shaft';
   root.add(outputShaft);
 
@@ -16141,7 +16206,7 @@ function parallelogramLiftAndDrawPawlRatchet(movement) {
       inputB: { center: 0.5, depth: 0.14 },
       pawlC: { center: 0.14, depth: 0.16 },
       retainingClick: { center: 0.235, depth: 0.12 },
-      wheel: { center: 0, depth: 0.38 },
+      wheel: { center: 0, depth: wheel.userData.depth },
     },
     cyclePeriod,
     cyclesPerSecond,
@@ -17363,10 +17428,11 @@ function springTappetArmStarRatchet(movement) {
   // Brown's star has stubby points on a large root circle: measured on the
   // plate, the roots average 0.6 of the tip radius.
   const ratchetRootRadius = 0.72;
-  // The star is as thick as the tappet hook and the holding click that bear
-  // on it in its own plane.
-  const ratchetDepth = 0.22;
-  const starPlaneZ = 0.5;
+  // The wheel, arm, holding click and projecting beak share one plane.
+  // Only the eye and sprung tail pass behind the arm, with 0.006 end play.
+  const ratchetDepth = 0.17;
+  const starPlaneZ = 0.30;
+  const springPlaneZ = -ratchetDepth - 0.006; // local to the arm
   const tappetNoseRadius = 0.07;
   // Brown's points are raked: each working face runs almost radially (8
   // degrees from root to tip) and the long back takes the rest of the pitch.
@@ -18056,7 +18122,7 @@ function springTappetArmStarRatchet(movement) {
   );
 
   const carrierGroup = new THREE.Group();
-  carrierGroup.position.set(carrierPivot.x, carrierPivot.y, 0.3);
+  carrierGroup.position.set(carrierPivot.x, carrierPivot.y, starPlaneZ);
   carrierGroup.userData.axis = Z_AXIS.clone();
   carrierGroup.userData.role = 'ground-pivoted-oscillating-tappet-arm';
   const carrierArmLength = carrierLength + 1.28;
@@ -18139,7 +18205,6 @@ function springTappetArmStarRatchet(movement) {
   tappet.add(tappetBody, tappetNose, tappetHingeHub, tappetHingeIndex);
   root.add(tappet);
 
-  const springPlaneZ = 0.5;
   // The tail lobe rolls across the face of the leaf. Attaching the end of
   // the spring to one point on the lobe stretched the metal as the tappet
   // folded, and left no material for the little return curl in the plate.
@@ -18196,10 +18261,10 @@ function springTappetArmStarRatchet(movement) {
   tappetSpring.userData.role = 'small-under-arm-tappet-return-spring';
   carrierGroup.add(tappetSpring);
   const springClamp = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.16, 0.14),
+    new THREE.BoxGeometry(0.28, 0.16, -springPlaneZ),
     matte(PALETTE.ink, { metalness: 0.18, roughness: 0.52 }),
   );
-  springClamp.position.set(0.39, 0.16, springPlaneZ);
+  springClamp.position.set(0.39, 0.16, (springPlaneZ - ratchetDepth) / 2);
   springClamp.userData.role = 'arm-mounted-spring-clamp';
   carrierGroup.add(springClamp);
 
@@ -18241,7 +18306,7 @@ function springTappetArmStarRatchet(movement) {
     holdingClickPivot.x,
     holdingClickPivot.y,
     // In front of the star's face, clear of the passing points.
-    starPlaneZ + 0.15,
+    starPlaneZ + 0.125,
   );
   holdingClickBearing.userData.role = 'fixed-upper-click-bearing';
   const holdingClickShaft = makeShaft({
@@ -18338,6 +18403,7 @@ function springTappetArmStarRatchet(movement) {
     lowCarrierTappetDelta,
     approachReliefDelta,
     ratchetDepth,
+    springPlaneZ,
     ratchetMountPhase,
     ratchetOuterRadius,
     ratchetRootRadius,
@@ -18420,7 +18486,7 @@ function springTappetArmStarRatchet(movement) {
   const update = (time) => {
     const state = stateAtTime(time);
     carrierGroup.rotation.z = state.carrierAngle;
-    tappet.position.set(state.tappetHinge.x, state.tappetHinge.y, 0.5);
+    tappet.position.set(state.tappetHinge.x, state.tappetHinge.y, starPlaneZ);
     tappet.rotation.z = state.tappetAngle;
     tappetSpring.userData.setCurve(springCurveAt(state.tappetDelta));
     setSpin(ratchet, state.wheelAngle);
@@ -18469,16 +18535,19 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   const toothCount = 15;
   const toothPitch = fullTurn / toothCount;
   const sourceScale = 0.016;
-  const sourceWheelCenter = new THREE.Vector2(285, 335);
+  const sourceWheelCenter = new THREE.Vector2(285, 318);
+  // Lower the wheel 17 raster pixels relative to the lever so the back of
+  // c clears the passing crest without a dogleg or a second plane.
+  const layoutWheelCenter = sourceWheelCenter.clone().add(new THREE.Vector2(0, 17));
   const sourceFulcrum = new THREE.Vector2(326, 140);
   const sourceLongPawlPivot = new THREE.Vector2(242, 130);
   const sourceShortPawlPivot = new THREE.Vector2(372, 178);
   const sourceHandleEnd = new THREE.Vector2(48, 113);
-  const sourceLongPawlNose = new THREE.Vector2(205, 305);
+  const sourceLongPawlNose = new THREE.Vector2(209, 282);
   const sourceShortPawlNose = new THREE.Vector2(260, 243);
   const sourceToModel = (point) => new THREE.Vector2(
-    (point.x - sourceWheelCenter.x) * sourceScale,
-    (sourceWheelCenter.y - point.y) * sourceScale,
+    (point.x - layoutWheelCenter.x) * sourceScale,
+    (layoutWheelCenter.y - point.y) * sourceScale,
   );
   const fulcrum = sourceToModel(sourceFulcrum);
   const sourceLongAnchor = sourceToModel(sourceLongPawlPivot);
@@ -18503,28 +18572,22 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   };
 
   const ratchetOuterRadius = 1.62;
-  // Brown's teeth are about 0.26 deep with sharp tips (measured on the plate:
-  // a 15 px steep rise on a 95 px tip radius, the back falling over the whole
-  // pitch), so a straight pawl seated in a root clears the tooth behind.
-  const ratchetRootRadius = 1.36;
-  // The wheel is thick enough that both flat pawls b and c, one behind the
-  // other on the lever, lie in its tooth band and bear on it with their own
-  // rounded toes.
-  const ratchetDepth = 0.32;
+  // A shallow, steep-sided tooth leaves room behind each seated toe for
+  // the other crest to pass the straight flank during the shorter swing.
+  const ratchetRootRadius = 1.42;
+  const ratchetDepth = 0.18;
   const ratchetPlaneZ = 0.36;
-  // Offline design studies may override the layout constants below; the
-  // catalog never sets this.
-  const toothOuterStartPhase = 0.143;
-  const toothOuterEndPhase = 0.183;
+  const toothOuterStartPhase = 0.10;
+  const toothOuterEndPhase = 0.14;
   const pawlNoseRadius = 0.045;
   // Both noses seat fully in the root (the fraction is clamped to the seat).
   const longDriveFaceFraction = 1;
   const shortDriveFaceFraction = 1;
-  const shortToothOffset = -3;
-  // Teeth each pawl advances per stroke; they sum to two per lever cycle, so
-  // each returning pawl retreats exactly two pitches relative to the wheel.
-  const longDriveTeeth = 1.175;
-  const teethPerCycle = 2;
+  // One pitch per round trip. Each return crosses one crest, and the
+  // half-pitch stations include the wheel's coast through reversal.
+  const shortToothOffset = -2;
+  const teethPerCycle = 1;
+  const longDriveTeeth = teethPerCycle / 2;
   const shortDriveTeeth = teethPerCycle - longDriveTeeth;
   const cyclesPerSecond = 0.25;
   const cyclePeriod = 1 / cyclesPerSecond;
@@ -18532,9 +18595,9 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   // back into its root before it meets the face (the pawl's backlash), so
   // every stroke starts with the rounded nose seated in the root. p101: the
   // flywheel wheel coasts on meanwhile (see the flywheel law below).
-  const leverAmplitude = THREE.MathUtils.degToRad(14.7);
-  const leverBias = THREE.MathUtils.degToRad(-14.7);
-  const longEndSeatAngle = THREE.MathUtils.degToRad(147);
+  const leverAmplitude = THREE.MathUtils.degToRad(8.75);
+  const leverBias = -leverAmplitude;
+  const longEndSeatAngle = THREE.MathUtils.degToRad(141);
   const crestCorner = new THREE.Vector2(
     Math.cos(toothOuterStartPhase * toothPitch) * ratchetOuterRadius,
     Math.sin(toothOuterStartPhase * toothPitch) * ratchetOuterRadius,
@@ -18593,27 +18656,10 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   const anchorAt = (sourceAnchor, leverAngle) => fulcrum.clone().add(
     rotateVector(sourceAnchor.clone().sub(fulcrum), leverAngle),
   );
-  // Re-phased drive. Brown's drawn pose is the handoff: the lever stands at
-  // the top of its swing, at its drawn angle, b has just finished its stroke
-  // with its nose seated at 147 degrees on the wheel (Brown's is at 159), and
-  // c, three teeth back, is about to take up the drive. The lever swings 29.4
-  // degrees below that pose. Each pawl's length follows from its seat at the
-  // end of its stroke; the lever angle at which it meets the face its share of
-  // teeth earlier follows from that length, and between the reversal and that
-  // angle (the pawl's backlash) a rigid wheel would stand while the pawl
-  // slides into its root (p101: the flywheel coasts through it). p99: b sits on the longer lever arm, so it drives 1.175 teeth
-  // and c 0.825 (two per cycle, so each returning pawl still retreats exactly
-  // two pitches and drops into a root); equal shares left b idling through a
-  // spare third of its stroke. The rigid standing that remains is forced: a seated
-  // toe holds only while the pawl line leans into the face (psi >= the face's
-  // lean) through the stroke, yet it can drop straight into its root only if
-  // the face leans at least as far as the pawl does at the reversal, and psi
-  // falls by about 30 degrees over each stroke.
-  // Straight bars seated in the roots need the tooth behind each nose to pass
-  // clear of the bar, so b must stay well off the tangent through its whole
-  // stroke (at least 21 degrees here). The swing is set by c: returning, its
-  // nose rides high on the backs, which carries it forward, so it has to
-  // run on past its root before it can drop in.
+  // Use Brown's lever pose as the top of the swing. Solve the rigid
+  // lengths from their end seats, b at 141 degrees and c two teeth back
+  // plus its half-pitch travel. These theoretical seats bound each drive.
+  // The wheel runs on before the hand actually reaches either reversal.
   // The hand's stroke: a rounded triangle wave, asin(k sin x) / asin(k),
   // which runs at a steady rate and reverses briskly but smoothly (k = 0 is
   // the plain cosine). Its value runs from -1 at the bottom (phase 0) to +1
@@ -18682,7 +18728,7 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   const handoffError = shortStartAngle - longEndSeatAngle - handoffTarget;
 
   const ratchet = makeSpringIndexedRatchet({
-    boreRadius: 0.2,
+    boreRadius: 0.34,
     depth: ratchetDepth,
     mountPhase: ratchetMountPhase,
     outerRadius: ratchetOuterRadius,
@@ -18700,10 +18746,10 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   const ratchetShaft = makeShaft({
     axis: Z_AXIS,
     color: PALETTE.ink,
-    length: 0.96,
+    length: 0.28,
     radius: 0.1,
   });
-  ratchetShaft.position.z = ratchetPlaneZ - 0.02;
+  ratchetShaft.position.z = ratchetPlaneZ;
   ratchetShaft.userData.role = 'counterclockwise-output-shaft';
   root.add(ratchetShaft);
 
@@ -18902,7 +18948,7 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   // p101: flywheel drive (the user's direction: "add some inertia to the
   // ratchet wheel to achieve the nearly continuous motion"). The wheel is a
   // flywheel: it never stands. Each pawl drives it at a steady rate while the
-  // hand works the lever; a little before the end of each stroke (0.05 pitch
+  // hand works the lever; a little before the end of each stroke (0.025 pitch
   // short of the end seat) the lever slows to reverse, the pawl falls behind
   // and the wheel coasts on, losing up to 15% of its speed, until the
   // returning pawl, which has slid down the back into its root as the hand
@@ -18912,17 +18958,10 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   // with the driving strokes, and turn exactly at Brown's drawn top and at
   // the bottom of the swing. Throughout, W >= max(b, c): no pawl is ever
   // pushed through a face.
-  // Pass 102: the plain quintic reversals made the lever run back about 3x
-  // faster than it drives (a flick). Shaped reversals (below) spread that
-  // travel evenly; the peak is now 1.68x the median lever speed. The unloaded
-  // return still runs faster than the loaded drive: each returning pawl's
-  // backlash is about 28 of the 59 degrees of lever travel per cycle, and a
-  // pawl can only catch a flywheel that has not slowed much if the lever
-  // closes that backlash faster than it drives. flywheelMinimumDriveTeeth
-  // bounds how short c's drive may become.
-  const flywheelSeparationTeeth = 0.05;
-  const flywheelSeparationTeethC = 0.05;
-  const flywheelMinimumDriveTeeth = 0.15;
+  // Spread the return over the reversal to keep the hand from flicking.
+  // Require each pawl to drive at least a fifth of a pitch under load.
+  const flywheelSeparationTeeth = 0.025;
+  const flywheelMinimumDriveTeeth = 0.20;
   const flywheelSpeedDip = 0.15;
   const flywheelRecoveryFraction = 0.6;
   const seatPitches = (longPawl, lever) => pawlSeatWheelAngleForLever(longPawl, lever) / toothPitch;
@@ -18967,7 +19006,7 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   const dipDistance = (duration, dip) => duration * (1 - dip / 2);
   const flywheelEnds = {
     bSeparation: seatPitches(true, leverTop) - flywheelSeparationTeeth,
-    cSeparation: teethPerCycle - flywheelSeparationTeethC,
+    cSeparation: teethPerCycle - flywheelSeparationTeeth,
   };
   // One reversal, in units where the driving wheel speed is one pitch per
   // unit time: from the separating pawl's state to the catching pawl's.
@@ -19041,12 +19080,12 @@ function alternatingTwoPawlContinuousRatchet(movement) {
     }
     return reversalFor(fromLong, (low + high) / 2, shape);
   };
-  // The shaping coefficients were found offline (pass 102) by a grid search
+  // The shaping coefficients were found offline (pass 124) by a grid search
   // with local refinement for the lowest peak lever speed whose reversal
   // turns once and leaves the catching pawl at least
   // flywheelMinimumDriveTeeth to drive; they are fixed here because the
   // search costs seconds at load. tests/movement-236.test.mjs rechecks them.
-  const flywheelReversalShapes = { top: [-20, 27.5], bottom: [24, -32.5] };
+  const flywheelReversalShapes = { top: [-15, 17.6], bottom: [18.75, -27.45] };
   const topReversal = solveReversalShape(true, flywheelReversalShapes.top);
   const bottomReversal = solveReversalShape(false, flywheelReversalShapes.bottom);
   const bCatchValue = bottomReversal.catchValue;
@@ -19457,7 +19496,18 @@ function alternatingTwoPawlContinuousRatchet(movement) {
       return { angle: unwrapNear(backRest, angle), rate: backRate, resting: true };
     }
     const rest = restFrom(anchor, length, wheelAngle, angle);
-    return { angle: Math.min(angle, rest), rate, resting: rest - angle < 1e-6 };
+    if (rest >= angle) return { angle, rate, resting: rest - angle < 1e-6 };
+    // Where the tooth lifts the interpolant, differentiate the actual
+    // contact pose. The chord slope in the return table is no longer exact.
+    const liftedAt = (phase) => {
+      const local = phase - Math.floor(phase);
+      const { lever, wheel } = flywheelAt(local);
+      const pivot = anchorAt(longPawl ? sourceLongAnchor : sourceShortAnchor, lever);
+      const trial = interpolatedTrackAt(track, local).angle;
+      return Math.min(trial, restFrom(pivot, length, wheel * toothPitch, trial));
+    };
+    const liftedRate = unwrapNear(liftedAt(cyclePhase + 1e-6) - liftedAt(cyclePhase - 1e-6), 0) / 2e-6;
+    return { angle: rest, rate: liftedRate, resting: true };
   };
   const interpolatedTrackAt = (track, cyclePhase) => {
     let coordinate = cyclePhase;
@@ -19674,7 +19724,8 @@ function alternatingTwoPawlContinuousRatchet(movement) {
 
   const lever = makePlanarRotor();
   const leverRotor = lever.userData.rotor;
-  const leverPlaneZ = 0.72;
+  // Both eyes stand 0.002 clear of the front of the 0.18 lever.
+  const leverPlaneZ = ratchetPlaneZ - 0.076 - 0.002 - 0.09;
   lever.position.set(fulcrum.x, fulcrum.y, leverPlaneZ);
   lever.userData.role = 'vibrating-source-lever-a';
   const leverOutlinePixels = [
@@ -19745,10 +19796,10 @@ function alternatingTwoPawlContinuousRatchet(movement) {
   const fulcrumShaft = makeShaft({
     axis: Z_AXIS,
     color: PALETTE.ink,
-    length: 0.82,
+    length: 0.28,
     radius: 0.075,
   });
-  fulcrumShaft.position.set(fulcrum.x, fulcrum.y, 0.4);
+  fulcrumShaft.position.set(fulcrum.x, fulcrum.y, leverPlaneZ);
   fulcrumShaft.userData.role = 'fixed-pivot-pin-for-lever-a';
   root.add(fulcrumShaft);
 
@@ -19799,8 +19850,8 @@ function alternatingTwoPawlContinuousRatchet(movement) {
     pawl.userData.tipMarker = tipMarker;
     return markShadows(pawl);
   };
-  const longPawlPlaneZ = 0.30;
-  const shortPawlPlaneZ = 0.42;
+  const longPawlPlaneZ = ratchetPlaneZ;
+  const shortPawlPlaneZ = ratchetPlaneZ;
   const longPawl = makeSourcePawl({
     depth: 0.13,
     length: longPawlLength,
@@ -19817,7 +19868,7 @@ function alternatingTwoPawlContinuousRatchet(movement) {
     new THREE.SphereGeometry(0.052, 18, 12),
     matte(PALETTE.white, { roughness: 0.46 }),
   );
-  activeContactMarker.position.z = 0.53;
+  activeContactMarker.position.z = ratchetPlaneZ;
   activeContactMarker.userData.role = 'alternating-active-pawl-contact-marker';
   root.add(activeContactMarker);
 
@@ -19879,6 +19930,7 @@ function alternatingTwoPawlContinuousRatchet(movement) {
     handoffError,
     handoffTarget,
     initialCyclePhase,
+    layoutWheelCenter,
     leverAmplitude,
     longDriveFaceFraction,
     longDriveGeometry,
@@ -19891,6 +19943,7 @@ function alternatingTwoPawlContinuousRatchet(movement) {
     longStartAngle,
     pawlNoseRadius,
     ratchetDepth,
+    ratchetPlaneZ,
     ratchetMountPhase,
     ratchetOuterRadius,
     ratchetRootRadius,
@@ -21016,7 +21069,8 @@ function threeAlternativeRatchetStops(movement) {
   };
 
   const wheel = makeSpringIndexedRatchet({
-    boreRadius: 0.25,
+    boreRadius: 0.39,
+    boreSegments: 128,
     depth: wheelDepth,
     mountPhase: wheelMountPhase,
     outerRadius: wheelOuterRadius,
@@ -21907,7 +21961,7 @@ function singleToothContinuousRatchetIndex(movement) {
   const measuredHoldingNose = sourceToWorld(sourceHoldingNose);
 
   const outputWheel = makeSpringIndexedRatchet({
-    boreRadius: 0.25,
+    boreRadius: 0.4,
     depth: outputDepth,
     mountPhase: outputMountPhase,
     outerRadius: outputOuterRadius,
@@ -22040,7 +22094,6 @@ function singleToothContinuousRatchetIndex(movement) {
     centeredExtrusion(driverToothShape, 0.18),
     driverMaterial,
   );
-  driverTooth.position.z = 0.14;
   driverTooth.userData.contactTipLocal = new THREE.Vector2(
     driverContactRadius,
     0,
@@ -22053,7 +22106,6 @@ function singleToothContinuousRatchetIndex(movement) {
     darkMaterial,
   );
   driverHub.rotation.x = Math.PI / 2;
-  driverHub.position.z = 0.13;
   driverRotor.add(driverHub);
   const driverIndicator = new THREE.Mesh(
     new THREE.BoxGeometry(0.46, 0.05, 0.025),
@@ -22457,7 +22509,6 @@ function singleToothContinuousRatchetIndex(movement) {
     centeredExtrusion(clickShape, 0.18),
     matte(PALETTE.accent, { metalness: 0.12, roughness: 0.61 }),
   );
-  clickBody.position.z = 0.14;
   clickBody.userData.outlinePoints = holdingClickOutlinePoints;
   clickBody.userData.role = 'source-curved-holding-click-body';
   holdingClick.add(clickBody);

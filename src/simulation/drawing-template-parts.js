@@ -48,7 +48,7 @@ function cordArc(mesh,radius,tube){
 function pencilParts(pencil,tall=false){
  const role=part=>pencil.children.find(o=>o.userData.role?.includes(part));
  const barrel=role('pencil-barrel'),cone=pencil.children.find(o=>o.geometry?.type==='CylinderGeometry'&&o!==barrel),point=role('pencil-point');
- if(tall){replace(barrel,new T.CylinderGeometry(.085,.085,1.035,48));barrel.position.z=.4225;}
+ if(tall){replace(barrel,new T.CylinderGeometry(.085,.085,.54,48));barrel.position.z=.175;}
  replace(cone,new T.CylinderGeometry(.085,.018,.16,48));replace(point,new T.SphereGeometry(.012,24,16));point.position.z=-.248;
  return {barrel,cone,point};
 }
@@ -56,20 +56,26 @@ export function correctDrawingTemplateParts(root,id,update){
  const d=root.userData,b=d.blocks,g=d.geometry;
  b.workingPencil=pencilParts(b.pencil,id===406);
  if(id===406){
-  // The guide rides above the low focus pin; the pencil bears on its right edge.
-  b.square.position.z=.685;b.blade.position.x=-.195;b.bladeEnd.position.x=-.100;replace(b.bladeEnd,new T.BoxGeometry(.55,.18,.20));
-  for(const tick of b.bladeTicks)tick.position.x=-.195;
-  b.stock.position.z=-.325;replace(b.stock,new T.BoxGeometry(g.stockWidth,g.stockHeight,.80));
-  b.threadAnchor.position.set(.113,g.directrixY-g.bladeLength,-.390);
-  b.anchorStud=add(b.square,new T.CylinderGeometry(.025,.025,.39,24),b.stock.material,'blade-end-cord-anchor-stud');b.anchorStud.rotation.x=Math.PI/2;b.anchorStud.position.set(.113,g.directrixY-g.bladeLength,-.195);
-  replace(b.focusThreadLoop,new T.TorusGeometry(.100,.025,12,64));b.focusThreadLoop.position.z=.215;
-  b.focusPin.children.find(o=>o.userData.role==='parabola-focus-brass-collar').position.z=.01;
+  // The focus leg clears the pencil cone. The second leg runs .08
+  // higher, over the short focus pin. The square just clears both runs.
+  const focusZ=-.055, bladeZ=.025, squareZ=.136;
+  b.square.position.z=squareZ;b.blade.position.x=-.195;
+  for(const tick of b.bladeTicks){tick.position.x=-.195;tick.position.z=.057;}
+  const footY=g.directrixY-g.bladeLength;
+  b.threadAnchor.position.set(.113,footY,bladeZ-squareZ);
+  b.threadAnchor.scale.z=.6;
+  const studHeight=.065;
+  b.anchorStud=add(b.square,new T.CylinderGeometry(.025,.025,studHeight,24),b.stock.material,'blade-end-cord-anchor-stud');
+  b.anchorStud.rotation.x=Math.PI/2;
+  b.anchorStud.position.set(.113,footY,bladeZ-squareZ+studHeight/2);
+  replace(b.focusThreadLoop,new T.TorusGeometry(.100,.025,12,64));b.focusThreadLoop.position.z=focusZ;
   const bight=b.pencil.children.find(o=>o.userData.role==='white-thread-bight-around-pencil');
+  bight.position.z=-.015;
   const arc=cordArc(bight,.113,.025);
   d.updateWorkingParts=state=>{
-   const f=new T.Vector3(state.focus.x,state.focus.y,.215),p=new T.Vector3(state.pencilPoint.x,state.pencilPoint.y,.215),delta=p.clone().sub(f),length=delta.length(),u=delta.clone().divideScalar(length),c=(.100-.113)/length,n=u.clone().multiplyScalar(c).add(new T.Vector3(-u.y,u.x,0).multiplyScalar(Math.sqrt(1-c*c)));
+   const f=new T.Vector3(state.focus.x,state.focus.y,focusZ),p=new T.Vector3(state.pencilPoint.x,state.pencilPoint.y,focusZ),delta=p.clone().sub(f),length=delta.length(),u=delta.clone().divideScalar(length),c=(.100-.113)/length,n=u.clone().multiplyScalar(c).add(new T.Vector3(-u.y,u.x,0).multiplyScalar(Math.sqrt(1-c*c)));
    b.focusCord.userData.setEndpoints(f.clone().addScaledVector(n,.100),p.clone().addScaledVector(n,.113));
-   const a=p.clone().add(new T.Vector3(.113,0,.080)),end=new T.Vector3(state.bladeEnd.x+.113,state.bladeEnd.y,.295);
+   const a=p.clone().add(new T.Vector3(.113,0,.080)),end=new T.Vector3(state.bladeEnd.x+.113,state.bladeEnd.y,bladeZ);
    b.bladeCord.userData.setEndpoints(a,end);let angle=Math.atan2(n.y,n.x);if(angle<0)angle+=Math.PI*2;arc(angle,0);
   };
  }else{

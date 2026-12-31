@@ -53,3 +53,22 @@ test('142 draws no undrawn guide stand; the stud cap clears the working gears',(
   assert(Math.abs(parts['carrier-disk'].geometry.userData.plate.low-parts['planet-axle'].geometry.userData.plate.low-.01)<1e-6);
  }finally{v.dispose();}
 });
+test('142 baked plates have matching depths and the rod clears the crank fasteners',()=>{
+ const bundle=JSON.parse(gunzipSync(fs.readFileSync('src/simulation/baked/assets/142.json.gz')));
+ const model=makeSilkTraverseModel(bundle);
+ try{
+  const box=name=>new Box3().setFromObject(model.root.getObjectByName(name),true);
+  const rod=box('connecting-rod'),crank=box('bolted-crank'),disk=box('carrier-disk');
+  for(const plate of [rod,crank,disk])assert.ok(Math.abs(plate.max.z-plate.min.z-.08)<1e-6);
+  for(const name of ['sun-gear','planet-gear']){
+   const gap=box(name).min.z-disk.max.z;
+   assert.ok(gap>.009&&gap<.011);
+  }
+  const gap=rod.min.z-Math.max(box('planet-axle-nut').max.z,box('square-bolt-head').max.z);
+  assert.ok(gap>.009&&gap<.011);
+  const pin=box('wrist-pin');
+  assert.ok(pin.min.z<crank.min.z&&pin.max.z>rod.max.z&&pin.max.z<rod.max.z+.02);
+  const rearExtension=box('carrier-bearing').min.z-box('fixed-stud').min.z;
+  assert.ok(rearExtension>0&&rearExtension<.025);
+ }finally{model.dispose();}
+});

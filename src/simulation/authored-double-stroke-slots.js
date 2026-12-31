@@ -190,13 +190,14 @@ function makeSlotSlide({
   block.userData.role = `${role}-rectangular-block`;
 
   // A plain steel pin, not a white dot on rod B.
+  const backFaceZ = -blockDepth * .36;
   const pivotPin = cylinderAlongZ(
     blockWidth * 0.25,
-    frontFaceZ + blockDepth * 0.72,
+    frontFaceZ - backFaceZ,
     matte(PALETTE.muted, { metalness: 0.3, roughness: 0.5 }),
     30,
   );
-  pivotPin.position.z = frontFaceZ / 2;
+  pivotPin.position.z = (frontFaceZ + backFaceZ) / 2;
   pivotPin.userData.role = `${role}-pivot-pin-to-rod-B`;
 
   const pivotRing = new THREE.Mesh(
@@ -294,8 +295,10 @@ function snyderDoubleStrokeSlotDrive(movement) {
   const diskDepth = 0.24;
   const slidePlaneZ = 0;
   const slideDepth = 0.15;
-  const jointPlaneZ = 0.46;
   const rodDepth = 0.16;
+  // Both slide pivots enter the same flat rod. Leave just enough room for
+  // the rod's back to sweep over the uninterrupted face of disk A.
+  const jointPlaneZ = (diskDepth + rodDepth) / 2 + .018;
   const visualSlideClearance = 0.018;
 
   const sourceStateAtInputAngle = (unwrappedInputAngle) => {
@@ -779,8 +782,12 @@ function snyderDoubleStrokeSlotDrive(movement) {
 
   const slotFloors = [];
   const slotEdges = [];
-  const inputShaft = cylinderAlongZ(0.15, 0.86, edgeMaterial, 36);
-  inputShaft.position.z = -0.53;
+  // Leave a short end behind the journal. Keep the disk end inside the
+  // solid back, below the floor of both slots.
+  const shaftBack = shaftBearing.position.z - diskCenter.z - .16 - .045;
+  const shaftFront = -diskDepth / 2 + .02;
+  const inputShaft = cylinderAlongZ(.15, shaftFront - shaftBack, edgeMaterial, 36);
+  inputShaft.position.z = (shaftBack + shaftFront) / 2;
   inputShaft.userData.role = 'central-input-shaft-behind-crossed-slots';
   const diskIndex = new THREE.Mesh(
     new THREE.BoxGeometry(0.30, 0.075, 0.035),

@@ -72,15 +72,19 @@ export function correctFriction280(model){
  replace(b.clampShoe,plate(shoe,-.12,.12));b.clampShoe.position.set(0,0,0);
  // A real bored rod bridges the front plane of both link pins.
  b.connectingRod.visible=false;const link=mesh(root,boredPlanarLinkGeometry({length:C,width:.17,eyeRadius:.23,boreRadius:.174,depth:.16}),b.wheelDisk.material,'bored-coupler-closing-handle-to-travelling-jaw');b.finiteCoupler=link;
- replace(b.lowerLinkPin,new T.CylinderGeometry(.17,.17,1.90,48));b.lowerLinkPin.position.z=.30;
- // Both coupler eyes (bore .174) run on their pins with a small running fit.
- replace(b.upperLinkPin,new T.CylinderGeometry(.171,.171,1.0,48));
+ // The coupler runs 0.03 in front of the input arm and 0.04 in
+ // front of the output arm. Both pins stand just proud of their eyes.
+ const couplerZ=.22, pinBack=-.14, pinFront=couplerZ+.08+.03;
+ for(const [pin,radius] of [[b.lowerLinkPin,.17],[b.upperLinkPin,.171]]){
+  replace(pin,new T.CylinderGeometry(radius,radius,pinFront-pinBack,48));
+  pin.position.z=(pinBack+pinFront)/2;
+ }
  const ratchetCarrier=mesh(b.wheelRotor,bore(g.ratchetRootRadius,.235,.05),b.wheelDisk.material,'rear-web-carrying-backstop-ratchet');ratchetCarrier.rotation.x=Math.PI/2;ratchetCarrier.position.z=.60;b.ratchetCarrier=ratchetCarrier;
  d.stateAtTime=state;d.legacyGroundedFourBar=d.fourBar;delete d.fourBar;
  d.geometry={...g,movingJawPivotRadius:P,relativeReleaseAngle:released,shoeContactPoint:V(...tip),inputPowerAngle:power,engageJawAngle:engageAngle};
  d.workingPartsReview={qualification:'Moving-jaw circle closure and finite inner/outer friction faces are reconstructed. Lever take-up, friction lock and backstop selection are prescribed; the finite pawls follow a geometric least-clearance lift, drop into each root and take the backlash on the locking face, but load capacity, pawl drop dynamics and friction are unqualified.',sourceCorrection:'The cast block travels with the rim; its lever pin is fixed in that block, not grounded. Upward pull advances this reconstruction counterclockwise.'};
  d.mechanism='one alternating long hand lever and one rigid coupler move a rim-travelling two-jaw cast-iron block; its eccentric short lever clamps the rim for the upward stroke, then the downstroke releases and slides while two staggered pawls are prescribed to prevent reverse motion';
- model.update=time=>{oldUpdate(time);const s=state(time);b.handLever.rotation.z=s.inputAngle;jaw.rotation.z=s.jawAngle;b.shortLever.rotation.z=s.relativeLeverAngle;b.clampShoe.position.set(0,0,0);b.wheelRotor.rotation.z=s.wheelAngle;link.position.copy(s.upperPin);link.position.z=.90;link.rotation.z=Math.atan2(s.lowerPin.y-s.upperPin.y,s.lowerPin.x-s.upperPin.x);const rawPhase=((s.wheelAngle/frictionBackstopData.pitch)%1+1)%1,phase=1-rawPhase<1e-9?0:rawPhase,u=phase*frictionBackstopData.count,j=Math.floor(u),f=u-j,seats=[];
+ model.update=time=>{oldUpdate(time);const s=state(time);b.handLever.rotation.z=s.inputAngle;jaw.rotation.z=s.jawAngle;b.shortLever.rotation.z=s.relativeLeverAngle;b.clampShoe.position.set(0,0,0);b.wheelRotor.rotation.z=s.wheelAngle;link.position.copy(s.upperPin);link.position.z=couplerZ;link.rotation.z=Math.atan2(s.lowerPin.y-s.upperPin.y,s.lowerPin.x-s.upperPin.x);const rawPhase=((s.wheelAngle/frictionBackstopData.pitch)%1+1)%1,phase=1-rawPhase<1e-9?0:rawPhase,u=phase*frictionBackstopData.count,j=Math.floor(u),f=u-j,seats=[];
  for(const [i,pawl]of[b.upperPawl,b.lowerPawl].entries()){const row=frictionBackstopData.rows[i],a=row.lifts[j],c=row.lifts[(j+1)%frictionBackstopData.count],lift=c<a-.01?a:a*(1-f)+c*f;pawl.rotation.z=row.base-lift;seats[i]=lift===0;}
  d.kinematics=s;for(const[i,key]of['upperHoldingPawl','lowerHoldingPawl'].entries()){const row=frictionBackstopData.rows[i],off=((s.wheelAngle-row.hold)/frictionBackstopData.pitch%1+1)%1;d.contacts[key]={active:seats[i]&&Math.min(off,1-off)<1e-9,seated:seats[i],qualification:'geometric least-clearance lift; seats in the root, bears on the locking face after the backlash slip'};}d.contacts.shoeRim={active:s.clampActive,gap:s.shoeGap,noSlipArcSpeedError:s.noSlipArcSpeedError};};
  d.transmission.inputOutputDirection='The rising outer lever end drives the rim-travelling jaw and wheel counterclockwise; return is unloaded and held.';d.transmission.outputTurnsPerInputStroke=step/(2*Math.PI);delete d.transmission.outputRatio;delete d.stateAtInputAngle;delete d.inputScheduleAtTime;delete d.sourceReference.plate280.sourceIdealizationPixelErrors;

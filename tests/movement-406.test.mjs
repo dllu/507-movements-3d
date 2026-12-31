@@ -337,22 +337,22 @@ test('movement 406 finite cord follows tangent wraps while its guide and pencil 
     const expectedFocus = new THREE.Vector3(
       state.focus.x,
       state.focus.y,
-      0.215,
+      -.055,
     );
     const expectedBight = new THREE.Vector3(
       state.pencilPoint.x,
       state.pencilPoint.y,
-      0.255,
+      -.015,
     );
     const expectedBladeEnd = new THREE.Vector3(
       state.bladeEnd.x,
       state.bladeEnd.y,
-      0.295,
+      .025,
     );
     near(focusStart.distanceTo(expectedFocus), .100, 1e-13, 'focus wrap radius');
-    near(focusEnd.distanceTo(expectedBight.clone().setZ(.215)), .113, 1e-13, 'pencil wrap radius');
+    near(focusEnd.distanceTo(expectedBight.clone().setZ(-.055)), .113, 1e-13, 'pencil wrap radius');
     near(focusEnd.clone().sub(focusStart).dot(focusStart.clone().sub(expectedFocus)), 0, 1e-13, 'common tangent at focus');
-    near(focusEnd.clone().sub(focusStart).dot(focusEnd.clone().sub(expectedBight.clone().setZ(.215))), 0, 1e-13, 'common tangent at pencil');
+    near(focusEnd.clone().sub(focusStart).dot(focusEnd.clone().sub(expectedBight.clone().setZ(-.055))), 0, 1e-13, 'common tangent at pencil');
     expectedBladeEnd.x += .113;
     vectorNear(bladeStart, expectedBight.clone().add(new THREE.Vector3(.113,0,.040)), 1e-13, 'vertical tangent leaving pencil');
     vectorNear(bladeEnd, expectedBladeEnd, 1e-13, 'blade anchor');

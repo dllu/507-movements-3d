@@ -43,7 +43,7 @@ test('235 stepped tappet and holding click reach the star plane and their noses 
  // No cross-pins: each nose is the rounded end of its flat plate.
  assert.equal(b.tappetNose.isMesh,undefined);assert.equal(b.holdingClickNose.isMesh,undefined);
  for(let i=0;i<=128;i++){m.update(i/128*4);m.root.updateMatrixWorld(true);const s=d.kinematics,wheelBox=new THREE.Box3().setFromObject(wheel);
-  for(const body of[b.tappetBody,b.holdingClickBody]){const box=new THREE.Box3().setFromObject(body);assert.ok(box.max.z < wheelBox.max.z);
+  for(const body of[b.tappetBody,b.holdingClickBody]){const box=new THREE.Box3().setFromObject(body);assert.ok(Math.abs(box.max.z-wheelBox.max.z)<1e-7);
     assert.ok(box.max.z - Math.max(box.min.z, wheelBox.min.z) > 0.115, 'finite working depth');a.check(body,wheel,'body/wheel');a.check(wheel,body,'wheel/body');}
   const drive=a.check(b.tappetBody,wheel,'tappet proximity'),hold=a.check(b.holdingClickBody,wheel,'holding proximity');
   if(s.driveContact){driveGap=Math.max(driveGap,drive);assert.ok(drive<.0015,`drive ${i} ${drive}`);}
@@ -104,18 +104,30 @@ test('235 has one closed, stepped tappet with a recessed tail and a broad notche
   const field = solidSurface(geometry);
   const inside = (x, y, z) => field.signedDistance(new THREE.Vector3(x, y, z)
     .applyAxisAngle(new THREE.Vector3(0, 0, 1), -g.tappetRestRelativeAngle)) < 0;
-  for (const z of [-0.4, -0.2, 0]) {
+  const {low, step, high} = geometry.userData.tappet;
+  assert.ok(Math.abs(high - step - g.ratchetDepth) < 0.01, 'projection matches arm thickness');
+  assert.ok(Math.abs(step - low - g.ratchetDepth) < 1e-8, 'same gauge behind');
+  for (const z of [low + 0.002, step, high - 0.002]) {
     assert.ok(inside(1, -0.21, z) && inside(1, 0.21, z), 'full-depth projecting beak');
     assert.ok(!inside(1.35, -0.155, z) && inside(1.35, -0.03, z), 'open notch');
     assert.ok(inside(1.86, -0.45, z) && !inside(1.86, -0.22, z), 'narrow working tip');
   }
-  assert.ok(!inside(0, 0, -0.4), 'through bore');
-  assert.ok(inside(0.18, 0, -0.4) && !inside(0.18, 0, -0.2), 'eye behind arm');
-  assert.ok(inside(-0.42, 0.39, -0.4) && !inside(-0.42, 0.39, 0), 'spring lobe behind arm');
+  assert.ok(!inside(0, 0, g.springPlaneZ), 'through bore');
+  assert.ok(inside(0.18, 0, g.springPlaneZ) && !inside(0.18, 0, 0), 'eye behind arm');
+  assert.ok(inside(-0.42, 0.39, g.springPlaneZ) && !inside(-0.42, 0.39, 0), 'spring lobe behind arm');
   const a = audit();
   for (let i = 0; i <= 64; i++) {
     m.update(4 * i / 64);
     m.root.updateMatrixWorld(true);
+    const bounds = o => new THREE.Box3().setFromObject(o);
+    const arm = bounds(b.carrierBody);
+    for (const part of [b.ratchet.userData.body, b.holdingClickBody]) {
+      assert.ok(Math.abs(bounds(part).min.z - arm.min.z) < 1e-7);
+      assert.ok(Math.abs(bounds(part).max.z - arm.max.z) < 1e-7);
+    }
+    const spring = bounds(b.tappetSpring);
+    assert.ok(Math.abs(spring.getCenter(new THREE.Vector3()).z - (b.tappet.position.z + g.springPlaneZ)) < 1e-6);
+    assert.ok(Math.abs(arm.min.z - bounds(b.springClamp).max.z) < 1e-7);
     a.check(b.carrierBody, b.tappetBody, 'arm end / moving shoulder');
     a.check(b.tappetSpring.userData.mesh, b.tappetBody, 'spring / tail', false, true);
   }

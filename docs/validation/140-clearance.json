@@ -5,7 +5,7 @@
   "sources": [
     {
       "file": "src/simulation/toggle-punch.js",
-      "sha256": "e10b69528b32c5f56ff57103da8c67a2b5163470f09aebca00007431a5be7f06"
+      "sha256": "849239613092e4546738f3968e8746878ee2c18930eb7c4346e8778b0988724c"
     },
     {
       "file": "src/simulation/toggle-punch-kinematics.js",

@@ -1,7 +1,7 @@
 import {correctDrawingTemplateParts} from './drawing-template-parts.js';
 import * as THREE from 'three';
 import {addDrawingBoard} from './drawing-board-parts.js';
-import {plate, polygonClipping} from './finite-plate-geometry.js';
+import {plate, polygonClipping, ring} from './finite-plate-geometry.js';
 import {
   PALETTE,
   markShadows,
@@ -265,13 +265,10 @@ function parabolaDrawingInstrument(movement) {
   focusPin.userData.role = 'fixed-parabola-focus-thread-pin';
   const focusAxle = cylinderAlongZ(0.070, 0.58, darkMaterial, 28);
   focusAxle.userData.role = 'fixed-focus-pin-axle';
-  const focusCollar = cylinderAlongZ(0.175, 0.17, accentMaterial, 38);
+  const focusCollar = new THREE.Mesh(ring(.071, .175, -.044, .044, 64), accentMaterial);
   focusCollar.position.z = 0.09;
   focusCollar.userData.role = 'parabola-focus-brass-collar';
-  const focusIndex = new THREE.Mesh(
-    new THREE.SphereGeometry(0.060, 18, 12),
-    whiteMaterial,
-  );
+  const focusIndex = cylinderAlongZ(.06, .006, whiteMaterial, 32);
   focusIndex.position.z = 0.34;
   focusIndex.userData.role = 'white-focus-center-index';
   focusPin.add(focusAxle, focusCollar, focusIndex);
@@ -673,20 +670,16 @@ function parabolaDrawingInstrument(movement) {
     // pencil point meets it without sinking into a raised tube.
     targetParabola.scale.z = 0.3;
     targetParabola.position.z = boardTop + 0.0075 + 0.145 * 0.3;
+    const guideDepth = .14;
     straightedge.geometry.dispose();
-    straightedge.geometry = new THREE.BoxGeometry(6.5, straightedgeHeight, 0.15 - boardTop);
-    straightedge.position.z = (0.15 + boardTop) / 2;
+    straightedge.geometry = new THREE.BoxGeometry(6.5, straightedgeHeight, guideDepth);
+    straightedge.position.z = boardTop + guideDepth / 2;
     directrixHighlight.visible = false;
-    const stockTop = square.position.z + stock.position.z + stock.geometry.parameters.depth / 2;
-    const stockGeometry = stock.geometry.parameters;
-    stock.geometry.dispose();
-    stock.geometry = new THREE.BoxGeometry(stockGeometry.width, stockGeometry.height, stockTop - boardTop - 0.001);
-    stock.position.z = (stockTop + boardTop + 0.001) / 2 - square.position.z;
     // Pass 94: Brown's square is one-sided. Its stock runs left of the blade
     // only (about 2.4 stock heights) and ends in a concave cove; the blade
     // hangs from the stock's underside and ends in a curved foot whose toe
     // carries the thread's anchor, with no separate end block. Stock and
-    // blade tops are flush (0.765).
+    // blade tops are flush.
     {
       const b = root.userData.blocks;
       const bladeLeft = b.blade.position.x - bladeWidth / 2;
@@ -710,7 +703,8 @@ function parabolaDrawingInstrument(movement) {
         [bladeRight, -halfHeight],
       ]);
       const stockLow = boardTop + 0.001;
-      const stockHigh = square.position.z + 0.08;
+      const bladeHalfDepth = .046;
+      const stockHigh = square.position.z + bladeHalfDepth;
       stock.geometry.dispose();
       stock.geometry = plate([[stockRing]], stockLow, stockHigh);
       stock.position.set(0, directrixY - stockHeight / 2, -square.position.z);
@@ -728,17 +722,18 @@ function parabolaDrawingInstrument(movement) {
         [bladeLeft, top],
       ]).map(([x, y]) => [x - b.blade.position.x, y - b.blade.position.y]);
       b.blade.geometry.dispose();
-      b.blade.geometry = plate([[bladeRing]], -0.08, 0.08);
+      b.blade.geometry = plate([[bladeRing]], -bladeHalfDepth, bladeHalfDepth);
       b.blade.userData.curvedFoot = { toeRadius, filletRadius, heelRadius, anchorX, footY };
       b.bladeEnd.removeFromParent();
       b.bladeEnd.geometry.dispose();
     }
     focusAxle.geometry.dispose();
-    // The pin stops just above its thread loop (top 0.255), below the
-    // blade-side thread run (z 0.27 and up) that passes over it at the vertex.
-    focusAxle.geometry = new THREE.CylinderGeometry(0.070, 0.070, 0.255 + 0.37, 28);
-    focusAxle.position.z = (0.255 - 0.37) / 2 - focusPin.position.z;
-    focusCollar.position.z = boardTop + 0.085 - focusPin.position.z;
+    // Stop .015 above the focus loop and .015 below the crossing leg.
+    const pinTop = focusThreadLoop.position.z + .04;
+    focusAxle.geometry = new THREE.CylinderGeometry(.070, .070, pinTop + .37, 28);
+    focusAxle.position.z = (pinTop - .37) / 2 - focusPin.position.z;
+    focusIndex.position.z = pinTop - .003 - focusPin.position.z;
+    focusCollar.position.z = boardTop + .044 - focusPin.position.z;
   }
   return { root, update, cameraDirection: root.userData.cameraDirection };
 }

@@ -5,7 +5,7 @@
   "sources": [
     {
       "file": "src/simulation/silk-traverse-geometry.js",
-      "sha256": "76257ac2185bc0d71828a8a1c80f0e989ac0060d528d96c0eefbeb9f98d861c1"
+      "sha256": "9fc2f7ba0153bfb70ca444342d833449ca06f114e698cbef5a0c91f74c368c1d"
     },
     {
       "file": "src/simulation/silk-traverse-gears.js",

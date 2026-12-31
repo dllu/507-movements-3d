@@ -13,8 +13,9 @@ for(const[id,create]of[[406,parabola],[407,arch]]) {
    const barrel=b.workingPencil.barrel;
    const bight=b.pencil.children.find(o=>o.userData.role==='white-thread-bight-around-pencil');
    if(id===406){
-    for(const o of[b.blade,b.stock,b.anchorStud])for(const f of[barrel,...b.focusPin.children])pairs.push([o,f]);
-    pairs.push([b.focusCord,b.bladeCord],[b.focusCord,bight],[b.bladeCord,bight]);
+    for(const o of[b.blade,b.stock,b.anchorStud,b.threadAnchor])for(const f of[barrel,...b.focusPin.children])pairs.push([o,f]);
+    const [axle, collar] = b.focusPin.children;
+    pairs.push([axle,collar],[b.focusCord,b.bladeCord],[b.focusCord,bight],[b.bladeCord,bight]);
     for(const o of[b.focusCord,b.bladeCord,bight])for(const f of[barrel,b.blade,...b.focusPin.children])pairs.push([o,f]);
    }else{
     const pin=b.slide.children.find(o=>o.userData.role==='slide-pin-carrying-cord-loop');
@@ -88,4 +89,25 @@ test('407 prescribed arch preserves material length and remains below its apex',
   const p=d.pointOnWorkingEdge(.25,1),t=d.tangentOnWorkingEdge(.25,1),q=p.clone().addScaledVector(new T.Vector2(t.y,-t.x),g.barDepth/2);
   assert.equal(solidSurface(d.blocks.elasticBar.geometry).inside(new T.Vector3(q.x,q.y,0)),true,'finite strip has correct winding');
  }finally{disposeObject3D(model.root);}
+});
+
+
+test('406 rule and sliding stock share a shallow guide face over the crossed thread', () => {
+  const model = parabola({ id: 406 }), b = model.root.userData.blocks;
+  const bounds = mesh => new T.Box3().setFromObject(mesh, true);
+  try {
+    const pin = b.focusPin.children[0];
+    for (let i = 0; i <= 64; i++) {
+      model.update(i * model.root.userData.geometry.cycleDuration / 64);
+      model.root.updateMatrixWorld(true);
+      const stock = bounds(b.stock), fixed = bounds(b.straightedge), blade = bounds(b.blade);
+      const loop = bounds(b.focusThreadLoop), guideLeg = bounds(b.bladeCord), axle = bounds(pin);
+      assert.ok(stock.max.z - stock.min.z < .45 && fixed.max.z - fixed.min.z < .15);
+      assert.ok(Math.abs(stock.min.z - fixed.min.z - .001) < 1e-6);
+      assert.ok(Math.abs(stock.max.z - blade.max.z) < 1e-6);
+      assert.ok(Math.abs(bounds(b.anchorStud).max.z - blade.min.z) < 1e-6);
+      assert.ok(blade.min.z - guideLeg.max.z > .03 && blade.min.z - guideLeg.max.z < .05);
+      assert.ok(axle.max.z > loop.max.z + .01 && guideLeg.min.z > axle.max.z + .01);
+    }
+  } finally { disposeObject3D(model.root); }
 });

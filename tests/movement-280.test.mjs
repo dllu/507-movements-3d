@@ -18,6 +18,35 @@ test('280 p92: the short arm and the jaw cheeks end in round ends concentric wit
  assert.ok(beyond>8);
  const P=g.movingJawPivotRadius;for(const cheek of b.jawCheeks){const p=cheek.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);if(x>P+1e-9){const r=Math.hypot(x-P,y);assert.ok(Math.abs(r-.29)<2e-3||Math.abs(r-.174)<2e-3,`cheek vertex ${r}`);}}}
 });
+test('280 seats the hand fulcrum in the post and aligns both arms behind the coupler', () => {
+  const bounds = mesh => new T.Box3().setFromObject(mesh, true);
+  const center = box => box.getCenter(new T.Vector3());
+  model.update(0);
+  model.root.updateMatrixWorld(true);
+  const support = bounds(b.rightPost), fulcrum = bounds(b.handlePivotPin);
+  assert.ok(fulcrum.min.z > support.min.z && fulcrum.min.z < support.max.z - 0.10);
+  assert.ok(fulcrum.max.z > bounds(b.inputCrankArm).max.z);
+  const vertices = b.handlePivotPin.geometry.attributes.position;
+  const seat = new T.Box3();
+  for (let i = 0; i < vertices.count; i++) {
+    const point = b.handlePivotPin.localToWorld(new T.Vector3().fromBufferAttribute(vertices, i));
+    if (point.z < support.max.z - 1e-6) seat.expandByPoint(point);
+  }
+  assert.ok(!seat.isEmpty() && support.containsBox(seat), 'tenon sits fully within the post');
+  assert.ok(seat.max.x < support.max.x - 0.02);
+  for (let i = 0; i <= 64; i++) {
+    model.update(d.timeline.cyclePeriod * i / 64);
+    model.root.updateMatrixWorld(true);
+    const link = bounds(b.finiteCoupler);
+    for (const [arm, pin] of [[b.inputCrankArm, b.upperLinkPin], [b.shortLeverBody, b.lowerLinkPin]]) {
+      const eye = bounds(arm), stud = bounds(pin);
+      near(center(eye).z, center(bounds(b.outerRim)).z, 1e-7);
+      assert.ok(link.min.z > eye.max.z && link.min.z - eye.max.z < 0.05);
+      assert.ok(stud.min.z < eye.min.z && stud.max.z > link.max.z);
+      assert.ok(stud.max.z - stud.min.z < 0.5);
+    }
+  }
+});
 test('280 backstop is one ratchet plate on the barrel end with pawls on studs set into the jaw post',()=>{model.update(0);model.root.updateMatrixWorld(true);const role=r=>{let f;model.root.traverse(o=>{if(o.userData.role===r)f=o;});return f;};const post=new T.Box3().setFromObject(role('fixed-post-behind-travelling-jaw')),barrel=new T.Box3().setFromObject(role('coaxial-windlass-barrel')),ratchet=new T.Box3().setFromObject(b.ratchetBody);
  assert.equal(b.ratchetBody.parent,b.ratchetWheel);assert.ok(ratchet.min.z>barrel.min.z&&ratchet.max.z<barrel.max.z,'ratchet on the barrel');
  for(const[i,stud]of b.holdingPawlPivotPins.entries()){const s=new T.Box3().setFromObject(stud),c=s.getCenter(new T.Vector3());assert.ok(s.min.z<post.max.z-.04,'stud set into the post face');assert.ok(c.x-post.min.x>.18,'stud well inside the post edge');const pawl=[b.upperPawl,b.lowerPawl][i],p=pawl.getWorldPosition(new T.Vector3());assert.ok(Math.hypot(p.x-c.x,p.y-c.y)<1e-9,'pawl turns on its stud');const arm=new T.Box3().setFromObject(pawl);assert.ok(s.max.z>arm.max.z,'stud head in front of the pawl');}});

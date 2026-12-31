@@ -422,3 +422,28 @@ test('movement 281 carries its fulcrum on a brace behind the disk, not an undraw
   assert.equal(blocks.upperCrossBrace.geometry.type, 'ExtrudeGeometry');
   disposeModel(model.root);
 });
+
+test('281 runs the output lever close to the disk while the rear crank clears its supports', () => {
+  const model = createMovementModel(catalog.movements[280]);
+  const { blocks: b, geometry: g } = model.root.userData;
+  const bounds = mesh => new THREE.Box3().setFromObject(mesh, true);
+  try {
+    model.update(0);
+    model.root.updateMatrixWorld(true);
+    const front = bounds(b.grooveOuter).max.z;
+    const frame = Math.max(...[b.leftDiskBrace, b.rightDiskBrace, b.upperCrossBrace, b.rearBearing]
+      .map(mesh => bounds(mesh).max.z));
+    for (let i = 0; i <= 64; i++) {
+      model.update(g.cyclePeriod * i / 64);
+      model.root.updateMatrixWorld(true);
+      const arm = bounds(b.leverBody), pin = bounds(b.followerPin);
+      assert.ok(arm.min.z > bounds(b.diskHub).max.z && arm.min.z - front < 0.04);
+      near(pin.min.z, 0, 1e-7, 'pin still reaches the original channel depth');
+      assert.ok(pin.max.z > bounds(b.followerHead).min.z);
+      assert.ok(bounds(b.leverPivotPin).max.z > arm.max.z);
+      assert.ok(bounds(b.crankHandle).min.z - frame > 0.04);
+    }
+  } finally {
+    disposeModel(model.root);
+  }
+});

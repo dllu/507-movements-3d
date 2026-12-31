@@ -84,7 +84,8 @@ function steppedTappet(g) {
 
   // One closed solid. Triangulate both sides of the step separately and
   // share the shoulder edge, leaving no buried walls between the layers.
-  const low = -0.49, step = -0.31, high = 0.09;
+  const high = g.ratchetDepth / 2;
+  const low = g.springPlaneZ - high, step = g.springPlaneZ + high;
   const vertices = [];
   function face(contour, hole, z, front) {
     const vectors = ring => ring.map(p => new THREE.Vector2(...p));
@@ -129,44 +130,43 @@ function carrierProfile(length) {
 export function finishStarTappet(root){
   const d=root.userData,b=d.blocks,g=d.geometry;
   const replace=(mesh,geometry,reset=false)=>{mesh.geometry.dispose();mesh.geometry=geometry;if(reset)mesh.rotation.set(0,0,0);};
+  const half = g.ratchetDepth / 2;
   const carrierOutline = carrierProfile(g.carrierLength);
   replace(b.carrierBody, plate(clip.difference(carrierOutline,
-    poly(circle([0, 0], 0.089, 128)), poly(circle([g.carrierLength, 0], 0.074, 128))), -0.085, 0.085));
+    poly(circle([0, 0], 0.089, 128)), poly(circle([g.carrierLength, 0], 0.074, 128))), -half, half));
   g.tappetTailLobe = {center: [-0.5, 0.28], radius: 0.2};
   replace(b.tappetBody, steppedTappet(g));
   replace(b.ratchet.userData.indicator,new THREE.BoxGeometry(.04,.16,.008));
   b.ratchet.userData.indicator.position.set(0,.21,g.ratchetDepth/2+.004);
   // The pin crosses the arm and the thin rear eye only. No boss floats
   // on the viewer's side of the arm.
-  b.tappetHingeIndex.position.z = -0.10;
-  replace(b.tappetHingeHub, ring(0.074, 0.119, -0.499, -0.30, 96), true);
+  b.tappetHingeIndex.position.z = half;
+  replace(b.tappetHingeHub, ring(0.074, 0.119, g.springPlaneZ - half - 0.005, g.springPlaneZ + half + 0.003, 96), true);
   replace(b.carrierBearing,ring(.089,.15,-.03,.03,128),true);
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.43, 64), b.carrierBearing.material);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, g.ratchetDepth - g.springPlaneZ + 0.04, 64), b.carrierBearing.material);
   pin.rotation.x = Math.PI / 2;
-  pin.position.z = -0.295;
+  pin.position.z = g.springPlaneZ / 2;
   pin.userData.role = 'finite-independent-tappet-hinge-pin';
   b.tappet.add(pin);
-  replace(b.holdingClickBody,plate(clip.difference(holdingClickOutline(g),poly(circle([0,0],.074,128))),-.06,.06));
+  replace(b.holdingClickBody,plate(clip.difference(holdingClickOutline(g),poly(circle([0,0],.074,128))),-half,half));
   replace(b.holdingClickBearing,ring(.074,.12,-.035,.035,128),true);
-  const shaft=b.holdingClickShaft.userData.rotor.children.find(o=>o.isMesh);replace(shaft,new THREE.CylinderGeometry(.07,.07,.34,64));
-  // p101: Brown draws a plain round hole: the hub stands inside the star's
-  // own faces (0.22 deep) instead of 0.1 proud, where it read only as a
-  // crescent shadow. The arbor and the arm's pivot pin end just past their
-  // parts instead of running out as long black spikes.
-  replace(b.ratchet.userData.hub,ring(.104,.31,-.105,.105,128));
-  {const arbor=b.ratchetShaft.userData.rotor.children.find(o=>o.isMesh);arbor.geometry.scale(1,.48/.94,1);b.ratchetShaft.position.z=.5;b.ratchetShaft.userData.length=.48;
-   const armPin=b.carrierShaft.userData.rotor.children.find(o=>o.isMesh);armPin.geometry.scale(1,.28/.72,1);b.carrierShaft.position.z=.33;b.carrierShaft.userData.length=.28;}
-  // The old spring lived half a unit in front of its clamp/arm. Keep the
-  // same bending curve but move it into the arm/tappet layers and join it.
-  // Spring and clamp sit behind the arm, in the tail lobe's plane (world 0.1).
-  b.tappetSpring.position.z=-.7;b.springClamp.position.z=-.2;
-  const clampBridge=new THREE.Mesh(new THREE.BoxGeometry(.28,.16,.1),b.springClamp.material);clampBridge.position.set(.39,.16,-.1);b.carrierGroup.add(clampBridge);
+  // Seat both fixed washers on the same side of the common working plane.
+  const trimShaft = (shaft, length, offset) => {
+    const body = shaft.userData.rotor.children.find(o => o.isMesh);
+    body.geometry.scale(1, length / shaft.userData.length, 1);
+    shaft.userData.length = length;
+    shaft.position.z = b.ratchet.position.z + offset;
+  };
+  trimShaft(b.holdingClickShaft, 0.28, 0.035);
+  trimShaft(b.carrierShaft, 0.28, 0.03);
+  trimShaft(b.ratchetShaft, g.ratchetDepth + 0.06, 0);
+  replace(b.ratchet.userData.hub, ring(0.104, b.ratchet.userData.boreRadius, -half, half, 96));
   // Brown draws plain pivot holes and a spring riveted to the arm: the star's
   // hub, the tappet's hinge boss and the spring clamp take their parts' colours
   // and the fixed bearing washers are only a rim round their pins.
   b.ratchet.userData.hub.material=b.ratchet.userData.body.material;b.tappetHingeHub.material=b.tappetBody.material;
-  b.springClamp.material=b.carrierBody.material;clampBridge.material=b.carrierBody.material;
-  d.workingParts={pin,clampBridge,paths};d.minimumDisplayCycleSeconds=6;d.hideGround=true;
+  b.springClamp.material=b.carrierBody.material;
+  d.workingParts={pin,paths};d.minimumDisplayCycleSeconds=6;d.hideGround=true;
   d.sourceAnimation.reason='Animation unavailable: fetched source has no inline add_model registration or mm_present program.';
   d.reconstructionNote='The spring-held tappet drives the rising face of the six-point star; finite noses reach the wheel. The return and holding-click drop follow continuous prescribed clearance paths, with inferred spring bias and a dwell for transfer. Spring forces, impact, friction and loaded transfer are not dynamically validated.';
   d.dynamics={forceValidated:false,prescribedReturnAndHolding:true,velocityContinuous:false};
