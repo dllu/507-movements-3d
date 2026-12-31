@@ -1,3 +1,4 @@
+import { makeSpiralFlexure } from './spiral-flexure.js';
 import * as THREE from 'three';
 import { makeBoredPlanarLink } from './bored-planar-link.js';
 import { boreZCylinder, addZJournal, finishSpringFamily } from './spring-pivot-family-parts.js';
@@ -61,10 +62,13 @@ function findPeriodicRoots(evaluate, samples = 7200) {
 // its inner end is hooked in the key slot at the foot of the arbor, it wraps
 // once closely round the arbor, opens out through a further half turn and
 // leaves the top of the coil as a free tail that ends in an eye on crank pin B.
-// The strip section is a flat rectangle. Its deformation is prescribed (the
-// outer turn opens and closes with the arbor-to-pin distance and the tail is a
-// smooth cubic onto the pin eye); it is not an elastic solve.
-function makeCoiledSpringA(material, {thickness = 0.03, width = 0.10, startRadius = 0.292, wrapRadius = 0.31, endRadius = 0.89, eyeRadius = 0.13, restDistance = 1.24} = {}) {
+// The inner wrap stays keyed to A. A free eye on B pulls on the rest
+// of the strip. Keep the length of every material segment, including the
+// short rigid radius between the last section and the centre of the eye.
+function makeCoiledSpringA(material, {
+  thickness = 0.03, width = 0.10, startRadius = 0.292, wrapRadius = 0.31,
+  endRadius = 0.91, eyeRadius = 0.13,
+} = {}) {
   const wrapSteps = 120, openSteps = 110, tailSteps = 70;
   const count = wrapSteps + openSteps + tailSteps + 1;
   // Eight vertices per section (two per flat face) keep the four faces flat.
@@ -86,42 +90,38 @@ function makeCoiledSpringA(material, {thickness = 0.03, width = 0.10, startRadiu
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.userData.role = 'coiled-spring-A-on-fixed-arbor-with-tail-to-crank-pin-B';
-  const points = Array.from({length: count}, () => new THREE.Vector2());
-  const start = -Math.PI / 2, wrapEnd = start - 1.75 * Math.PI, restEnd = start - 3 * Math.PI;
+  const reference = [];
+  const start = -Math.PI / 2, wrapEnd = start - 1.75 * Math.PI, end = start - 3 * Math.PI;
+  for (let i = 0; i <= wrapSteps; i++) {
+    const u = i / wrapSteps, angle = THREE.MathUtils.lerp(start, wrapEnd, u);
+    const radius = wrapRadius + (startRadius - wrapRadius) * (1 - Math.min(1, u * 8)) ** 2;
+    reference.push(new THREE.Vector3(radius * Math.cos(angle), radius * Math.sin(angle), 0));
+  }
+  for (let i = 1; i <= openSteps; i++) {
+    const u = i / openSteps, angle = THREE.MathUtils.lerp(wrapEnd, end, u);
+    const radius = wrapRadius + (endRadius - wrapRadius) * u ** 1.15;
+    reference.push(new THREE.Vector3(radius * Math.cos(angle), radius * Math.sin(angle), 0));
+  }
+  // Inferred forming shape close to the lower part of the crank orbit.
+  const join = reference.at(-1);
+  const direction = join.clone().sub(reference.at(-2)).normalize();
+  const datum = new THREE.Vector3(1.46, -0.16, 0);
+  const arrive = datum.clone().sub(join).normalize();
+  const rim = datum.clone().addScaledVector(arrive, -eyeRadius);
+  const chord = rim.distanceTo(join);
+  const tail = new THREE.CubicBezierCurve3(join,
+    join.clone().addScaledVector(direction, 0.42 * chord),
+    rim.clone().addScaledVector(arrive, -0.30 * chord), rim);
+  for (let i = 1; i <= tailSteps; i++) reference.push(tail.getPoint(i / tailSteps));
+  const bend = makeSpiralFlexure([...reference.slice(wrapSteps), datum], {pinned: true});
+  const wrap = reference.slice(0, wrapSteps);
   mesh.userData.setEndpoints = (anchor, pin) => {
     mesh.position.copy(anchor);
-    const target = new THREE.Vector2(pin.x - anchor.x, pin.y - anchor.y);
-    const distance = target.length(), stretch = distance - restDistance;
-    // The open outer turn winds a little further and swells as B draws away.
-    const end = restEnd - 0.22 * stretch, outer = endRadius + 0.10 * stretch;
-    for (let i = 0; i <= wrapSteps; i += 1) {
-      const u = i / wrapSteps, angle = start + (wrapEnd - start) * u;
-      const radius = wrapRadius + (startRadius - wrapRadius) * (1 - Math.min(1, u * 8)) ** 2;
-      points[i].set(radius * Math.cos(angle), radius * Math.sin(angle));
-    }
-    for (let i = 1; i <= openSteps; i += 1) {
-      const u = i / openSteps, angle = wrapEnd + (end - wrapEnd) * u;
-      const radius = wrapRadius + (outer - wrapRadius) * u ** 1.15;
-      points[wrapSteps + i].set(radius * Math.cos(angle), radius * Math.sin(angle));
-    }
-    const join = points[wrapSteps + openSteps].clone();
-    const direction = join.clone().sub(points[wrapSteps + openSteps - 1]).normalize();
-    // The tail meets the pin eye on its side facing the coil.
-    // It arrives square to the eye's rim, ending just on its surface.
-    const eyeTouch = target.clone().addScaledVector(target.clone().sub(join).normalize(), -(eyeRadius + 0.003));
-    const chord = eyeTouch.distanceTo(join);
-    const c1 = join.clone().addScaledVector(direction, chord * 0.42);
-    const arrive = target.clone().sub(eyeTouch).normalize();
-    const c2 = eyeTouch.clone().addScaledVector(arrive, -chord * 0.30);
-    for (let i = 1; i <= tailSteps; i += 1) {
-      const u = i / tailSteps, v = 1 - u;
-      points[wrapSteps + openSteps + i].set(
-        v * v * v * join.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u * u * u * eyeTouch.x,
-        v * v * v * join.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u * u * u * eyeTouch.y,
-      );
-    }
+    const target = pin.clone().sub(anchor);
+    const points = wrap.concat(bend(0, target));
+    const eyeTouch = points[count - 1];
     for (let i = 0; i < count; i += 1) {
-      const before = points[Math.max(0, i - 1)], after = points[Math.min(count - 1, i + 1)];
+      const before = points[Math.max(0, i - 1)], after = points[i + 1];
       const dx = after.x - before.x, dy = after.y - before.y, length = Math.hypot(dx, dy);
       const nx = -dy / length * thickness / 2, ny = dx / length * thickness / 2, p = points[i];
       const corners = [[1, -1], [1, 1], [1, 1], [-1, 1], [-1, 1], [-1, -1], [-1, -1], [1, -1]];
@@ -136,8 +136,8 @@ function makeCoiledSpringA(material, {thickness = 0.03, width = 0.10, startRadiu
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
-    mesh.userData.attachmentDistance = distance;
-    mesh.userData.tailEnd = eyeTouch.clone();
+    mesh.userData.attachmentDistance = target.length();
+    mesh.userData.tailEnd = new THREE.Vector2(eyeTouch.x, eyeTouch.y);
     mesh.userData.terminalPoint = pin.clone();
   };
   return mesh;
@@ -424,7 +424,7 @@ function springAssistedTreadle(movement) {
   arbor.position.copy(springAnchor).setZ(springPlaneZ - 0.15);
   arbor.userData.role = 'fixed-arbor-A-carrying-spring-inner-end';
   fixedFrame.add(arbor);
-  const arborKey = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.10, 0.12), frameMaterial);
+  const arborKey = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.1039, 0.12), frameMaterial);
   arborKey.position.set(springAnchor.x, springAnchor.y - 0.225, springPlaneZ);
   arborKey.userData.role = 'arbor-A-key-holding-spring-inner-end';
   fixedFrame.add(arborKey);
@@ -513,7 +513,7 @@ function springAssistedTreadle(movement) {
   const pitman = makeBoredPlanarLink({length:pitmanLength,width:.10,eyeRadius:.145,boreRadius:.079,depth:.08},darkMaterial);
   pitman.userData.role = 'constant-length-pitman-from-crank-B-to-treadle';
   root.add(pitman);
-  const spring = makeCoiledSpringA(springMaterial, {restDistance: sourceCrankPin.distanceTo(springAnchor.clone().setZ(0))});
+  const spring = makeCoiledSpringA(springMaterial);
   root.add(spring);
   const springCrankEye = addZJournal(root, 0.13, 0.079, 0.10, springMaterial, springAnchor, 'spring-A-tail-eye-on-crank-pin-B');
   const springAnchorPin = arbor;

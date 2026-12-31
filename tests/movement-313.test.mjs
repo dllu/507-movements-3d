@@ -99,8 +99,8 @@ test('movement 313 is the common Earnshaw spring-detent chronometer escapement',
   assert.equal(blocks.bankingPinE.parent, model.root);
   assert.equal(blocks.fixedBlockD.parent, model.root);
   assert.equal(blocks.escapeTeeth.length, 15);
-  assert.equal(blocks.mainDetentSpring.userData.segments.length, 22);
-  assert.equal(blocks.passingSpring.userData.segments.length, 16);
+  assert.equal(blocks.mainDetentSpring.userData.centerlinePoints.length, 23);
+  assert.equal(blocks.passingSpring.userData.centerlinePoints.length, 17);
   assert.equal(blocks.impulsePallet.userData.faceIsRadial, true);
   vectorNear(blocks.escapeWheel.userData.axis,
     new THREE.Vector3(0, 0, 1), 0, 'escape-wheel axis');
@@ -263,9 +263,11 @@ test('movement 313 passing spring transmits acting motion but yields alone on re
     returnPassingDeflection: 0,
   });
   const returnPassing = passingSpringPointsAtState(returning);
-  assert.ok(returnPassing.at(-1).distanceTo(restPassing.at(-1)) > 0.12);
+  // TV bows in the middle while its tip slips down the backing nose.
+  assert.ok(returnPassing[9].x < restPassing[9].x - 0.08);
+  assert.ok(returnPassing.at(-1).y < restPassing.at(-1).y - 0.02);
   near(returning.unlockingJewelPoint.distanceTo(returnPassing.at(-1)),
-    0.12, 2e-15, 'return jewel remains beside yielded spring tip');
+    0.110, 1e-9, 'return jewel remains beside yielded spring tip');
   const releasePassing = passingSpringPointsAtState(released);
   assert.ok(released.unlockingJewelPoint.distanceTo(
     releasePassing.at(-1),

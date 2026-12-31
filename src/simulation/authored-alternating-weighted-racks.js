@@ -1,3 +1,4 @@
+import { tensionSpringGeometry } from './tension-spring.js';
 import * as THREE from 'three';
 import {installWeightedRackSelector, selectorGeometry, selectorState} from './weighted-rack-selector-contact.js';
 import {plate, capsule, circle, poly, polygonClipping as clip} from './finite-plate-geometry.js';
@@ -300,38 +301,20 @@ function makeGuideGroove({
 }
 
 function makeDynamicCoilSpring(material, turns = 10) {
-  // A solid close-wound coil built once along +X over unit length and
-  // stretched between its end points, with straight end legs to its hooks.
-  const coilRadius = 0.07;
-  const wireRadius = 0.018;
-  const legFraction = 0.08;
-  const points = [new THREE.Vector3(0, 0, 0)];
-  const samples = turns * 24;
-  for (let index = 0; index <= samples; index += 1) {
-    const u = index / samples;
-    const phase = turns * FULL_TURN * u;
-    points.push(new THREE.Vector3(
-      legFraction + (1 - 2 * legFraction) * u,
-      coilRadius * Math.sin(phase),
-      coilRadius * Math.cos(phase),
-    ));
-  }
-  points.push(new THREE.Vector3(1, 0, 0));
-  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
-  const spring = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, samples + 24, wireRadius, 8, false),
-    material,
-  );
+  const wire = tensionSpringGeometry({
+    turns, radius: 0.07, wireRadius: 0.018, lead: 0.12, referenceSpan: 1.42,
+  });
+  const spring = new THREE.Mesh(wire.geometry, material);
   spring.userData.role = 'tension-spring-d-returning-elbow-lever-C';
   spring.userData.setEndpoints = (start, end) => {
     const delta = end.clone().sub(start);
     const length = delta.length();
     spring.position.copy(start);
     spring.quaternion.setFromUnitVectors(
-      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(0, 1, 0),
       delta.clone().multiplyScalar(1 / Math.max(length, 1e-12)),
     );
-    spring.scale.set(length, 1, 1);
+    wire.update(length);
     spring.userData.currentLength = length;
     spring.userData.end = end.clone();
     spring.userData.start = start.clone();
@@ -913,12 +896,12 @@ function alternatingWeightedRackDrive(movement) {
     const springAttachment = springAttachmentLocal.clone()
       .applyAxisAngle(new THREE.Vector3(0, 0, 1), elbowLever.rotation.z)
       .add(elbowPivot);
-    // The coil's end legs stop at the stud surfaces (hooked round them).
+    // The end leads meet the stud surfaces along their common centreline.
     const springAxis = springAnchorFront.clone().sub(springAttachment)
       .normalize();
     spring.userData.setEndpoints(
-      springAttachment.clone().addScaledVector(springAxis, 0.056),
-      springAnchorFront.clone().addScaledVector(springAxis, -0.101),
+      springAttachment.clone().addScaledVector(springAxis, 0.055),
+      springAnchorFront.clone().addScaledVector(springAxis, -0.10),
     );
 
     root.userData.contacts = {

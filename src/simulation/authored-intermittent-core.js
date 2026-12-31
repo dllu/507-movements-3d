@@ -1,3 +1,5 @@
+import { rotatingLeaf } from './bent-plate-leaf.js';
+import { makeSpiralFlexure } from './spiral-flexure.js';
 import { finishSplitRim213 } from './split-rim-213-contact.js';
 import { makeSpringIndex073Model, simulateSpringIndex073, springIndex073Fingerprint } from './spring-index-073-leaf.js';
 import springIndex073Motion from './baked/spring-index-073-leaf.js';
@@ -1189,42 +1191,6 @@ function makeFlatBandGeometry(curve, segments, halfWidthAt, halfDepth, endTrim =
   return geometry;
 }
 
-// A clamped leaf bent by a load at its free end: the relaxed centreline plus
-// the small-deflection cantilever shape (3x^2 - x^3) / 2 along its length.
-// The leaf leaves its clamp tangentially, bends most near the clamp and
-// carries its tip to the required point with no kink or S-bend.
-class CantileverLeafCurve extends THREE.Curve {
-  constructor(relaxedPoints, tipDisplacement) {
-    super();
-    this.relaxedPoints = relaxedPoints;
-    this.tipDisplacement = tipDisplacement.clone();
-  }
-
-  getPoint(t, target = new THREE.Vector3()) {
-    const u = THREE.MathUtils.clamp(t, 0, 1);
-    const last = this.relaxedPoints.length - 1;
-    const scaled = u * last;
-    const index = Math.min(Math.floor(scaled), last - 1);
-    target.lerpVectors(
-      this.relaxedPoints[index],
-      this.relaxedPoints[index + 1],
-      scaled - index,
-    );
-    return target.addScaledVector(this.tipDisplacement, u * u * (3 - u) / 2);
-  }
-}
-
-function cantileverLeafCurve(relaxedPoints, tip) {
-  return new CantileverLeafCurve(
-    relaxedPoints,
-    new THREE.Vector3(
-      tip.x - relaxedPoints.at(-1).x,
-      tip.y - relaxedPoints.at(-1).y,
-      0,
-    ),
-  );
-}
-
 // First crossing of two planar leaves seen along z, refined on the curves.
 function planarLeafCrossing(first, second, samples = 96) {
   const a = first.getPoints(samples);
@@ -1992,16 +1958,13 @@ function snapActionStarCounter() {
   // the tail, which is slotted to take it, so the joint is solid.
   const springPlaneZ = (z.dropBack + z.dropFront) / 2;
   const springHalfDepth = 0.055, springHalfWidth = 0.016;
-  const springRelaxed = Array.from({ length: 33 }, (_, index) => {
-    const point = toWorld([
-      L.springClamp[0] + (L.springEnd[0] - L.springClamp[0]) * index / 32,
-      L.springClamp[1] + (L.springEnd[1] - L.springClamp[1]) * index / 32,
-    ]);
-    return new THREE.Vector3(point.x, point.y, springPlaneZ);
-  });
-  const springCurveAt = (delta) => cantileverLeafCurve(
-    springRelaxed,
-    toWorld(mechanism.rotateAboutHinge(L.springEnd, delta)),
+  // The baked drop is constrained to a virtual hinge. Preserve that exact
+  // motion and both end tangents, distributing the turn along the leaf.
+  const clamped = toWorld(L.springClamp), carried = toWorld(L.springEnd);
+  const rest = Array.from({length: 49}, (_, i) => clamped.clone().lerp(carried, i / 48));
+  const leaf = rotatingLeaf(rest, 0, rest.length - 1, toWorld(hinge));
+  const springCurveAt = delta => new StationLeafCurve(
+    leaf.update(delta).map(p => new THREE.Vector3(p.x, p.y, springPlaneZ)),
   );
   const springLeaf = makeDynamicLeafSpring(springCurveAt(0), {
     band: { halfWidthAt: () => springHalfWidth },
@@ -3173,13 +3136,19 @@ function springPressedRatchetIndex() {
     new THREE.Vector3(0, -catchLength, 0),
     160,
   ), catchSamples + 1).points;
-  // B bends as a leaf clamped at D and guided at the nib (deflection
-  // 3u^2 - 2u^3), so its nib translates radially and its square end face
-  // stays radial, flat on the tooth it drives.
-  const catchCurveLocalAt = (nibRadius) => new GuidedLeafCurve(
-    relaxedCatchPoints,
-    new THREE.Vector3(nibRadius - relaxedNibRadius, 0, 0),
-  );
+  // The simulated nib still travels radially. Bend the strip behind it
+  // with fixed segment lengths and a guided final tangent. Retain the
+  // original contact outline and its displacement through the nib taper.
+  const shoulder = catchSamples - 7;
+  const bendCatch = makeSpiralFlexure(relaxedCatchPoints.slice(0, shoulder + 1));
+  const catchCurveLocalAt = (nibRadius) => {
+    const displacement = new THREE.Vector3(nibRadius - relaxedNibRadius, 0, 0);
+    const guided = new GuidedLeafCurve(relaxedCatchPoints, displacement);
+    if (displacement.x === 0) return guided;
+    const points = bendCatch(0, guided.getPoint(shoulder / catchSamples));
+    for (let i = shoulder + 1; i <= catchSamples; i++) points.push(guided.getPoint(i / catchSamples));
+    return new StationLeafCurve(points);
+  };
   const catchTotalLength = relaxedCatchPoints.reduce(
     (length, point, index) => index ? length + point.distanceTo(relaxedCatchPoints[index - 1]) : 0, 0);
   const nibStartFraction = 1 - nibLength / catchTotalLength;
@@ -18165,40 +18134,58 @@ function springTappetArmStarRatchet(movement) {
   root.add(tappet);
 
   const springPlaneZ = 0.5;
+  // The tail lobe rolls across the face of the leaf. Attaching the end of
+  // the spring to one point on the lobe stretched the metal as the tappet
+  // folded, and left no material for the little return curl in the plate.
   const springCurveAt = (tappetDelta) => {
     const relativeAngle = tappetRestRelativeAngle + tappetDelta;
-    // As on Brown's plate the tip bears up on the tappet's tail lobe behind
-    // the hinge (finishStarTappet: circle (-0.5, 0.28), radius 0.2), below
-    // the arm: lobe bottom + tube radius + 0.008 clearance.
-    const springContactDistance = -0.5;
-    const springUndersideOffset = 0.528;
-    const springTip = new THREE.Vector3(
-      carrierLength + springContactDistance * Math.cos(relativeAngle)
-        - springUndersideOffset * Math.sin(relativeAngle),
-      springContactDistance * Math.sin(relativeAngle)
-        + springUndersideOffset * Math.cos(relativeAngle),
-      springPlaneZ,
-    );
-    return new THREE.CubicBezierCurve3(
-      new THREE.Vector3(0.38, 0.18, springPlaneZ),
-      new THREE.Vector3(0.82, 0.5, springPlaneZ),
-      // The last span follows the lobe as it presses the spring down.
-      // (tangent to the lobe bottom, in the tappet's frame).
-      new THREE.Vector3(
-        springTip.x - 0.42 * Math.cos(relativeAngle)
-          - 0.06 * Math.sin(relativeAngle),
-        springTip.y - 0.42 * Math.sin(relativeAngle)
-          + 0.06 * Math.cos(relativeAngle),
-        springPlaneZ,
-      ),
-      springTip,
-    );
+    // Tail circle from finishStarTappet, in the carrier frame.
+    const xLobe = carrierLength - 0.5 * Math.cos(relativeAngle) - 0.28 * Math.sin(relativeAngle);
+    const yLobe = -0.5 * Math.sin(relativeAngle) + 0.28 * Math.cos(relativeAngle);
+    const steps = 64;
+    const step = 1.96 / steps;
+    // Integrate a tangent angle, keeping every interval the same length.
+    // The load changes the angle with cantilever slope u(2-u), so the
+    // clamp stays fixed and the added bending moment dies out at the tip.
+    const trace = (bend, points) => {
+      let x = 0.38, y = 0.18, gap2 = Infinity;
+      points?.push(new THREE.Vector3(x, y, springPlaneZ));
+      for (let i = 0; i < steps; i += 1) {
+        const u = (i + 0.5) / steps;
+        const angle = 0.66 * (1 - u) ** 2 - 0.18 * u ** 2 + bend * u * (2 - u);
+        x += step * Math.cos(angle);
+        y += step * Math.sin(angle);
+        gap2 = Math.min(gap2, (x - xLobe) ** 2 + (y - yLobe) ** 2);
+        points?.push(new THREE.Vector3(x, y, springPlaneZ));
+      }
+      if (points) {
+        const end = bend - 0.18;
+        for (let i = 1; i <= 16; i += 1) {
+          const angle = end + 2.65 * i / 16;
+          points.push(new THREE.Vector3(
+            x + 0.14 * (Math.sin(angle) - Math.sin(end)),
+            y + 0.14 * (Math.cos(end) - Math.cos(angle)), springPlaneZ,
+          ));
+        }
+      }
+      return gap2;
+    };
+    let low = -0.08, high = 0.4;
+    for (let i = 0; i < 16; i += 1) {
+      const mid = (low + high) / 2;
+      if (trace(mid) < (0.2 + 0.04 + 0.003) ** 2) low = mid;
+      else high = mid;
+    }
+    const points = [];
+    trace(high, points);
+    return new THREE.CatmullRomCurve3(points);
   };
   const tappetSpring = makeDynamicLeafSpring(springCurveAt(0), {
     color: PALETTE.brass,
     planeZ: springPlaneZ,
     radius: 0.04,
-    tubularSegments: 54,
+    tubularSegments: 80,
+    band: {},
   });
   tappetSpring.userData.role = 'small-under-arm-tappet-return-spring';
   carrierGroup.add(tappetSpring);

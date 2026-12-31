@@ -1,3 +1,5 @@
+import { makeDynamicLeafStrip } from './dynamic-leaf-strip.js';
+import { springPolylineLength } from './spring-length.js';
 import bellMotion from './mujoco-open-rope/bell.js';
 import tailMotion from './mujoco-open-rope/tail.js';
 import {freeRopePoints, hangingSpan, ropeTrack} from './mujoco-open-rope/playback.js';
@@ -12,7 +14,6 @@ import {
 } from './primitives.js';
 
 const FULL_TURN = Math.PI * 2;
-const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 function cylinderAlongZ(radius, length, material, segments = 32) {
   const cylinder = new THREE.Mesh(
@@ -23,48 +24,47 @@ function cylinderAlongZ(radius, length, material, segments = 32) {
   return cylinder;
 }
 
-function updateCylinderBetween(cylinder, start, end) {
-  const delta = end.clone().sub(start);
-  const length = delta.length();
-  cylinder.position.copy(start).add(end).multiplyScalar(0.5);
-  cylinder.quaternion.setFromUnitVectors(
-    Y_AXIS,
-    delta.clone().multiplyScalar(1 / length),
-  );
-  cylinder.scale.set(1, length, 1);
-}
-
-function makeSegmentedLeafSpring(segmentCount, radius, material) {
-  const spring = new THREE.Group();
-  spring.userData.role =
-    'preloaded-under-lever-return-leaf-spring';
-  spring.userData.segmentCount = segmentCount;
-  const segments = [];
-  for (let index = 0; index < segmentCount; index += 1) {
-    const segment = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius, radius, 1, 10),
-      material,
-    );
-    segment.userData.role = 'flexing-segment-of-return-leaf-spring';
-    spring.add(segment);
-    segments.push(segment);
-  }
-  spring.userData.setCurve = (start, controlA, controlB, end) => {
-    const curve = new THREE.CubicBezierCurve3(
-      start,
-      controlA,
-      controlB,
-      end,
-    );
-    for (let index = 0; index < segmentCount; index += 1) {
-      updateCylinderBetween(
-        segments[index],
-        curve.getPoint(index / segmentCount),
-        curve.getPoint((index + 1) / segmentCount),
-      );
+// The engraving shows a recurved strip with a horizontal heel. Rotate
+// each chord of the unloaded strip, keeping its length. The change in
+// slope follows the end-loaded cantilever mode u(2-u), with no rotation
+// at the clamp and zero change in curvature at the sliding tip.
+function makeReturnLeaf(base, freeTip, pivot, contactOffset) {
+  const free = new THREE.CubicBezierCurve3(
+    base, base.clone().add(new THREE.Vector3(0.40, 0, 0)),
+    freeTip.clone().add(new THREE.Vector3(-0.42, -0.27, 0)), freeTip,
+  ).getPoints(64);
+  const length = springPolylineLength(free);
+  let distance = 0;
+  const chords = free.slice(1).map((point, i) => {
+    const u = distance / length;
+    const delta = point.clone().sub(free[i]);
+    distance += delta.length();
+    return { dx: delta.x, dy: delta.y, mode: u * (2 - u) };
+  });
+  const bend = (angle) => {
+    const nx = -Math.sin(angle), ny = Math.cos(angle);
+    const points = free.map(p => p.clone());
+    // A frictionless contact constrains only the normal displacement.
+    // Newton iteration solves that scalar condition while allowing slip.
+    let amplitude = 0;
+    for (let pass = 0; pass < 8; pass++) {
+      let x = base.x, y = base.y, derivative = 0;
+      for (let i = 0; i < chords.length; i++) {
+        const { dx, dy, mode } = chords[i];
+        const c = Math.cos(amplitude * mode), s = Math.sin(amplitude * mode);
+        const tx = c * dx + s * dy, ty = c * dy - s * dx;
+        x += tx;
+        y += ty;
+        derivative += mode * (nx * ty - ny * tx);
+        points[i + 1].set(x, y, base.z);
+      }
+      const error = nx * (x - pivot.x) + ny * (y - pivot.y) + contactOffset;
+      if (Math.abs(error) < 1e-12) return points;
+      amplitude -= error / derivative;
     }
+    throw new RangeError('Bell spring exceeded its contact stroke');
   };
-  return spring;
+  return { bend, length, pointCount: free.length };
 }
 
 const quintic = (u) => {
@@ -125,7 +125,9 @@ function springReturnBellHammer(movement) {
   const hammerTailLength = 1.42;
   const strikerRadius = 0.23;
   const springContactRadius = 1.18;
-  const springBase = new THREE.Vector3(-0.94, -1.54, 0.56);
+  const springBase = new THREE.Vector3(-0.94, -1.54, pivot.z);
+  const padRadius = 0.105;
+  const contactOffset = 0.07 + padRadius;
   const springPreload = 0.08;
   const springStiffness = 4.6;
   const bellLipRadius = 0.92;
@@ -146,7 +148,7 @@ function springReturnBellHammer(movement) {
   const bellAngularFrequency = FULL_TURN * 6.4;
   const bellDecayRate = 2.2;
   const springRestContactY = pivot.y
-    + springContactRadius * Math.sin(restAngle) - 0.1752 * Math.cos(restAngle);
+    + springContactRadius * Math.sin(restAngle) - contactOffset * Math.cos(restAngle);
 
   // Rope: tied to the tail end, held by the ringer's hand on a fixed line
   // just left of the tail. Taut (straight, full length) only while the hand
@@ -213,7 +215,7 @@ function springReturnBellHammer(movement) {
   };
   const springContactAt = (angle) => pivot.clone()
     .add(new THREE.Vector3(Math.cos(angle), Math.sin(angle), 0).multiplyScalar(springContactRadius))
-    .add(new THREE.Vector3(Math.sin(angle), -Math.cos(angle), 0).multiplyScalar(0.1752));
+    .add(new THREE.Vector3(Math.sin(angle), -Math.cos(angle), 0).multiplyScalar(contactOffset));
   // Above this angle the leaf spring has reached its free length and the
   // lever lifts off it.
   let springFreeAngle = restAngle;
@@ -225,6 +227,12 @@ function springReturnBellHammer(movement) {
     }
     springFreeAngle = (low + high) / 2;
   }
+
+  const freeTip = springContactAt(springFreeAngle);
+  const leaf = makeReturnLeaf(springBase, freeTip, pivot, contactOffset);
+  const freeTipOverlap = angle => (freeTip.y - pivot.y) * Math.cos(angle)
+    - (freeTip.x - pivot.x) * Math.sin(angle) + contactOffset;
+  const restOverlap = freeTipOverlap(restAngle);
 
   const stateAtCycleTime = (unwrappedTime) => {
     const cycleTime = THREE.MathUtils.euclideanModulo(
@@ -266,14 +274,16 @@ function springReturnBellHammer(movement) {
       radial,
       -hammerArmLength * hammerAngularSpeed ** 2,
     );
-    const springContact = springContactAt(hammerAngle);
-    const springDeflection = springRestContactY - springContact.y;
-    const springCompression = Math.max(0, springPreload + springDeflection);
     const springOnLever = hammerAngle <= springFreeAngle;
-    const springTip = springOnLever ? springContact.clone() : springContactAt(springFreeAngle);
+    const springPoints = leaf.bend(Math.min(hammerAngle, springFreeAngle));
+    const springTip = springPoints.at(-1);
+    const springContact = springOnLever ? springTip.clone() : springContactAt(hammerAngle);
+    const springCompression = springPreload * Math.max(0, freeTipOverlap(hammerAngle)) / restOverlap;
+    const springDeflection = springCompression - springPreload;
     const returnSpringForce = springStiffness * springCompression;
-    const returnSpringTorque = returnSpringForce
-      * (springTip.x - pivot.x);
+    const returnSpringTorque = returnSpringForce * (
+      (springTip.x - pivot.x) * Math.cos(hammerAngle) + (springTip.y - pivot.y) * Math.sin(hammerAngle)
+    );
     const bellAngle = bellRingAngle(
       cycleTime,
       strikeTime,
@@ -310,6 +320,7 @@ function springReturnBellHammer(movement) {
       springDeflection,
       springElasticEnergy: 0.5 * springStiffness * springCompression ** 2,
       springOnLever,
+      springPoints,
       springTip,
       tailEnd: tailTip,
       tailTip,
@@ -336,6 +347,8 @@ function springReturnBellHammer(movement) {
     ringDuration,
     springBase: springBase.clone(),
     springContactRadius,
+    springLength: leaf.length,
+    contactOffset,
     springPreload,
     springStiffness,
     strikeAngle,
@@ -509,22 +522,26 @@ function springReturnBellHammer(movement) {
   };
 
   const springHeel = new THREE.Mesh(
-    new THREE.BoxGeometry(0.58, 0.34, 0.66),
+    new THREE.BoxGeometry(0.36, 0.17, 0.24),
     springMaterial,
   );
   springHeel.position.copy(springBase);
-  springHeel.position.y -= 0.13;
-  springHeel.position.z = springBase.z;
+  // Seat the heel on the plank, in front of the pedestal. The leaf
+  // starts just inside its right face, clear of the fixed bracket.
+  springHeel.position.x -= 0.177;
+  springHeel.position.y -= 0.045;
   springHeel.userData.role = 'fixed-heel-of-return-spring';
   root.add(springHeel);
-  const returnLeafSpring = makeSegmentedLeafSpring(
-    24,
-    0.055,
-    springMaterial,
-  );
+  const returnLeafSpring = makeDynamicLeafStrip({
+    pointCount: leaf.pointCount,
+    width: 0.15,
+    thickness: 0.080,
+    color: PALETTE.driven,
+  });
+  returnLeafSpring.userData.role = 'preloaded-under-lever-return-leaf-spring';
   root.add(returnLeafSpring);
   const springContactPad = new THREE.Mesh(
-    new THREE.SphereGeometry(0.105, 22, 16),
+    new THREE.SphereGeometry(padRadius, 32, 24),
     springMaterial,
   );
   springContactPad.userData.role =
@@ -655,12 +672,7 @@ function springReturnBellHammer(movement) {
     pullCord.userData.setCurve(cordCurve, 0);
     placePullHand(state);
     springContactPad.position.copy(state.springTip);
-    returnLeafSpring.userData.setCurve(
-      springBase,
-      springBase.clone().add(new THREE.Vector3(0.52, 0.02, 0)),
-      state.springTip.clone().add(new THREE.Vector3(-0.46, -0.42, 0)),
-      state.springTip,
-    );
+    returnLeafSpring.userData.setCenterline(state.springPoints);
     bellPivot.rotation.z = state.bellAngle;
   };
 
@@ -763,7 +775,7 @@ function springReturnBellHammer(movement) {
       bellClearance:
         'distance from striker center to rotated bell lip centerline minus both contact radii',
       springCompression:
-        'preload+restContactHeight-currentContactHeight',
+        'Normal interference with the free spring tip, scaled to the assumed preload at rest. The contact pad slides along the arm.',
       cord:
         'taut (span = cord length) only while the hand pulls; baked planar MuJoCo cord under gravity between prescribed tip and grip otherwise',
     },

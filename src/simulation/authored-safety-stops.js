@@ -1224,26 +1224,31 @@ function otisSafetyStop(movement) {
     stateAtTime,
   };
 
+  // The tips bear on the flat underside of B. They slide outward as the
+  // pin lifts and the leaf flattens. Keep the drawn tip locations in the
+  // caught pose and conserve the arc from the slotted seat to either tip.
+  const halfBow = (centerY, span) => {
+    const end = new THREE.Vector3(leafMiddleHalfLength, centerY, springLayerZ);
+    const tip = springRightAnchor.clone().setX(end.x + span);
+    const a = end.clone().setX(end.x + span * 0.27);
+    const b = tip.clone().setX(tip.x - span * 0.36);
+    return Array.from({ length: 17 }, (_, i) => cubicBezierPoint(end, a, b, tip, i / 16));
+  };
+  const bowLength = (points) => points.reduce((sum, p, i) => (
+    i === 0 ? 0 : sum + p.distanceTo(points[i - 1])
+  ), 0);
+  const caughtSpan = springRightAnchor.x - leafMiddleHalfLength;
+  const leafLength = bowLength(halfBow(springContactOffset, caughtSpan));
   const updateSpring = (state) => {
     const center = state.springContact;
-    // Each bow ends level at the edge of the leaf's flat slotted middle.
-    const leftEnd = center.clone().add(new THREE.Vector3(-leafMiddleHalfLength, 0, 0));
-    const rightEnd = center.clone().add(new THREE.Vector3(leafMiddleHalfLength, 0, 0));
-    const leftControlA = springLeftAnchor.clone().lerp(leftEnd, 0.46)
-      .add(new THREE.Vector3(0, 0.08 * state.springRelease, 0));
-    const leftControlB = springLeftAnchor.clone().lerp(leftEnd, 0.78)
-      .setY(center.y);
-    const rightControlA = rightEnd.clone().lerp(springRightAnchor, 0.22)
-      .setY(center.y);
-    const rightControlB = rightEnd.clone().lerp(springRightAnchor, 0.54)
-      .add(new THREE.Vector3(0, 0.08 * state.springRelease, 0));
-    const points = [];
-    for (let index = 0; index <= 12; index += 1) {
-      points.push(cubicBezierPoint(springLeftAnchor, leftControlA, leftControlB, leftEnd, index / 12));
+    let span = caughtSpan;
+    // The slope is shallow, so repeated correction by the length error
+    // converges in a few steps even at the deepest bend.
+    for (let i = 0; i < 4; i += 1) {
+      span += leafLength - bowLength(halfBow(center.y, span));
     }
-    for (let index = 0; index <= 12; index += 1) {
-      points.push(cubicBezierPoint(rightEnd, rightControlA, rightControlB, springRightAnchor, index / 12));
-    }
+    const right = halfBow(center.y, span);
+    const points = [...right.map((p) => p.clone().setX(-p.x)).reverse(), ...right];
     spring.userData.setPoints(points);
     spring.userData.center = center.clone();
     spring.userData.release = state.springRelease;

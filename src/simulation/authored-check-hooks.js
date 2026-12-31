@@ -1,3 +1,4 @@
+import { makeSpiralFlexure } from './spiral-flexure.js';
 import * as THREE from 'three';
 import { makeLaidRopeMesh } from './laid-rope.js';
 import { correctCheckHookJournals } from './lifting-check-hook-parts.js';
@@ -719,25 +720,17 @@ function centrifugalMineDrumCheckHooks(movement) {
     return minimumGap;
   };
 
+  // The optional shock spring is omitted in the plate view. Keep its
+  // diagnostic points inextensible as the drum turns against the flange.
+  const bendSpring = makeSpiralFlexure(Array.from({length: 57}, (_, i) => {
+    const u = i / 56, angle = u * 3 * FULL_TURN, radius = 0.7 + u;
+    return new THREE.Vector3(radius * Math.cos(angle), radius * Math.sin(angle), 0.68);
+  }));
   const springPointsAtPose = (flangeAngle, ropeDrumAngle) => {
-    const pointCount = 57;
-    const springTurns = 3;
-    const innerRadius = 0.7;
-    const outerRadius = 1.7;
-    return Array.from({ length: pointCount }, (_, index) => {
-      const progress = index / (pointCount - 1);
-      const radius = THREE.MathUtils.lerp(innerRadius, outerRadius, progress);
-      const angle = THREE.MathUtils.lerp(
-        ropeDrumAngle,
-        flangeAngle + springTurns * FULL_TURN,
-        progress,
-      );
-      return new THREE.Vector3(
-        Math.cos(angle) * radius,
-        Math.sin(angle) * radius,
-        0.68,
-      );
-    });
+    const points = bendSpring(ropeDrumAngle - flangeAngle);
+    const c = Math.cos(flangeAngle), s = Math.sin(flangeAngle);
+    for (const p of points) p.set(c * p.x - s * p.y, s * p.x + c * p.y, p.z);
+    return points;
   };
 
   const stateAtTime = (time) => {

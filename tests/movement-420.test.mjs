@@ -78,7 +78,8 @@ test('movement 420 is one pivoted external hammer, one under-lever return spring
     if (object.userData.isBelt) belts.push(object);
   });
   assert.deepEqual(belts, []);
-  assert.equal(blocks.returnLeafSpring.children.length, 24);
+  assert.ok(blocks.returnLeafSpring.isMesh);
+  assert.equal(blocks.returnLeafSpring.userData.pointCount, 65);
   for (const role of [
     'pivoted-external-bell-hammer',
     'fixed-bearing-at-hammer-pivot',
@@ -267,7 +268,7 @@ test('movement 420 update binds hammer, cord, hand, leaf spring and bell to one 
     sameAngle(blocks.bellPivot.rotation.z, state.bellAngle, 0, 'bell update');
     vectorNear(blocks.springContactPad.position, state.springTip, 0, 'spring tip update');
     vectorNear(blocks.pullHand.position, state.handPosition, 0, 'hand update');
-    assert.equal(blocks.returnLeafSpring.children.length, 24);
+    assert.deepEqual(blocks.returnLeafSpring.userData.centerlinePoints, state.springPoints);
   }
   const source = stateAtTime(0);
   const closure = stateAtTime(geometry.cycleDuration - 1e-9);

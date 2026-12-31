@@ -1,3 +1,5 @@
+import { leafPlateGeometry } from './leaf-plate-geometry.js';
+import { bentPlateLeaf } from './bent-plate-leaf.js';
 import { correctFriction267, finishFrictionFamily } from './friction-family-working-parts.js';
 import * as THREE from 'three';
 import { circle, plate, poly, polygonClipping as clip } from './finite-plate-geometry.js';
@@ -460,31 +462,38 @@ function springBiasedOverrunningPulley(movement) {
     poly(circle([0, 0], pivotBossRadius + 0.004, 64)),
   );
   const armGeometry = plate(armRegion, -armDepth / 2, armDepth / 2);
-  const bandOutline = [];
-  for (let index = 0; index <= 96; index += 1) {
-    const angle = THREE.MathUtils.lerp(bandTopAngle + 0.04, bandRootAngle, index / 96);
-    bandOutline.push(onBand(bandRadius - bandHalfWidth, angle).toArray());
-  }
-  for (let index = 1; index < 24; index += 1) {
-    const u = Math.PI * index / 24;
-    const end = onBand(bandRadius, bandRootAngle);
-    const radial = new THREE.Vector2(Math.cos(bandRootAngle), Math.sin(bandRootAngle));
-    const tangent = new THREE.Vector2(-radial.y, radial.x);
-    bandOutline.push(end.clone().addScaledVector(radial, -bandHalfWidth * Math.cos(u))
-      .addScaledVector(tangent, bandHalfWidth * Math.sin(u)).toArray());
-  }
-  for (let index = 0; index <= 96; index += 1) {
-    const angle = THREE.MathUtils.lerp(bandRootAngle, bandTopAngle + 0.04, index / 96);
-    bandOutline.push(onBand(bandRadius + bandHalfWidth, angle).toArray());
-  }
-  for (let index = 1; index < 24; index += 1) {
-    const u = Math.PI * index / 24;
-    const end = onBand(bandRadius, bandTopAngle + 0.04);
-    const radial = new THREE.Vector2(Math.cos(bandTopAngle + 0.04), Math.sin(bandTopAngle + 0.04));
-    const tangent = new THREE.Vector2(-radial.y, radial.x);
-    bandOutline.push(end.clone().addScaledVector(radial, bandHalfWidth * Math.cos(u))
-      .addScaledVector(tangent, -bandHalfWidth * Math.sin(u)).toArray());
-  }
+  // All four leaves see the same motion in their local plate frames.
+  // Trace the section centres from the clip to the tip on the flank.
+  const bandSteps = 96;
+  const tipAngle = bandTopAngle + 0.04;
+  const station = (angle) => bandSteps * (bandRootAngle - angle) / (bandRootAngle - tipAngle);
+  const angles = Array.from({ length: bandSteps + 1 }, (_, i) => (
+    THREE.MathUtils.lerp(bandRootAngle, tipAngle, i / bandSteps)
+  ));
+  const bandLine = angles.map((a) => onBand(bandRadius, a));
+  const sections = angles.map((a) => [
+    onBand(bandRadius - bandHalfWidth, a).toArray(),
+    onBand(bandRadius + bandHalfWidth, a).toArray(),
+  ]);
+  const roundedEnd = (angle, side) => {
+    const end = onBand(bandRadius, angle);
+    return Array.from({ length: 23 }, (_, i) => {
+      const u = angle - (i + 1) * Math.PI / 24;
+      return [end.x + side * bandHalfWidth * Math.cos(u), end.y + side * bandHalfWidth * Math.sin(u)];
+    });
+  };
+  const rootCap = roundedEnd(bandRootAngle, -1), tipCap = roundedEnd(tipAngle, 1);
+  const caps = [
+    ...poly([sections[0][0], ...rootCap, sections[0][1]]),
+    ...poly([sections.at(-1)[1], ...tipCap, sections.at(-1)[0]]),
+  ];
+  const outline = poly([
+    ...sections.map(([inner]) => inner).reverse(), ...rootCap,
+    ...sections.map(([, outer]) => outer), ...tipCap,
+  ]);
+  const leafGeometry = leafPlateGeometry(outline, sections, caps, -bandDepth / 2, bandDepth / 2);
+  const leafBend = bentPlateLeaf(leafGeometry, bandLine, Math.ceil(station(bandClipAngle)),
+    Math.floor(station(bandContactEndAngle)), new THREE.Vector2());
   const bandTop = onBand(bandEdgeRadius, bandTopAngle);
   const bandClip = onBand(bandRadius + 0.02, bandClipAngle);
 
@@ -499,8 +508,6 @@ function springBiasedOverrunningPulley(movement) {
   const arms = [];
   const pivotBosses = [];
   const springs = [];
-  const springDefinitions = [];
-
   for (let index = 0; index < pivotCount; index += 1) {
     const baseAngle = carrierPhase - index * Math.PI / 2;
     const pivot = new THREE.Vector2(
@@ -540,11 +547,8 @@ function springBiasedOverrunningPulley(movement) {
     const spring = new THREE.Group();
     spring.position.set(pivot.x, pivot.y, armPlaneZ);
     spring.rotation.z = baseAngle;
-    const leafGeometry = plate(poly(bandOutline), -bandDepth / 2, bandDepth / 2);
     const leaf = new THREE.Mesh(leafGeometry, darkMaterial);
     leaf.userData.role = 'curved-leaf-spring-along-arm-flank';
-    const restPositions = leafGeometry.attributes.position.array.slice();
-    const restNormals = leafGeometry.attributes.normal.array.slice();
     const clipBlock = new THREE.Mesh(
       new THREE.BoxGeometry(0.13, 0.1, clipBack + clipFront),
       darkMaterial,
@@ -556,12 +560,10 @@ function springBiasedOverrunningPulley(movement) {
     spring.add(leaf, clipBlock);
     spring.userData.leaf = leaf;
     spring.userData.seat = clipBlock;
-    spring.userData.restPositions = restPositions;
-    spring.userData.restNormals = restNormals;
+    spring.userData.centerline = leafBend.line;
     spring.userData.role = 'spring-holding-eccentric-arm-toward-rim';
     springs.push(spring);
     carrierRotor.add(spring);
-    springDefinitions.push({ baseAngle, pivot, spring });
   }
 
   const directionArrow = clockwiseArrow({
@@ -861,51 +863,9 @@ function springBiasedOverrunningPulley(movement) {
     outputAdvancePerDemonstrationCycle: FULL_TURN,
   };
 
-  // The band's free part (on the plate's flank) follows the plate; from the
-  // end of that contact to the clip it bends progressively (a smooth ramp of
-  // the plate's rotation about the pivot), and its root stays in the clip.
-  const bendWeight = (point) => {
-    const angle = Math.atan2(point.y - bandCenter.y, point.x - bandCenter.x);
-    const u = THREE.MathUtils.clamp(
-      (angle - bandContactEndAngle) / (bandClipAngle - bandContactEndAngle), 0, 1,
-    );
-    return 1 - smootherStep(u);
-  };
-  const bandWeights = (() => {
-    const rest = springDefinitions[0].spring.userData.restPositions;
-    const weights = new Float32Array(rest.length / 3);
-    for (let index = 0; index < weights.length; index += 1) {
-      weights[index] = bendWeight(new THREE.Vector2(rest[3 * index], rest[3 * index + 1]));
-    }
-    return weights;
-  })();
-  let bentAngle = null;
-  const updateSprings = (armPivotAngle) => {
-    if (armPivotAngle === bentAngle) return;
-    bentAngle = armPivotAngle;
-    springDefinitions.forEach(({ spring }) => {
-      const { leaf, restNormals, restPositions } = spring.userData;
-      const position = leaf.geometry.attributes.position;
-      const normal = leaf.geometry.attributes.normal;
-      for (let index = 0; index < bandWeights.length; index += 1) {
-        const angle = bandWeights[index] * armPivotAngle;
-        const c = Math.cos(angle);
-        const s = Math.sin(angle);
-        const x = restPositions[3 * index];
-        const y = restPositions[3 * index + 1];
-        position.array[3 * index] = c * x - s * y;
-        position.array[3 * index + 1] = s * x + c * y;
-        const nx = restNormals[3 * index];
-        const ny = restNormals[3 * index + 1];
-        normal.array[3 * index] = c * nx - s * ny;
-        normal.array[3 * index + 1] = s * nx + c * ny;
-      }
-      position.needsUpdate = true;
-      normal.needsUpdate = true;
-      leaf.geometry.computeBoundingBox();
-      leaf.geometry.computeBoundingSphere();
-      spring.userData.bendAngle = armPivotAngle;
-    });
+  const updateSprings = (angle) => {
+    leafBend.update(angle);
+    for (const spring of springs) spring.userData.bendAngle = angle;
   };
 
   const update = (time) => {

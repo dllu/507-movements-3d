@@ -2,6 +2,7 @@ import { correctFreeEscapement, fitFreeEscapement } from './free-escapement-fini
 import * as THREE from 'three';
 import { spokedWheelGeometry } from './spoked-wheel.js';
 import { circle, plate, poly, polygonClipping } from './finite-plate-geometry.js';
+import { makeDynamicLeafStrip } from './dynamic-leaf-strip.js';
 import { makeSeeThrough } from './see-through-part.js';
 import {
   PALETTE,
@@ -138,41 +139,6 @@ function beamBetween(start, end, width, depth, material) {
   beam.position.copy(start).add(end).multiplyScalar(0.5);
   beam.rotation.z = Math.atan2(direction.y, direction.x);
   return beam;
-}
-
-function createSegmentedLeaf({
-  count,
-  depth,
-  material,
-  role,
-  width,
-}) {
-  const root = new THREE.Group();
-  root.userData.role = role;
-  const segments = Array.from({ length: count }, (_, index) => {
-    const segment = new THREE.Mesh(
-      new THREE.BoxGeometry(1, width, depth),
-      material,
-    );
-    segment.userData.role = `${role}-segment-${index + 1}`;
-    root.add(segment);
-    return segment;
-  });
-  root.userData.segments = segments;
-  return root;
-}
-
-function updateSegmentedLeaf(leaf, points) {
-  const { segments } = leaf.userData;
-  for (let index = 0; index < segments.length; index += 1) {
-    const start = points[index];
-    const end = points[index + 1];
-    const direction = end.clone().sub(start);
-    const segment = segments[index];
-    segment.position.copy(start).add(end).multiplyScalar(0.5);
-    segment.rotation.z = Math.atan2(direction.y, direction.x);
-    segment.scale.x = direction.length();
-  }
 }
 
 function makeImpulsePallet(facePoints, depth) {
@@ -315,15 +281,7 @@ function earnshawSpringDetentEscapement(movement) {
       + impulseBalanceAngle
       + disengagingDropBalanceAngle,
   );
-  const returnPassingStartPhase = returnPhaseAtAngle(
-    unlockingTravelAngle,
-  );
-  const returnPassingCenterPhase = 0.75;
-  const returnPassingEndPhase = returnPhaseAtAngle(
-    -unlockingTravelAngle,
-  );
   const maximumDetentLift = 0.08;
-  const maximumReturnPassingDeflection = 0.16;
   // V's radius (0.08) + half the 0.052 leaf width + 0.004 running clearance.
   const returnPassingLeafClearance = 0.110;
   // Acting contact: V's radius plus half the leaf width, plus 0.001.
@@ -475,26 +433,14 @@ function earnshawSpringDetentEscapement(movement) {
       )
     );
   };
-  const returnPassingDeflectionAtPhase = (phase) => {
-    if (phase <= returnPassingStartPhase
-      || phase >= returnPassingEndPhase) return 0;
-    if (phase <= returnPassingCenterPhase) {
-      return maximumReturnPassingDeflection * smootherStep01(
-        (phase - returnPassingStartPhase)
-          / (returnPassingCenterPhase - returnPassingStartPhase),
-      );
-    }
-    return maximumReturnPassingDeflection * (
-      1 - smootherStep01(
-        (phase - returnPassingCenterPhase)
-          / (returnPassingEndPhase - returnPassingCenterPhase),
-      )
-    );
-  };
-
-  const fixedSpringAnchor = sourcePointToModel(sourceRasterSpringRootD);
   const fixedBlockCenter = sourcePointToModel(sourceRasterFixedBlockD);
+  const fixedSpringAnchor = sourcePointToModel(sourceRasterSpringRootD);
+  // Brown's last ink on D falls three pixels short of the modelled block.
+  fixedSpringAnchor.y = fixedBlockCenter.y + 0.52 / 2;
   const detentNoseBase = sourcePointToModel(sourceRasterDetentNose);
+  // Place the finite nose corner against the backed tip, just clear of V.
+  detentNoseBase.x += 0.9 * sourceScale;
+  detentNoseBase.y += 3.4 * sourceScale;
   const passingSpringAnchorBase = sourcePointToModel(
     sourceRasterPassingSpringRootT,
   );
@@ -511,121 +457,121 @@ function earnshawSpringDetentEscapement(movement) {
   );
   const detentDisplacementAtLift = (lift) => lockNormal.clone()
     .multiplyScalar(lift);
-  // The spring ends at the pipe that carries T, just outside the tip circle,
-  // and bows outward past the wheel's widest point (Brown draws D clear of
-  // the teeth) instead of inward through the passing tooth tips.
   const detentPipeOffset = 0.20;
   const detentSpringEnd = lockingPoint.clone().addScaledVector(
     lockNormal,
     detentPipeOffset,
   );
-  const mainDetentPointsAtLift = (lift, pointCount = 23) => {
-    const displacement = detentDisplacementAtLift(lift);
-    return Array.from({ length: pointCount }, (_, index) => {
-      const progress = index / (pointCount - 1);
-      const bendWeight = smootherStep01(progress);
-      const point = fixedSpringAnchor.clone().lerp(
-        detentSpringEnd,
-        progress,
-      );
-      // Brown draws the detent spring straight.
-      point.addScaledVector(displacement, bendWeight);
-      return new THREE.Vector3(point.x, point.y, -0.02);
-    });
+  // Preserve each material interval. The bent horizontal profile determines
+  // the remaining vertical rise, including the shortening of the chord.
+  const leafPoints = (root, end, z, count, restOffset, flexOffset) => {
+    const points = [new THREE.Vector3(root.x, root.y, z)];
+    const dy = (end.y - root.y) / (count - 1);
+    let previous = root.x;
+    for (let i = 1; i < count; i++) {
+      const u = i / (count - 1);
+      const restX = root.x + (end.x - root.x) * u + restOffset(u);
+      const x = restX + flexOffset(u);
+      const lengthSquared = dy * dy + (restX - previous) ** 2;
+      const rise = Math.sqrt(lengthSquared - (x - points[i - 1].x) ** 2);
+      points.push(new THREE.Vector3(x, points[i - 1].y + rise, z));
+      previous = restX;
+    }
+    return points;
   };
-  const detentBodyPointsAtLift = (lift, pointCount = 12) => {
+  // D is guided by the pipe. Its end stays inside the socket as the stone
+  // follows the prescribed radial lift. The rigid nose travels with the pipe.
+  const mainDetentPointsAtLift = (lift, pointCount = 23) => leafPoints(
+    fixedSpringAnchor, detentSpringEnd, -0.02, pointCount,
+    () => 0, (u) => lockNormal.x * lift * u * u * (3 - 2 * u),
+  );
+  const detentBodyPointsAtLift = (lift, pointCount = 33) => {
     const displacement = detentDisplacementAtLift(lift);
-    const start = detentSpringEnd.clone().add(displacement);
-    const end = detentNoseBase.clone().addScaledVector(
-      displacement,
-      1.10,
-    );
     return Array.from({ length: pointCount }, (_, index) => {
-      const progress = index / (pointCount - 1);
-      const point = start.clone().lerp(end, progress);
+      // Brown's rigid backing bows to raster x 424 near y 210, leaving
+      // the gold leaf visible through the opening between T and the nose.
+      const u = index / (pointCount - 1);
+      const point = detentSpringEnd.clone().lerp(detentNoseBase, u);
+      point.x += 30 * sourceScale * 4 * u * (1 - u);
+      point.add(displacement);
       return new THREE.Vector3(point.x, point.y, -0.16);
     });
   };
   const passingSpringPointsAtState = ({
-    balanceAngle,
-    cyclePhase = 0,
-    detentLift,
-    returnPassingDeflection,
+    detentLift, returnPassingDeflection,
   }, pointCount = 17) => {
     const displacement = detentDisplacementAtLift(detentLift);
-    const anchor = passingSpringAnchorBase.clone().addScaledVector(
-      displacement,
-      0.92,
+    // V presses down on TV's inclined end on the return swing. Increase
+    // the pre-bow towards the wheel with zero added slope at T and zero
+    // added end moment. The tip slides down, clear of the passing jewel.
+    return leafPoints(
+      passingSpringAnchorBase.clone().add(displacement),
+      passingSpringFreeBase.clone().add(displacement),
+      dischargingPlaneZ, pointCount,
+      (u) => -0.045 * Math.sin(Math.PI * u),
+      // The backed tip leads T slightly on unlock. On return it is free
+      // to slide down the nose, with a small outward component.
+      (u) => (0.08 * displacement.x + 0.10 * returnPassingDeflection)
+        * u * u * (1.5 - 0.5 * u)
+        - returnPassingDeflection * 4 * u * u * (1 - u) * (3 - 2 * u),
     );
-    const freeAtRestOrUnlock = passingSpringFreeBase.clone().addScaledVector(
-      displacement,
-      1.08,
-    );
-    const returnFlexFraction = maximumReturnPassingDeflection > 0
-      ? returnPassingDeflection / maximumReturnPassingDeflection
-      : 0;
-    const jewelPoint = balanceCenter.clone().add(
-      rotate2(unlockingJewelLocal, balanceAngle),
-    );
-    const freeAtReturnContact = jewelPoint.add(
-      new THREE.Vector2(-0.12, 0),
-    );
-    const free = freeAtRestOrUnlock.clone().lerp(
-      freeAtReturnContact,
-      returnFlexFraction,
-    );
-    const leafPoints = () => Array.from({ length: pointCount }, (_, index) => {
-      const progress = index / (pointCount - 1);
-      const point = anchor.clone().lerp(free, progress);
-      const flexWeight = Math.sin(progress * Math.PI / 2) ** 2;
-      point.x -= returnPassingDeflection * 0.24
-        * flexWeight * (1 - progress);
-      point.x -= 0.045 * Math.sin(Math.PI * progress)
-        * (1 - returnFlexFraction * 0.35);
-      return new THREE.Vector3(point.x, point.y, dischargingPlaneZ);
-    });
-    let points = leafPoints();
-    if (returnFlexFraction > 0 || cyclePhase > 0.5) {
-      // V is still passing the yielded leaf as the scheduled flex relaxes (it
-      // clears only about 12 degrees past the line): on the return half hold
-      // the tip out so no leaf segment comes within V's radius plus half the
-      // leaf width.  The leaf rests on V, never inside it.
-      const jewel = freeAtReturnContact.clone().add(
-        new THREE.Vector2(0.12, 0),
-      );
-      const segmentDistance = (a, b) => {
-        const ab = new THREE.Vector2(b.x - a.x, b.y - a.y);
-        const t = THREE.MathUtils.clamp(
-          ((jewel.x - a.x) * ab.x + (jewel.y - a.y) * ab.y)
-            / Math.max(ab.lengthSq(), 1e-12),
-          0,
-          1,
-        );
-        return Math.hypot(a.x + ab.x * t - jewel.x, a.y + ab.y * t - jewel.y);
-      };
-      for (let pass = 0; pass < 16; pass += 1) {
-        let nearest = Infinity;
-        for (let index = 1; index < points.length; index += 1) {
-          nearest = Math.min(
-            nearest,
-            segmentDistance(points[index - 1], points[index]),
-          );
-        }
-        if (nearest >= returnPassingLeafClearance) break;
-        const away = free.clone().sub(jewel).normalize();
-        free.addScaledVector(
-          away,
-          returnPassingLeafClearance - nearest + 0.001,
-        );
-        points = leafPoints();
-      }
-    }
-    return points;
   };
-
   const unlockingJewelLocal = sourcePointToModel(
     sourceRasterUnlockingJewelV,
   ).sub(balanceCenter);
+  const distanceToLeaf = (point, points) => {
+    let nearest = Infinity;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const u = THREE.MathUtils.clamp(
+        ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy), 0, 1,
+      );
+      nearest = Math.min(nearest, Math.hypot(a.x + dx * u - point.x, a.y + dy * u - point.y));
+    }
+    return nearest;
+  };
+  const returnLeaf = (flex) => passingSpringPointsAtState({
+    detentLift: 0, returnPassingDeflection: flex,
+  });
+  const restLeaf = returnLeaf(0);
+  const jewelAt = (phase) => balanceCenter.clone().add(
+    rotate2(unlockingJewelLocal, balanceAngleAtPhase(phase)),
+  );
+  // Solve the least bend clearing V. The maximum occurs when TV clears
+  // the entire orbit, at tangency to V's outer envelope.
+  const requiredBend = (center, radius) => {
+    let low = 0, high = 0.2;
+    for (let i = 0; i < 32; i++) {
+      const mid = (low + high) / 2;
+      if (distanceToLeaf(center, returnLeaf(mid)) < radius) low = mid;
+      else high = mid;
+    }
+    return high;
+  };
+  const maximumReturnPassingDeflection = requiredBend(
+    balanceCenter, unlockingJewelLocal.length() + returnPassingLeafClearance,
+  );
+  const lowestTip = returnLeaf(maximumReturnPassingDeflection).at(-1);
+  const returnPassingCenterPhase = returnPhaseAtAngle(
+    Math.atan2(lowestTip.y - balanceCenter.y, lowestTip.x - balanceCenter.x)
+      - Math.atan2(unlockingJewelLocal.y, unlockingJewelLocal.x),
+  );
+  const returnBoundary = (outside) => {
+    let inside = returnPassingCenterPhase;
+    for (let i = 0; i < 32; i++) {
+      const mid = (outside + inside) / 2;
+      if (distanceToLeaf(jewelAt(mid), restLeaf) < returnPassingLeafClearance) inside = mid;
+      else outside = mid;
+    }
+    return outside;
+  };
+  const returnPassingStartPhase = returnBoundary(0.5);
+  const returnPassingEndPhase = returnBoundary(1);
+  const returnPassingDeflectionAtPhase = (phase) => {
+    if (phase <= returnPassingStartPhase || phase >= returnPassingEndPhase) return 0;
+    return requiredBend(jewelAt(phase), returnPassingLeafClearance);
+  };
   // V's circle reaches about 0.025 inside the resting leaf tip, so on the acting
   // vibration it meets TV about 11 degrees before the dead point, earlier
   // than the nominal 5-degree schedule.  From that first touch the detent is
@@ -634,37 +580,12 @@ function earnshawSpringDetentEscapement(movement) {
   // where the prescribed lift has already caught up.
   const actingContactLiftAtPhase = (phase) => {
     if (phase <= 0.2 || phase >= releasePhase) return 0;
-    const balanceAngle = balanceAngleAtPhase(phase);
-    const jewel = balanceCenter.clone().add(
-      rotate2(unlockingJewelLocal, balanceAngle),
-    );
-    const clearanceAtLift = (lift) => {
-      const points = passingSpringPointsAtState({
-        balanceAngle,
-        detentLift: lift,
-        returnPassingDeflection: 0,
-      });
-      let nearest = Infinity;
-      for (let index = 1; index < points.length; index += 1) {
-        const a = points[index - 1];
-        const b = points[index];
-        const abx = b.x - a.x;
-        const aby = b.y - a.y;
-        const t = THREE.MathUtils.clamp(
-          ((jewel.x - a.x) * abx + (jewel.y - a.y) * aby)
-            / Math.max(abx * abx + aby * aby, 1e-12),
-          0,
-          1,
-        );
-        nearest = Math.min(
-          nearest,
-          Math.hypot(a.x + abx * t - jewel.x, a.y + aby * t - jewel.y),
-        );
-      }
-      return nearest;
-    };
-    if (clearanceAtLift(0) >= actingLeafClearance) return 0;
-    let low = 0;
+    const jewel = jewelAt(phase);
+    const clearanceAtLift = (lift) => distanceToLeaf(jewel, passingSpringPointsAtState({
+      detentLift: lift, returnPassingDeflection: 0,
+    }));
+    let low = detentLiftAtPhase(phase);
+    if (clearanceAtLift(low) >= actingLeafClearance) return low;
     let high = maximumDetentLift * 1.5;
     if (clearanceAtLift(high) < actingLeafClearance) return 0;
     for (let step = 0; step < 32; step += 1) {
@@ -811,10 +732,6 @@ function earnshawSpringDetentEscapement(movement) {
   const detentMaterial = matte(PALETTE.accent, {
     metalness: 0.22,
     roughness: 0.48,
-  });
-  const passingSpringMaterial = matte(PALETTE.brass, {
-    metalness: 0.34,
-    roughness: 0.40,
   });
   // Jewels read as plain set stones on the plate, not white markers.
   const jewelMaterial = matte(PALETTE.muted, {
@@ -1105,9 +1022,7 @@ function earnshawSpringDetentEscapement(movement) {
   );
   unlockingJewelArm.userData.role =
     'discharging-roller-arm-to-jewel-V';
-  // Radius 0.08 so the yielded gold spring tip, held 0.12 from V's axis on
-  // the return passage, clears the jewel instead of cutting into it, and the
-  // backed leaf still clears V at the dead point where the wheel releases.
+  // The same radius is used for both one-way leaf clearance solves.
   const unlockingJewelV = cylinderAlongZ(
     0.08,
     0.24,
@@ -1174,27 +1089,18 @@ function earnshawSpringDetentEscapement(movement) {
     balanceShaft,
   );
 
-  const mainDetentSpring = createSegmentedLeaf({
-    count: 22,
-    depth: 0.18,
-    material: detentMaterial,
-    role: 'frictionless-stiff-spring-detent-fixed-at-D',
-    width: 0.095,
+  const mainDetentSpring = makeDynamicLeafStrip({
+    color: PALETTE.accent, pointCount: 23, width: 0.18, thickness: 0.095,
   });
-  const detentBody = createSegmentedLeaf({
-    count: 11,
-    depth: 0.20,
-    material: detentMaterial,
-    role: 'rigid-detent-body-and-one-way-backing-nose',
-    width: 0.13,
+  mainDetentSpring.userData.role = 'frictionless-stiff-spring-detent-fixed-at-D';
+  const detentBody = makeDynamicLeafStrip({
+    color: PALETTE.accent, pointCount: 33, width: 0.20, thickness: 0.13,
   });
-  const passingSpring = createSegmentedLeaf({
-    count: 16,
-    depth: 0.09,
-    material: passingSpringMaterial,
-    role: 'gold-one-way-passing-spring-TV',
-    width: 0.052,
+  detentBody.userData.role = 'rigid-detent-body-and-one-way-backing-nose';
+  const passingSpring = makeDynamicLeafStrip({
+    color: PALETTE.brass, pointCount: 17, width: 0.09, thickness: 0.052,
   });
+  passingSpring.userData.role = 'gold-one-way-passing-spring-TV';
   const lockingStoneT = new THREE.Mesh(
     new THREE.BoxGeometry(0.29, 0.13, 0.32),
     jewelMaterial,
@@ -1206,7 +1112,7 @@ function earnshawSpringDetentEscapement(movement) {
   // A solid round boss (the pipe) on the detent carries the stone; the
   // former torus looped round T like a knot.
   const lockingPipe = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.15, 0.15, 0.12, 36).rotateX(Math.PI / 2),
+    new THREE.CylinderGeometry(0.15, 0.15, 0.22, 36).rotateX(Math.PI / 2),
     detentMaterial,
   );
   lockingPipe.userData.role = 'detent-pipe-carrying-locking-stone-T';
@@ -1392,18 +1298,9 @@ function earnshawSpringDetentEscapement(movement) {
       state.wheelAngularAcceleration;
     wheelRotor.userData.angularSpeed = state.wheelAngularSpeed;
 
-    updateSegmentedLeaf(
-      mainDetentSpring,
-      mainDetentPointsAtLift(state.detentLift),
-    );
-    updateSegmentedLeaf(
-      detentBody,
-      detentBodyPointsAtLift(state.detentLift),
-    );
-    updateSegmentedLeaf(
-      passingSpring,
-      passingSpringPointsAtState(state),
-    );
+    mainDetentSpring.userData.setCenterline(mainDetentPointsAtLift(state.detentLift));
+    detentBody.userData.setCenterline(detentBodyPointsAtLift(state.detentLift));
+    passingSpring.userData.setCenterline(passingSpringPointsAtState(state));
     const detentDisplacement = detentDisplacementAtLift(
       state.detentLift,
     );
@@ -1418,7 +1315,7 @@ function earnshawSpringDetentEscapement(movement) {
     lockingPipe.position.set(
       movingLockPoint.x + lockNormal.x * detentPipeOffset,
       movingLockPoint.y + lockNormal.y * detentPipeOffset,
-      -0.135,
+      -0.15,
     );
     const movingHeelPoint = bankingHeelBase.clone().addScaledVector(
       detentDisplacement,

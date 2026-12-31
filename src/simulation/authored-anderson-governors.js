@@ -1,3 +1,4 @@
+import { tensionSpringGeometry } from './tension-spring.js';
 import * as THREE from 'three';
 import {
   PALETTE,
@@ -94,29 +95,14 @@ function boredBarOutline(eyes, halfWidth) {
 
 function makeCoilSpring(material) {
   const spring = new THREE.Group();
-  const points = [];
-  const turns = 12;
-  const samples = turns * 12;
-  for (let index = 0; index <= samples; index += 1) {
-    const progress = index / samples;
-    const endBlend = Math.sin(Math.PI * progress) ** 0.35;
-    const angle = progress * turns * Math.PI * 2;
-    points.push(new THREE.Vector3(
-      0.105 * Math.cos(angle) * endBlend,
-      progress,
-      0.105 * Math.sin(angle) * endBlend,
-    ));
-  }
-  const coil = new THREE.Mesh(
-    new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(points),
-      samples,
-      0.027,
-      8,
-      false,
-    ),
-    material,
-  );
+  // L ends on the rims of the lower torus and lever N's bored eye.
+  const lowerSeat = 0.15 + 0.045;
+  const upperSeat = 0.10;
+  const wire = tensionSpringGeometry({
+    turns: 12, radius: 0.105, wireRadius: 0.027, lead: 0.19, referenceSpan: 3.85,
+  });
+  const coil = new THREE.Mesh(wire.geometry, material);
+  coil.position.y = lowerSeat;
   coil.userData.role = 'spring-L-coil';
   spring.add(coil);
   spring.userData.setEndpoints = (start, end) => {
@@ -127,7 +113,7 @@ function makeCoilSpring(material) {
       Y_AXIS,
       direction.clone().normalize(),
     );
-    spring.scale.set(1, length, 1);
+    wire.update(length - lowerSeat - upperSeat);
   };
   return spring;
 }

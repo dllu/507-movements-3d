@@ -310,10 +310,16 @@ export function springHandleGabDisengager() {
   // then steps back along the straight return leg to the lever's plane, so
   // the leg's top and the tongue pass behind the bar and meet the drop.
   const sLegLow = arcAt([430, 468]), sLegHigh = arcAt([403.4, 397.5]);
-  const strapWeights = cumulative.map((s) => ({
-    seat: smoother((s - (strapLength - 6 * S)) / (5 * S)),
-    z: THREE.MathUtils.lerp(Z.strapFront, Z.strapBack, smoother((s - sLegLow) / (sLegHigh - sLegLow))),
-  }));
+  // At full pull the last three intervals reach past the drop's flat.
+  // Spread the snap over that free tongue with a cantilever deflection.
+  const tongueRoot = STRAP_POINTS - 4;
+  const strapWeights = cumulative.map((s) => {
+    const u = clamp01((s - cumulative[tongueRoot]) / (strapLength - cumulative[tongueRoot]));
+    return {
+      seat: u * u * (3 - u) / 2,
+      z: THREE.MathUtils.lerp(Z.strapFront, Z.strapBack, smoother((s - sLegLow) / (sLegHigh - sLegLow))),
+    };
+  });
   const strap = makeFlatStrap(STRAP_POINTS, STRAP_WIDTH, Z.strapDepth, mats.strap);
   strap.userData.role = 'spring-handle-strap-and-loop';
   strap.name = 'spring-handle-strap';
@@ -392,7 +398,7 @@ export function springHandleGabDisengager() {
   // exactly on the loop. The loop (bottom, legs, top strip, tongue) is rigid
   // in the lever frame: it turns with the lever about c, and its tongue only
   // slides a few px along the drop's flat, to where the bar needs just a
-  // symmetric bow. The last 6 px of tongue deflect up into notch a to latch.
+  // symmetric bow. The free tongue deflects up into notch a to latch.
   const BEND_STEPS = 128;
   const bumpA = (u) => 64 * u ** 3 * (1 - u) ** 3;
   const bumpB = (u) => 256 * u ** 3 * (1 - u) ** 3 * (1 - 2 * u);
@@ -446,8 +452,16 @@ export function springHandleGabDisengager() {
   const strapPointsInRod = (state) => {
     const shape = strapShape(state);
     const {line} = bendLine(shape.theta, shape.A, shape.B);
+    let slide = shape.sx;
     return restPoints.map((p, i) => {
-      if (i >= bendIndex) return [...loopPoint(shape.theta, shape.sx, shape.seatY, i), strapWeights[i].z];
+      if (i > tongueRoot) {
+        // Shorten the horizontal reach by exactly the amount the bend
+        // takes up, so even the last interval keeps its material length.
+        const ds = cumulative[i] - cumulative[i - 1];
+        const dy = shape.seatY * (strapWeights[i].seat - strapWeights[i - 1].seat);
+        slide -= ds - Math.sqrt(ds * ds - dy * dy);
+      }
+      if (i >= bendIndex) return [...loopPoint(shape.theta, slide, shape.seatY, i), strapWeights[i].z];
       const f = cumulative[i] / bendLength * BEND_STEPS, n = Math.min(BEND_STEPS - 1, Math.floor(f)), w = f - n;
       const q = [THREE.MathUtils.lerp(line[n][0], line[n + 1][0], w), THREE.MathUtils.lerp(line[n][1], line[n + 1][1], w)];
       const e = restEndError.map((v) => v * cumulative[i] / bendLength);

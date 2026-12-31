@@ -1,3 +1,4 @@
+import { makeSpiralFlexure } from './spiral-flexure.js';
 import { correctWatchRegulator } from './watch-balance-parts.js';
 import * as THREE from 'three';
 import {
@@ -310,30 +311,35 @@ function watchRegulator(movement) {
       z: springPlaneZ,
     });
 
+    // Keep the terminal half-turn circular through the moving curb pins
+    // and stud R. Let the three complete inner turns breathe.
+    let springPoints;
     const springPointAtArcLength = (arcLength) => {
-      const boundedArcLength = THREE.MathUtils.clamp(
-        arcLength,
-        0,
-        totalSpringLength,
-      );
-      const baseline = baselinePolarAtArcLength(boundedArcLength);
-      const active = boundedArcLength <= activeSpringLength;
-      const elasticTwist = active
-        ? balanceAngle * (1 - boundedArcLength / activeSpringLength)
-        : 0;
-      const angle = baseline.angle + elasticTwist;
+      const s = THREE.MathUtils.clamp(arcLength, 0, totalSpringLength);
+      const baseline = sampleByLength.get(s) ?? baselinePolarAtArcLength(s);
+      let position, elasticTwist = 0;
+      if (s < innerSpiralLength) {
+        springPoints ??= windSpring(balanceAngle);
+        const index = -baseline.angle * innerSampleCount / innerSpiralAngleSpan;
+        const i = Math.min(innerSampleCount - 1, Math.floor(index));
+        const fraction = (s - springSamples[i].arcLength)
+          / (springSamples[i + 1].arcLength - springSamples[i].arcLength);
+        position = springPoints[i].clone().lerp(springPoints[i + 1], fraction);
+        elasticTwist = THREE.MathUtils.euclideanModulo(
+          Math.atan2(position.y, position.x) - baseline.angle + Math.PI, FULL_TURN,
+        ) - Math.PI;
+      } else {
+        position = new THREE.Vector3(baseline.radius * Math.cos(baseline.angle),
+          baseline.radius * Math.sin(baseline.angle), springPlaneZ);
+      }
       return {
-        active,
-        angle,
-        arcLength: boundedArcLength,
+        active: s <= activeSpringLength,
+        angle: baseline.angle + elasticTwist,
+        arcLength: s,
         baselineAngle: baseline.angle,
         elasticTwist,
-        position: new THREE.Vector3(
-          baseline.radius * Math.cos(angle),
-          baseline.radius * Math.sin(angle),
-          springPlaneZ,
-        ),
-        radius: baseline.radius,
+        position,
+        radius: Math.hypot(position.x, position.y),
       };
     };
 
@@ -520,9 +526,12 @@ function watchRegulator(movement) {
   const pointer = new THREE.Mesh(pointerGeometry, balanceMaterial);
   pointer.position.y = -pointerRadius;
   pointer.userData.role = 'regulator-scale-pointer';
-  const curbPinGap = 0.19;
+  // Leave the .020 curb slot unchanged. Slender pins also clear the
+  // preceding turn when it opens out on the balance's return stroke.
+  const curbPinRadius = 0.055;
+  const curbPinGap = 2 * curbPinRadius + 0.020;
   const curbPins = [-1, 1].map((radialSide) => {
-    const pin = cylinderAlongZ(0.085, 0.58, brassMaterial, 24);
+    const pin = cylinderAlongZ(curbPinRadius, 0.58, brassMaterial, 24);
     pin.position.set(
       0,
       -(springOuterRadius + radialSide * curbPinGap / 2),
@@ -573,6 +582,11 @@ function watchRegulator(movement) {
       ...baselinePolarAtArcLength(arcLength),
     });
   }
+  const sampleByLength = new Map(springSamples.map(s => [s.arcLength, s]));
+  const windSpring = makeSpiralFlexure(springSamples.slice(0, innerSampleCount + 1)
+    .map(({ angle, radius }) => new THREE.Vector3(
+      radius * Math.cos(angle), radius * Math.sin(angle), springPlaneZ,
+    )));
   const springSegments = Array.from(
     { length: springSamples.length - 1 },
     (_, index) => {
@@ -648,7 +662,8 @@ function watchRegulator(movement) {
     springOuterRadius * Math.sin(outerStudAngle),
     springPlaneZ,
   );
-  const fixedStudR = cylinderAlongZ(0.13, 0.72, brassMaterial, 28);
+  // The preceding turn also needs room to pass inside the outer stud.
+  const fixedStudR = cylinderAlongZ(0.085, 0.72, brassMaterial, 28);
   fixedStudR.position.copy(outerStudPosition);
   fixedStudR.userData.role = 'fixed-outer-balance-spring-stud-R';
   const studBracket = makeBeam(
@@ -772,26 +787,12 @@ function watchRegulator(movement) {
     const state = stateAtTime(time);
     balanceAssembly.rotation.z = state.balanceAngle;
     regulatorCarrier.rotation.z = state.regulatorAngle;
-    const renderedSpringPoint = (sample) => {
-      const elasticTwist = sample.arcLength <= state.activeSpringLength
-        ? state.balanceAngle * (
-          1 - sample.arcLength / state.activeSpringLength
-        )
-        : 0;
-      const angle = sample.angle + elasticTwist;
-      return new THREE.Vector3(
-        sample.radius * Math.cos(angle),
-        sample.radius * Math.sin(angle),
-        springPlaneZ,
-      );
-    };
+    const points = springSamples.map(sample => state.springPointAtArcLength(sample.arcLength).position);
     for (let index = 0; index < springSegments.length; index += 1) {
       const segment = springSegments[index];
       const sampleStart = springSamples[index];
       const sampleEnd = springSamples[index + 1];
-      const start = renderedSpringPoint(sampleStart);
-      const end = renderedSpringPoint(sampleEnd);
-      setSpringSegment(segment, start, end);
+      setSpringSegment(segment, points[index], points[index + 1]);
       const midpointArcLength = (
         sampleStart.arcLength + sampleEnd.arcLength
       ) / 2;
@@ -801,7 +802,7 @@ function watchRegulator(movement) {
       segment.userData.active = isActive;
       segment.visible = false;
     }
-    setSpringRibbon(springSamples.map(renderedSpringPoint));
+    setSpringRibbon(points);
     root.userData.regulatorState = {
       activeSpringLength: state.activeSpringLength,
       balanceAngularFrequency: state.naturalAngularFrequency,

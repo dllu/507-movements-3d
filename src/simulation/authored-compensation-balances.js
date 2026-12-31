@@ -1,3 +1,4 @@
+import { makeSpiralFlexure } from './spiral-flexure.js';
 import { correctCompensationBalance } from './watch-balance-parts.js';
 import * as THREE from 'three';
 import {
@@ -284,11 +285,36 @@ function compensationBalance(movement) {
       balanceAngularVelocity,
     };
 
+    // Give the bimetal strip the same mean thermal expansion as the
+    // bar. A constant angular sweep made the strip shrink as it warmed.
+    // To first order, length is sweep times mean radius. The sin(pi*u)
+    // term below cancels the first-order variation of speed around the
+    // ellipse, keeping neighbouring material stations evenly spaced.
+    const sum = compensation.attachmentRadius + compensation.weightRadius;
+    const sumRate = attachmentRadiusVelocity + weightRadiusVelocity;
+    const sumAccel = attachmentRadiusAcceleration + weightRadiusAcceleration;
+    const ratio = compensation.attachmentRadius / sum;
+    const rate = (attachmentRadiusVelocity - ratio * sumRate) / sum;
+    const accel = (attachmentRadiusAcceleration - ratio * sumAccel - 2 * rate * sumRate) / sum;
+    const quarter = Math.PI / 2;
+    const scale = (quarter - freeEndAngleOffset)
+      * (referenceAttachmentRadius + referenceWeightRadius) / referenceAttachmentRadius;
+    const offset = quarter - scale * ratio;
+    const offsetRate = -scale * rate;
+    const offsetAccel = -scale * accel;
+    const eccentricity = 1 - 2 * ratio;
+    const correction = eccentricity * (quarter + offset);
+    const correctionRate = eccentricity * offsetRate - 2 * rate * (quarter + offset);
+    const correctionAccel = eccentricity * offsetAccel
+      - 4 * rate * offsetRate - 2 * accel * (quarter + offset);
+    const shape = u => Math.sin(Math.PI * u) / Math.PI;
+    const armTurn = u => offset * u + correction * shape(u);
+
     const armPoint = (side, parameter) => {
       const arcAngle = Math.PI * parameter / 2;
       const sine = Math.sin(arcAngle);
       const cosine = Math.cos(arcAngle);
-      const materialAngleOffset = freeEndAngleOffset * parameter;
+      const materialAngleOffset = armTurn(parameter);
       const rotateMaterialPoint = (x, y) => new THREE.Vector3(
         x * Math.cos(materialAngleOffset)
           - y * Math.sin(materialAngleOffset),
@@ -297,7 +323,11 @@ function compensationBalance(movement) {
         0,
       );
       return transformLocalKinematics({
-        ...commonKinematics,
+        balanceAngle,
+        balanceAngularVelocity: balanceAngularVelocity
+          + offsetRate * parameter + correctionRate * shape(parameter),
+        balanceAngularAcceleration: balanceAngularAcceleration
+          + offsetAccel * parameter + correctionAccel * shape(parameter),
         localAcceleration: rotateMaterialPoint(
           side * weightRadiusAcceleration * sine,
           side * attachmentRadiusAcceleration * cosine,
@@ -335,27 +365,24 @@ function compensationBalance(movement) {
     const bottomAttachment = armPoint(-1, 0);
     const topTimingScrew = timingScrewPoint(1);
     const bottomTimingScrew = timingScrewPoint(-1);
+    let springPoints;
     const balanceSpringPoint = (parameter) => {
-      const boundedParameter = THREE.MathUtils.clamp(parameter, 0, 1);
-      const radius = THREE.MathUtils.lerp(
-        springInnerRadius,
-        springOuterRadius,
-        boundedParameter,
-      );
-      const baselineAngle = springTurns * FULL_TURN * boundedParameter;
-      const elasticTwist = balanceAngle * (1 - boundedParameter);
-      const angle = baselineAngle + elasticTwist;
+      springPoints ??= windSpring(balanceAngle);
+      const u = THREE.MathUtils.clamp(parameter, 0, 1);
+      const baselineAngle = springTurns * FULL_TURN * u;
+      const index = u * springSampleCount;
+      const i = Math.min(springSampleCount - 1, Math.floor(index));
+      const position = springPoints[i].clone().lerp(springPoints[i + 1], index - i);
+      const elasticTwist = THREE.MathUtils.euclideanModulo(
+        Math.atan2(position.y, position.x) - baselineAngle + Math.PI, FULL_TURN,
+      ) - Math.PI;
       return {
-        angle,
+        angle: baselineAngle + elasticTwist,
         baselineAngle,
         elasticTwist,
-        parameter: boundedParameter,
-        position: new THREE.Vector3(
-          radius * Math.cos(angle),
-          radius * Math.sin(angle),
-          springPlaneZ,
-        ),
-        radius,
+        parameter: u,
+        position,
+        radius: Math.hypot(position.x, position.y),
       };
     };
 
@@ -369,6 +396,7 @@ function compensationBalance(movement) {
       balanceAngularVelocity,
       balancePhase,
       balanceSpringPoint,
+      armTurn,
       bottomAttachment,
       bottomTimingScrew,
       compensation,
@@ -623,6 +651,10 @@ function compensationBalance(movement) {
       return { angle, parameter, radius };
     },
   );
+  const windSpring = makeSpiralFlexure(springSamples
+    .map(({ angle, radius }) => new THREE.Vector3(
+      radius * Math.cos(angle), radius * Math.sin(angle), springPlaneZ,
+    )));
   const springSegments = Array.from(
     { length: springSampleCount },
     () => {
@@ -700,7 +732,7 @@ function compensationBalance(movement) {
         centers.push(new THREE.Vector2(
           side * state.weightRadius * Math.sin(angle),
           side * state.attachmentRadius * Math.cos(angle),
-        ).rotateAround(new THREE.Vector2(), freeEndAngleOffset * parameter));
+        ).rotateAround(new THREE.Vector2(), state.armTurn(parameter)));
       }
       const normals = centers.map((center, index) => {
         const tangent = centers[Math.min(index + 1, centers.length - 1)]
@@ -712,15 +744,16 @@ function compensationBalance(movement) {
       writeLamina(brass, centers, normals);
       writeLamina(steel, centers, normals);
     }
+    const weightAngle = state.armTurn(1);
     rightWeight.group.position.set(
-      state.weightRadius * Math.cos(freeEndAngleOffset),
-      state.weightRadius * Math.sin(freeEndAngleOffset),
+      state.weightRadius * Math.cos(weightAngle),
+      state.weightRadius * Math.sin(weightAngle),
       0,
     );
     leftWeight.group.position.copy(rightWeight.group.position)
       .multiplyScalar(-1);
-    rightWeight.group.rotation.z = freeEndAngleOffset;
-    leftWeight.group.rotation.z = freeEndAngleOffset;
+    rightWeight.group.rotation.z = weightAngle;
+    leftWeight.group.rotation.z = weightAngle;
     topTimingScrew.group.position.set(
       0,
       state.massProperties.timingScrewRadius,

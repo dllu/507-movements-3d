@@ -462,6 +462,50 @@ function deadbeat289(movement) {
 }
 
 // ---------------------------------------------------------------------------
+// A bent strip in its rotating chord frame. Integrate the small-deflection
+// beam slope as angles on equal material steps, so bending preserves length
+// even at the free tip. A guided end follows the rocker angle. A free end
+// carries a transverse load with zero end moment. Both start square to the
+// fixed clamp. BoxGeometry provides four separate skins and two end caps.
+function clampedStrip({ span, width, z, direction, material, role, free = false }) {
+  const steps = 32;
+  const geometry = new THREE.BoxGeometry(span, width, z[1] - z[0], steps).toNonIndexed();
+  geometry.translate(span / 2, 0, (z[0] + z[1]) / 2);
+  const positions = geometry.attributes.position;
+  const indices = Array.from({ length: positions.count }, (_, i) => {
+    const section = Math.round(positions.getX(i) * steps / span);
+    return positions.getY(i) < 0 ? section : 2 * steps + 1 - section;
+  });
+  const outer = Array.from({ length: 2 * steps + 2 }, () => [0, 0]);
+  geometry.userData.outline = { outer, holes: [], z0: z[0], z1: z[1] };
+  const mesh = tagged(new THREE.Mesh(geometry, material), role);
+  const slope = (u) => free ? 1.5 * u * (2 - u) : u * (4 - 3 * u);
+  let lastAngle;
+  const bend = (angle) => {
+    if (angle === lastAngle) return;
+    lastAngle = angle;
+    const tangent = (u) => direction + angle * (slope(u) - 1);
+    let x = 0, y = 0;
+    for (let i = 0; i <= steps; i++) {
+      const a = tangent(i / steps);
+      const dx = -Math.sin(a) * width / 2, dy = Math.cos(a) * width / 2;
+      outer[i][0] = x - dx;
+      outer[i][1] = y - dy;
+      outer[2 * steps + 1 - i][0] = x + dx;
+      outer[2 * steps + 1 - i][1] = y + dy;
+      const mid = tangent((i + 0.5) / steps);
+      x += span / steps * Math.cos(mid);
+      y += span / steps * Math.sin(mid);
+    }
+    for (let i = 0; i < positions.count; i++) positions.setXY(i, ...outer[indices[i]]);
+    positions.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+  };
+  return { mesh, bend };
+}
+
 // 290: seven-tooth wheel D inside an annular pendulum frame. The frame hangs
 // on a suspension spring C from fixed chops; two plain rectangular pallets
 // A and B project inward from the ring at the horizontal diameter.
@@ -529,7 +573,6 @@ function annular290(movement) {
   const pieces = union([
     [circlePoints([0, 0], ringOuter, 160), circlePoints([0, 0], ringInner, 160)],
     [filletedJoint(248.5, 268, 172, 140, 10, true)],
-    [rect(256, 65, 258.5, 142)],
     [filletedJoint(248.5, 268.5, 390, 640, 14, false)],
     [tab(1)],
     [tab(-1)],
@@ -538,6 +581,8 @@ function annular290(movement) {
   const [frameOuter, ...frameHoles] = pieces[0];
   const bob = circlePoints(P(258.5, 660), 34 * s, 64);
   const bobbed = union([[frameOuter, ...frameHoles], [bob]])[0];
+  let suspension;
+  let frame;
   return pivotedEscapement({
     movement,
     name: 'movement-290-annular-pendulum-escapement',
@@ -566,12 +611,22 @@ function annular290(movement) {
     },
     arbors: [{ center: [0, 0], radius: 9 * s, z0: -0.3, z1: 0.22, role: 'wheel-arbor-D' }],
     extras: (root, materials) => {
-      const chops = plateMesh(rect(247, 38, 265.5, 65), [], -0.16, 0.16, materials.frame, 'fixed-suspension-chops');
+      // C ends just inside the socket, allowing for the small shortening
+      // of the chord without changing the solved pallet motion.
+      frame = materials.rocker;
+      suspension = clampedStrip({ span: 74.04 * s, width: 2.5 * s, z: [-0.09, 0.09],
+        direction: -Math.PI / 2, material: materials.oscillator, role: 'suspension-spring-C' });
+      suspension.mesh.position.copy(frame.position);
+      const chops = plateMesh(rect(247, 38, 265.5, 66), [], -0.16, 0.16, materials.frame, 'fixed-suspension-chops');
       const pin = arborMesh([0, 0], 4.5 * s, P(241, 0)[0], P(277.5, 0)[0], materials.frame, 'chops-pin');
       pin.geometry.rotateY(Math.PI / 2);
       pin.position.set(0, P(0, 50.5)[1], 0);
       const collet = arborMesh([0, 0], 15 * s, 0.09, 0.15, materials.wheel, 'wheel-collet-D');
-      return [chops, pin, collet];
+      return [chops, pin, collet, suspension.mesh];
+    },
+    extraUpdate: () => {
+      suspension.mesh.rotation.z = frame.rotation.z;
+      suspension.bend(frame.rotation.z);
     },
     fit: fitBox(map, [100, 30, 410, 505]),
     plotView: [-2.3, -1.2, 2.3, 1.2],
@@ -825,8 +880,7 @@ function free291(movement) {
   const clampUnit = (v) => Math.max(-1, Math.min(1, v));
   const tCCW = (theta) => Math.asin(clampUnit(theta / balanceAmplitude)) / omega;
   const tCW = (theta) => period / 2 - Math.asin(clampUnit(theta / balanceAmplitude)) / omega;
-  const bendX = 146;
-  const springArm = P(bendX, 0)[0] - springTip[0];
+  const springArm = P(326, 0)[0] - springTip[0];
   const thetaAt = (A) => A - tauUp - lead;
   // Detent rotation about b (clockwise raises d) and passing-spring bend.
   const detentState = (t) => {
@@ -846,7 +900,7 @@ function free291(movement) {
   // The hook k is a bent tab: its post stands at the back of the detent's
   // plane and its lip reaches forward over the passing spring, which runs
   // in front of the post and on past the end of A to the stud.
-  const detentOutline = [P(133, 192), P(326, 194.5), P(326, 151), P(347, 151), P(347, 195.8), P(440, 196), P(440, 202), P(133, 201)];
+  const detentOutline = [P(133, 192), P(326, 194.5), P(326, 151), P(347, 151), P(347, 202), P(133, 201)];
   // Stop d: its bottom on Brown's ink line at y 215, 11 px wide. Brown draws
   // it at x 188-199, but there the roller's periphery (which overlaps the
   // tip circle, as his roller does) caught the tooth under it 0.11 before a
@@ -872,6 +926,7 @@ function free291(movement) {
   balance.position.set(O[0], O[1], 0);
   const passing = new THREE.Group();
   passing.name = 'light-passing-spring';
+  let mainLeaf, passingLeaf;
   return pivotedEscapement({
     movement,
     name: 'movement-291-arnold-free-escapement',
@@ -920,7 +975,6 @@ function free291(movement) {
       const stop = plateMesh(localB(stopD), [], wheelZ[0], frontZ[1], detentMaterial, 'stop-d-under-detent');
       materials.rocker.add(stop);
       materials.rocker.add(plateMesh(localB([P(133, 178), P(137, 178), P(137, 192.5), P(133, 192.5)]), [], frontZ[0], springZ[0] - 0.015, detentMaterial, 'hook-k-post'));
-      materials.rocker.add(plateMesh(localB([P(133, 178), P(146, 178), P(146, 181.8), P(133, 181.8)]), [], frontZ[0], springZ[1] + 0.02, detentMaterial, 'hook-k-lip'));
       balance.add(
         // Roller and collet are fast on the arbor: their bores fit it (the
         // arbor mesh is turned 0.006 under its nominal 5 px radius).
@@ -938,13 +992,24 @@ function free291(movement) {
         [a[0] + n[0], a[1] + n[1]], [bEnd[0] + n[0], bEnd[1] + n[1]],
         [bEnd[0] - n[0], bEnd[1] - n[1]], [a[0] - n[0], a[1] - n[1]],
       ];
-      // The passing spring is held in stud i and passes under the lip of k;
-      // bent down by the stud, only its free end beyond k flexes.
+      // The lip's bearing face follows the upper edge of the resting leaf.
+      const lipFace = (x) => {
+        const [px, py] = along(P(x, 0)[0]);
+        return [px, py + halfThick * len / dir[0] + 0.01 * s];
+      };
+      materials.rocker.add(plateMesh(localB([P(133, 178), P(146, 178), lipFace(146), lipFace(133)]),
+        [], frontZ[0], springZ[1] + 0.02, detentMaterial, 'hook-k-lip'));
+      // A bends between b and i. The lip of k only backs the light spring
+      // on lift. On return it is free to bend all the way from i to a.
+      mainLeaf = clampedStrip({ span: 93.04 * s, width: 6 * s, z: frontZ,
+        direction: Math.PI, material: detentMaterial, role: 'detent-flexure-b-i' });
       const face = along(P(326, 0)[0]);
-      const bend = along(P(bendX, 0)[0]);
-      passing.position.set(bend[0] - b[0], bend[1] - b[1], 0);
-      passing.add(plateMesh(strip(springTip, bend).map(([x, y]) => [x - bend[0], y - bend[1]]), [], springZ[0], springZ[1], detentMaterial, 'light-passing-spring-i-k'));
-      materials.rocker.add(plateMesh(localB(strip(bend, face)), [], springZ[0], springZ[1], detentMaterial, 'light-passing-spring-held-length'));
+      passingLeaf = clampedStrip({ span: Math.hypot(face[0] - springTip[0], face[1] - springTip[1]),
+        width: 2 * halfThick, z: springZ, direction: Math.atan2(-dir[1], -dir[0]),
+        material: detentMaterial, role: 'light-passing-spring-i-k', free: true });
+      passing.position.set(face[0] - b[0], face[1] - b[1], 0);
+      passing.add(passingLeaf.mesh);
+      materials.rocker.add(mainLeaf.mesh);
       materials.rocker.add(plateMesh(localB(strip(along(P(347, 0)[0]), springEnd)), [], springZ[0], springZ[1], detentMaterial, 'passing-spring-end-f'));
       materials.rocker.add(passing);
       // A is screwed into b: the block's face stands at A's root (x 440).
@@ -955,7 +1020,10 @@ function free291(movement) {
     },
     extraUpdate: (t) => {
       balance.rotation.z = balanceAngle(t);
-      passing.rotation.z = detentState(t).spring;
+      const { detent, spring } = detentState(t);
+      passing.rotation.z = spring;
+      mainLeaf.bend(detent);
+      passingLeaf.bend(spring);
     },
     fit: fitBox(map, [20, 140, 500, 455]),
     plotView: [-2.2, -0.2, 1.4, 3.4],

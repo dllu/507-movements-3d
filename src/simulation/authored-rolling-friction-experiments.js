@@ -1,3 +1,4 @@
+import { makeSpiralFlexure } from './spiral-flexure.js';
 import * as THREE from 'three';
 import {correctRollerParts} from './roller-working-parts.js';
 import {flatBeltGeometry} from './belt-geometry.js';
@@ -279,26 +280,14 @@ function rollingCarriageFrictionExperiment(movement) {
     }
     return { fraction: 0, phaseRate: 0 };
   };
-  const springPointsAtDeflection = (deflection) => {
-    const points = [];
-    for (let index = 0; index < springSampleCount; index += 1) {
-      const progress = index / (springSampleCount - 1);
-      const radius = THREE.MathUtils.lerp(
-        spiralInnerRadius,
-        spiralOuterRadius,
-        progress,
-      );
-      const angle = pointerReferenceAngle
-        + spiralTurns * FULL_TURN * progress
-        + deflection * (1 - progress);
-      points.push(new THREE.Vector3(
-        indicatorCenter.x + Math.cos(angle) * radius,
-        indicatorCenter.y + Math.sin(angle) * radius,
-        spiralPlaneZ,
-      ));
-    }
-    return points;
-  };
+  const windSpring = makeSpiralFlexure(Array.from({ length: springSampleCount }, (_, i) => {
+    const progress = i / (springSampleCount - 1);
+    const radius = THREE.MathUtils.lerp(spiralInnerRadius, spiralOuterRadius, progress);
+    const angle = pointerReferenceAngle + spiralTurns * FULL_TURN * progress;
+    return new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
+  }));
+  const springPointsAtDeflection = (deflection) =>
+    windSpring(deflection).map(point => point.add(spiralCenter));
 
   const stateAtTime = (time) => {
     const periodicTime = THREE.MathUtils.euclideanModulo(

@@ -1,7 +1,7 @@
 import {correctReciprocatingCordParts} from './reciprocating-cord-working-parts.js';
 import * as THREE from 'three';
 import { boredLatheGeometry } from './bored-lathe-geometry.js';
-import {plate, capsule, circle, poly, polygonClipping as clip} from './finite-plate-geometry.js';
+import {plate, circle, poly, polygonClipping as clip} from './finite-plate-geometry.js';
 import {
   PALETTE,
   makeDynamicLink,
@@ -169,21 +169,30 @@ function makeSawAssembly({
   upperCrossPin.userData.role = 'upper-guide-block-cross-pin';
   saw.add(upperCrossPin);
 
-  const springStem = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, springAttachmentY - upperBlockTop, depth * 0.48),
-    bladeMaterial,
+  // The leaf projects through the top of the blade in the plate.
+  // A pivoting, slotted eye lets it slide as the loaded span lengthens.
+  const stemProfile = clip.difference(
+    clip.union(
+      poly([[-0.06, upperBlockTop], [0.06, upperBlockTop],
+        [0.06, springAttachmentY], [-0.06, springAttachmentY]]),
+      poly(circle([0, springAttachmentY], 0.06, 40)),
+    ),
+    poly(circle([0, springAttachmentY], 0.042, 32)),
   );
-  springStem.position.y = (upperBlockTop + springAttachmentY) / 2;
-  springStem.userData.role =
-    'slender-upper-blade-extension-to-flexing-spring';
+  const springStem = new THREE.Mesh(plate(stemProfile, -0.195, -0.085), bladeMaterial);
+  springStem.userData.role = 'slender-upper-blade-extension-to-flexing-spring';
   saw.add(springStem);
-  const springAttachment = cylinderAlongZ(
-    0.10,
-    depth * 1.18,
-    darkBladeMaterial,
-    24,
+  // Extruded through x. The slot is .156 wide by .077 high around a
+  // .150 by .075 strip. Its short journal runs behind the slot.
+  const rectangle = (x, y) => poly([[-x, -y], [x, -y], [x, y], [-x, y]]);
+  const eye = clip.difference(rectangle(0.115, 0.10), rectangle(0.078, 0.0385));
+  const springAttachment = new THREE.Mesh(
+    plate(eye, -0.085, 0.085).rotateY(Math.PI / 2), darkBladeMaterial,
   );
-  springAttachment.position.y = springAttachmentY;
+  springAttachment.position.set(0, springAttachmentY, 0.05);
+  const pin = cylinderAlongZ(0.040, 0.145, darkBladeMaterial, 32);
+  pin.position.z = -0.115 - 0.145 / 2;
+  springAttachment.add(pin);
   springAttachment.userData.role = 'moving-upper-spring-attachment';
   saw.add(springAttachment);
 
@@ -212,71 +221,44 @@ function makeSawAssembly({
   return markShadows(saw);
 }
 
-// One continuous leaf, regenerated along the elastic line each frame.  It is
-// trimmed to butt against the blade's attachment pin and the clamp boss
-// rather than running through their centres.
-class TrimmedCurve extends THREE.Curve {
-  constructor(curve, start, end) {
-    super();
-    this.curve = curve;
-    this.start = start;
-    this.end = end;
-  }
-
-  getPoint(parameter, target = new THREE.Vector3()) {
-    return this.curve.getPoint(
-      this.start + (this.end - this.start) * parameter,
-      target,
-    );
-  }
-}
-
-function trimParameter(curve, fromEnd, radius) {
-  // Bisect for the curve parameter at `radius` from the chosen end point.
-  const anchor = curve.getPoint(fromEnd ? 1 : 0);
-  let inside = fromEnd ? 1 : 0;
-  let outside = 0.5;
-  for (let index = 0; index < 50; index += 1) {
-    const middle = (inside + outside) / 2;
-    if (curve.getPoint(middle).distanceTo(anchor) < radius) inside = middle;
-    else outside = middle;
-  }
-  return outside;
-}
-
-function makeFlexibleSpringLeaf({
-  color,
-  depth,
-  fixedEndRadius,
-  movingEndRadius,
-  thickness,
-}) {
+function makeFlexibleSpringLeaf() {
   const leaf = makeDynamicMovingBelt(new THREE.LineCurve3(
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(1, 0, 0),
   ), {
     closed: false,
-    color,
+    color: PALETTE.brass,
     markerCount: 0,
-    thickness,
+    thickness: 0.075,
     tubularSegments: 256,
-    width: depth,
-    widthDirection: new THREE.Vector3(0, 0, 1),
+    width: 0.15,
   });
   leaf.userData.role =
     'single-flexing-upper-leaf-spring-maintaining-blade-tension';
   leaf.userData.mesh.userData.role = 'continuous-flexing-leaf-spring-body';
-  const setLeafCurve = leaf.userData.setCurve;
-  leaf.userData.setCurve = (curve) => {
-    setLeafCurve(new TrimmedCurve(
-      curve,
-      trimParameter(curve, false, movingEndRadius),
-      trimParameter(curve, true, fixedEndRadius),
-    ));
-    leaf.userData.currentCurve = curve;
-    leaf.userData.currentLength = curve.getLength();
-  };
   return markShadows(leaf);
+}
+
+// A straight overhang and the short turned-up end in Brown's plate.
+// The portion beyond the eye pays out exactly the arc length taken up
+// by the bending cantilever. The eye turns with the unloaded tangent.
+function fullLeafPath(curve, materialLength) {
+  const angle = Math.atan(1.5 * curve.deflection / curve.span);
+  const tangent = new THREE.Vector3(Math.cos(angle), Math.sin(angle), 0);
+  const normal = new THREE.Vector3(-tangent.y, tangent.x, 0);
+  const lip = new THREE.QuadraticBezierCurve3(
+    tangent.clone().multiplyScalar(-0.085).addScaledVector(normal, 0.046),
+    tangent.clone().multiplyScalar(-0.060),
+    new THREE.Vector3(),
+  );
+  const overhang = materialLength - curve.getLength();
+  const start = curve.movingEnd.clone().addScaledVector(tangent, lip.getLength() - overhang);
+  for (const point of [lip.v0, lip.v1, lip.v2]) point.add(start);
+  const path = new THREE.CurvePath();
+  path.add(lip);
+  path.add(new THREE.LineCurve3(start, curve.movingEnd));
+  path.add(curve);
+  return { angle, overhang, path };
 }
 
 // Brown draws the upper spring as one straight leaf clamped level at its
@@ -318,7 +300,7 @@ function gigSawWithTensionSpring(movement) {
 
   // The official canvas model supplies a dimensionless construction.  This
   // implementation independently solves its exact crank-circle/slider
-  // intersection and its point-circle tangent leaf-spring route.
+  // intersection. The spring follows the engraving’s level clamp.
   const sourceScale = 0.255;
   const originY = -2.25;
   const sourceCrankWheelRadius = 4;
@@ -350,8 +332,9 @@ function gigSawWithTensionSpring(movement) {
   // Brown draws the leaf straight with the crank pin level, the pose at t=0.
   const sliderAtSourcePose = originY
     + Math.sqrt(connectingRodLength ** 2 - crankRadius ** 2);
+  const clampRadius = 0.13;
   const springFixedEnd = new THREE.Vector3(
-    13.121157 * sourceScale,
+    13.121157 * sourceScale - clampRadius,
     sliderAtSourcePose + springAttachmentY,
     0.33,
   );
@@ -483,21 +466,17 @@ function gigSawWithTensionSpring(movement) {
   sawAssembly.position.z = 0.28;
   root.add(sawAssembly);
 
-  const flexingSpring = makeFlexibleSpringLeaf({
-    color: PALETTE.brass,
-    depth: 0.15,
-    fixedEndRadius: 0.13,
-    movingEndRadius: 0.10,
-    thickness: 0.075,
-  });
+  const flexingSpring = makeFlexibleSpringLeaf();
+  const springMaterialLength = springFixedEnd.x + 0.320;
   root.add(flexingSpring);
   const springFixedBoss = cylinderAlongZ(
-    0.13,
+    clampRadius,
     0.72,
     darkMaterial,
     28,
   );
   springFixedBoss.position.copy(springFixedEnd);
+  springFixedBoss.position.x += clampRadius;
   springFixedBoss.userData.role = 'fixed-right-hand-anchor-of-leaf-spring';
   root.add(springFixedBoss);
 
@@ -554,6 +533,8 @@ function gigSawWithTensionSpring(movement) {
       sliderY,
       spring: {
         curve: springCurve,
+        material: fullLeafPath(springCurve, springMaterialLength),
+        materialLength: springMaterialLength,
         extension: springExtension,
         fixedEnd: springFixedEnd.clone(),
         forceProxy: springRateProxy * springExtension,
@@ -571,7 +552,10 @@ function gigSawWithTensionSpring(movement) {
     connectingRod.userData.start = state.crankPin.clone();
     connectingRod.userData.end = state.wrist.clone();
     sawAssembly.position.set(0, state.sliderY, 0.28);
-    flexingSpring.userData.setCurve(state.spring.curve);
+    sawAssembly.userData.springAttachment.rotation.z = state.spring.material.angle;
+    flexingSpring.userData.setCurve(state.spring.material.path);
+    flexingSpring.userData.currentCurve = state.spring.curve;
+    flexingSpring.userData.currentLength = state.spring.length;
     root.userData.contacts = {
       connectingRodToSawWrist: {
         closed: true,
@@ -622,7 +606,7 @@ function gigSawWithTensionSpring(movement) {
       noGate:
         'Only the narrow blade and its two sliding blocks reciprocate; the separated upper/lower guide cheeks and work table are fixed.',
       sawRigidity:
-        'Lower wrist block, toothed blade, upper block, stem, and spring attachment translate as one straight rigid assembly.',
+        'Lower wrist block, toothed blade, upper block and stem translate together. The top eye swivels on the stem, allowing the fixed-length leaf to slip through it.',
     },
     degreesOfFreedom: {
       dependentCoordinates: [
@@ -659,6 +643,7 @@ function gigSawWithTensionSpring(movement) {
       lowerGuideTop,
       sourceScale,
       springAttachmentY,
+      springMaterialLength,
       springFixedEnd: springFixedEnd.clone(),
       springPreloadExtension,
       sliderHighY,

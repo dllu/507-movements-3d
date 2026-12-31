@@ -448,7 +448,7 @@ test('movement 357 renderer closes every rotating and stationary linkage', () =>
     vectorNear(blocks.springL.position, geometry.springLowerAnchor,
       0, `spring-L fixed anchor ${fraction}`);
     near(blocks.springL.children[0].geometry.parameters.path.getPoint(1).distanceTo(
-      blocks.springL.children[0].geometry.parameters.path.getPoint(0)), state.springVisualLength, 2e-15,
+      blocks.springL.children[0].geometry.parameters.path.getPoint(0)), state.springVisualLength - 0.195 - 0.10, 2e-15,
       `rendered spring-L length ${fraction}`);
     near(data.contacts.universalJoint.centerError, 0, 2e-15,
       `reported Cardan center ${fraction}`);

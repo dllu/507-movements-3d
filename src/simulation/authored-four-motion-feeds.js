@@ -1,3 +1,4 @@
+import { makeSpringRackCoil } from './spring-rack-coil.js';
 import * as THREE from 'three';
 import {circle, plate, poly, polygonClipping, ring} from './finite-plate-geometry.js';
 import {sphereFaceSupport} from './sphere-face-support.js';
@@ -204,34 +205,6 @@ class SampledCamFaceCurve3 extends THREE.Curve {
     return target.copy(this.points[index]).lerp(
       this.points[nextIndex],
       coordinate - Math.floor(coordinate),
-    );
-  }
-
-  getPointAt(parameter, target = new THREE.Vector3()) {
-    return this.getPoint(parameter, target);
-  }
-}
-
-class UnitHorizontalSpringCurve3 extends THREE.Curve {
-  constructor(length, radius, turns) {
-    super();
-    this.length = length;
-    this.radius = radius;
-    this.turns = turns;
-  }
-
-  getPoint(parameter, target = new THREE.Vector3()) {
-    // A plain helix end to end: its end coils bear on the leg and the stop.
-    // (Straight axial leads that jumped out to the coil radius twisted the
-    // tube's frames and inverted its shading.)
-    // The end coils stop one wire radius short of the leg and the stop, so
-    // they bear on their faces.
-    const angle = FULL_TURN * this.turns * parameter;
-    const wire = 0.035;
-    return target.set(
-      wire + (this.length - 2 * wire) * parameter,
-      this.radius * Math.cos(angle),
-      this.radius * Math.sin(angle),
     );
   }
 
@@ -687,15 +660,13 @@ function fourMotionFeed(movement) {
 
   // Coil radius 0.11: the coils (0.145 outside) stay within the stop's
   // face and clear of the strap above it.
-  const springCurve = new UnitHorizontalSpringCurve3(
-    springBaseLength,
-    0.11,
-    8,
-  );
-  const returnSpring = new THREE.Mesh(
-    new THREE.TubeGeometry(springCurve, 144, 0.035, 8, false),
-    springMaterial,
-  );
+  const wireRadius = 0.035;
+  const coil = makeSpringRackCoil({
+    turns: 8, radius: 0.11, wireRadius, referenceSpan: springBaseLength - 2 * wireRadius,
+    segments: 256, sides: 12,
+  });
+  const returnSpring = new THREE.Mesh(coil.geometry, springMaterial);
+  returnSpring.rotation.z = -Math.PI / 2;
   returnSpring.position.set(springCarrierLocalX, springY, 0);
   returnSpring.userData.role =
     'preloaded-carrier-return-spring-pushing-bar-A-rearward';
@@ -898,7 +869,7 @@ function fourMotionFeed(movement) {
     );
     feedBarB.rotation.z = state.rockerAngle;
     returnSpring.position.x = state.carrierX + springCarrierLocalX;
-    returnSpring.scale.x = state.springLength / springBaseLength;
+    coil.update(0, state.springLength, 0, 0);
     root.userData.contacts = {
       axialCamToCarrierProjection: {
         active: true,

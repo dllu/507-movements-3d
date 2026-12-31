@@ -4,7 +4,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boredLatheGeometry } from './bored-lathe-geometry.js';
 import { makeBoredPlanarLink } from './bored-planar-link.js';
 import { bevelToothGeometry, bevelBodyGeometry } from './bevel-geometry.js';
-import { tubePathUpdater } from './update-tube-path.js';
 import { makeBeam, matte, PALETTE, markShadows } from './primitives.js';
 const Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
 const replace=(mesh,g)=>{mesh.geometry.dispose();mesh.geometry=g;};
@@ -142,9 +141,6 @@ export function correctAndersonGovernor(root,update){
  const hingeSpokes=[-1,1].flatMap(side=>[[new THREE.Vector3(0,0,side*.53),new THREE.Vector3(.36,0,side*.45)],[new THREE.Vector3(.36,0,side*.45),new THREE.Vector3(.40,0,side*.21)]].map(([a,c])=>{const spoke=makeBeam(a,c,{color:PALETTE.driver,thickness:.07,depth:.07});b.tiltGroup.add(spoke);return spoke;}));
  p.pairs.push([neck,neckBearing],[b.spiderHub,inputNeck],[b.spiderHub,neck],[b.inputShaft,b.spiderHub],[b.outputShaft,b.spiderHub]);
  for(const moving of[b.spiderInputTrunnion,b.spiderOutputTrunnion,...b.inputYokeEyes,...b.outputYokeEyes,b.outputShaft,b.rotorDisk])p.pairs.push([moving,hingeRing]);
- const coil=b.springL.children[0],path=new class extends THREE.Curve{constructor(){super();this.length=4;this.arcLengthDivisions=512;}getPoint(t,p=new THREE.Vector3()){const r=(t===0||t===1)?0:.105*Math.sin(Math.PI*t)**.35,a=t*12*2*Math.PI;return p.set(r*Math.cos(a),t*this.length,r*Math.sin(a));}}();
- replace(coil,new THREE.TubeGeometry(path,384,.027,16,false));const refill=tubePathUpdater(coil.geometry);
- b.springL.userData.setEndpoints=(start,end)=>{const delta=end.clone().sub(start);b.springL.position.copy(start);b.springL.quaternion.setFromUnitVectors(Y,delta.clone().normalize());b.springL.scale.setScalar(1);path.length=delta.length();path.updateArcLengths();refill(path);};
  b.hingeBearings.forEach((h,i)=>{bore(h,.17,.18,.079);p.pairs.push([b.hingePins[i],h]);});
  bore(b.outputBearingCollar,.19,.26,.081);p.pairs.push([b.outputShaft,b.outputBearingCollar]);
  bore(b.valveRodGuide,.14,.34,.081);p.pairs.push([b.valveRodD,b.valveRodGuide]);

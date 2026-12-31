@@ -1,3 +1,4 @@
+import { makeSpiralFlexure } from './spiral-flexure.js';
 import * as THREE from 'three';
 import {
   PALETTE,
@@ -176,15 +177,17 @@ function makeVoluteRibbon({
   geometry.setAttribute('normal', normalAttribute);
   geometry.setIndex(indices);
 
-  const centers = Array.from(
-    { length: sampleCount },
-    () => new THREE.Vector2(),
-  );
-  const spiralFraction = 0.84;
-  const span = turns * FULL_TURN;
-  const endAngle = Math.PI / 2;
-  const startAngle = endAngle - span;
-  const tailStart = new THREE.Vector2(), tailOut = new THREE.Vector2(), tailIn = new THREE.Vector2();
+  // Wind directly to the underside of A. A return curl from above the
+  // stud would cut back through the preceding turn. Lower the volute centre
+  // so the last turn terminates on the stud, and let the eye turn freely.
+  const attachmentY = slideRadius - slideHalfHeight + 0.015;
+  const centerY = attachmentY - outerRadius;
+  const bend = makeSpiralFlexure(Array.from({length: sampleCount}, (_, i) => {
+    const u = i / (sampleCount - 1);
+    const radius = THREE.MathUtils.lerp(innerRadius, outerRadius, u);
+    const angle = Math.PI / 2 + turns * FULL_TURN * (u - 1);
+    return new THREE.Vector3(radius * Math.cos(angle), centerY + radius * Math.sin(angle), 0);
+  }), {pinned: true});
   const half = thickness / 2;
   const setVertex = (vertex, x, y, z, nx, ny, nz) => {
     positions.set([x, y, z], vertex * 3);
@@ -192,44 +195,8 @@ function makeVoluteRibbon({
   };
 
   const update = (advance) => {
-    const twist = Math.asin(THREE.MathUtils.clamp(
-      advance / outerRadius,
-      -0.98,
-      0.98,
-    ));
-    const outerEnd = new THREE.Vector2(
-      -outerRadius * Math.sin(twist),
-      outerRadius * Math.cos(twist),
-    );
-    const attachment = new THREE.Vector2(
-      -advance,
-      slideRadius - slideHalfHeight + 0.015,
-    );
-    for (let index = 0; index < sampleCount; index += 1) {
-      const u = index / (sampleCount - 1);
-      if (u <= spiralFraction) {
-        const v = u / spiralFraction;
-        const radius = THREE.MathUtils.lerp(innerRadius, outerRadius, v);
-        const angle = startAngle + span * v + twist * v ** 2;
-        centers[index].set(
-          radius * Math.cos(angle),
-          radius * Math.sin(angle),
-        );
-      } else {
-        // The tail curls smoothly from the volute's end (leaving along the
-        // spiral) down to the slide's lower edge (arriving heading +x), a
-        // cubic Bezier, so the strip never folds on itself.
-        const t = (u - spiralFraction) / (1 - spiralFraction), m = 1 - t;
-        const a = endAngle + twist;
-        tailStart.set(outerRadius * Math.cos(a), outerRadius * Math.sin(a));
-        tailOut.set(-Math.sin(a), Math.cos(a)).multiplyScalar(0.14).add(tailStart);
-        tailIn.set(attachment.x - 0.14, attachment.y);
-        centers[index].set(
-          m ** 3 * tailStart.x + 3 * m * m * t * tailOut.x + 3 * m * t * t * tailIn.x + t ** 3 * attachment.x,
-          m ** 3 * tailStart.y + 3 * m * m * t * tailOut.y + 3 * m * t * t * tailIn.y + t ** 3 * attachment.y,
-        );
-      }
-    }
+    const attachment = new THREE.Vector3(-advance, attachmentY, 0);
+    const centers = bend(0, attachment);
     const edges = [];
     for (let index = 0; index < sampleCount; index += 1) {
       const previous = centers[Math.max(0, index - 1)];
@@ -268,11 +235,12 @@ function makeVoluteRibbon({
     }
     positionAttribute.needsUpdate = true;
     normalAttribute.needsUpdate = true;
+    geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     return {
       attachment,
-      outerEnd,
-      twist,
+      outerEnd: attachment,
+      twist: Math.atan2(advance, outerRadius),
     };
   };
 
@@ -459,7 +427,8 @@ function brownellDeadCenterCrank(movement) {
   faceplate.add(voluteSpring);
   const springAnchor = cylinderAlongZ(.045,.15,inkMaterial);
   const anchorAngle = Math.PI/2-springTurns*FULL_TURN;
-  springAnchor.position.set(.21*Math.cos(anchorAngle),.21*Math.sin(anchorAngle),.18);
+  springAnchor.position.set(.21 * Math.cos(anchorAngle),
+    crankRadius - slideHalfHeight + .015 - springOuterRadius + .21 * Math.sin(anchorAngle), .18);
   faceplate.add(springAnchor);
   const springSlideAttachment = cylinderAlongZ(.045,.14,inkMaterial);
   springSlideAttachment.position.set(0,crankRadius-slideHalfHeight+.015,.27);
@@ -657,7 +626,7 @@ function brownellDeadCenterCrank(movement) {
       slideAdvance,
       slideLaw,
       slideVelocity,
-      springDeflectionAngle: Math.asin(slideAdvance / springOuterRadius),
+      springDeflectionAngle: Math.atan2(slideAdvance, springOuterRadius),
       springReturnActive:
         slideLaw.stage === 'volute-spring-return-to-stop',
       treadleAngle,

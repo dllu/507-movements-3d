@@ -1228,37 +1228,36 @@ function seabedTriggeredSoundingWeight(movement) {
   const springBowSamples = 30;
   const springCurlSamples = 16;
   const springSamples = springBowSamples + springCurlSamples;
-  const springCenterline = (catchAngle) => {
-    const along = rotateVector2(
-      upperArmDirection.clone().multiplyScalar(springBearingDistance),
-      catchAngle,
-    ).add(pivot);
+  // The rolled end keeps its turn and radius. As the arm swings, the
+  // bearing slides along it to take up the change in reach of the bow.
+  const springBow = (catchAngle, distance) => {
+    const along = rotateVector2(upperArmDirection.clone().multiplyScalar(distance), catchAngle).add(pivot);
     const normal = rotateVector2(upperArmRightNormal, catchAngle);
     const curlCenter = along.clone().addScaledVector(
       normal,
       upperArmHalfWidth + springCurlRadius + springThickness / 2
         + springBearingClearance,
     );
-    const curlStart = curlCenter.clone().add(
-      new THREE.Vector2(springCurlRadius, 0),
+    const curlStart = curlCenter.clone().add(new THREE.Vector2(springCurlRadius, 0));
+    const bow = new THREE.CubicBezierCurve(
+      springAnchor, springAnchor.clone().addScaledVector(springAnchorTangent, 0.3),
+      curlStart.clone().add(new THREE.Vector2(0, 0.34)), curlStart,
     );
-    const c1 = springAnchor.clone().addScaledVector(springAnchorTangent, 0.3);
-    const c2 = curlStart.clone().add(new THREE.Vector2(0, 0.34));
-    const points = [];
-    for (let i = 0; i < springBowSamples; i += 1) {
-      const u = i / springBowSamples;
-      const v = 1 - u;
-      points.push(new THREE.Vector2(
-        v ** 3 * springAnchor.x + 3 * v * v * u * c1.x
-          + 3 * v * u * u * c2.x + u ** 3 * curlStart.x,
-        v ** 3 * springAnchor.y + 3 * v * v * u * c1.y
-          + 3 * v * u * u * c2.y + u ** 3 * curlStart.y,
-      ));
+    bow.arcLengthDivisions = springBowSamples;
+    return { bow, curlCenter, bearing: along.addScaledVector(normal, upperArmHalfWidth) };
+  };
+  const bowLength = springBow(0, springBearingDistance).bow.getLength();
+  const curlEnd = Math.atan2(-upperArmRightNormal.y, -upperArmRightNormal.x) - 0.9;
+  const springCenterline = (catchAngle) => {
+    let low = springBearingDistance - 0.25, high = springBearingDistance;
+    for (let i = 0; i < 17; i += 1) {
+      const mid = (low + high) / 2;
+      if (springBow(catchAngle, mid).bow.getLength() > bowLength) low = mid;
+      else high = mid;
     }
-    // The curl runs on past its bearing point, which faces the arm.
-    const bearingAngle = Math.atan2(-normal.y, -normal.x);
-    const curlEnd = (bearingAngle > 0 ? bearingAngle - FULL_TURN : bearingAngle)
-      - 0.9;
+    const { bow, curlCenter, bearing } = springBow(catchAngle, high);
+    const points = bow.getSpacedPoints(springBowSamples);
+    points.pop(); // shared with the first sample of the roll
     for (let i = 0; i < springCurlSamples; i += 1) {
       const angle = curlEnd * i / (springCurlSamples - 1);
       points.push(new THREE.Vector2(
@@ -1266,7 +1265,7 @@ function seabedTriggeredSoundingWeight(movement) {
         curlCenter.y + springCurlRadius * Math.sin(angle),
       ));
     }
-    return { bearing: along.addScaledVector(normal, upperArmHalfWidth), points };
+    return { bearing, points };
   };
   // A closed, welded strip: four corners per sample, four side faces and
   // two end caps.

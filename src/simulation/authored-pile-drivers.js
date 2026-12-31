@@ -488,7 +488,9 @@ function pileDriverReleasingHooks(movement) {
   // reads as a steel part, not an ink line; the centreline is raised by the
   // added half-thickness so it still seats on the V.
   const SPRING_HALF = 2.4;
-  const springRightArm = [[0, 23.4], [11, 32.1], [25, 43.3], [41, 52.8], [55, 62.8], [63.5, 73.8], [67, 84.8], [66.6, 90.8]];
+  // The free tips slide up as the jaws close in. Leave headroom under the
+  // crossbar at y = 94 throughout that stroke.
+  const springRightArm = [[0, 23.4], [11, 32.1], [25, 43.3], [41, 52.8], [55, 62.8], [63.5, 73.8], [67, 83.8]];
   const springRest = (() => {
     const pts = [...springRightArm.slice(1).map(([x, y]) => [-x, y]).reverse(), ...springRightArm];
     const curve = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal');
@@ -500,15 +502,27 @@ function pileDriverReleasingHooks(movement) {
     const length = [0];
     for (let i = 1; i < count; i += 1) length.push(length[i - 1] + Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1]));
     const u = samples.map((_, i) => Math.abs(length[i] - length[mid]) / (length[count - 1] - length[mid]));
-    return { samples, u, count, mid };
+    const armLength = length[count - 1] - length[mid];
+    return { samples, u, count, mid, armLength };
   })();
-  // A cantilever carrying an end load: deflection shape (3u^2 - u^3) / 2
-  // keeps the seat and its tangent fixed.
-  const springShape = (u) => (3 * u * u - u * u * u) / 2;
-  const springCenterline = (dx) => springRest.samples.map(([x, y], i) => {
-    const w = springShape(springRest.u[i]) * dx;
-    return [x + (x >= 0 ? w : -w), y];
-  });
+  // Integrate the slope of an end-loaded cantilever, rotating each segment
+  // instead of scaling its horizontal projection. This keeps the V seat,
+  // its tangent and the material length of both arms fixed.
+  const bent = springRest.samples.map((p) => [...p]);
+  const springCenterline = (dx) => {
+    const { samples, u, count, mid, armLength } = springRest;
+    for (let i = mid + 1; i < count; i += 1) {
+      const s = (u[i] + u[i - 1]) / 2;
+      const angle = -1.5 * dx * s * (2 - s) / armLength;
+      const c = Math.cos(angle), t = Math.sin(angle);
+      const x = samples[i][0] - samples[i - 1][0], y = samples[i][1] - samples[i - 1][1];
+      bent[i][0] = bent[i - 1][0] + x * c - y * t;
+      bent[i][1] = bent[i - 1][1] + x * t + y * c;
+      bent[2 * mid - i][0] = -bent[i][0];
+      bent[2 * mid - i][1] = bent[i][1];
+    }
+    return bent;
+  };
   const springOutline = (dx) => {
     const c = springCenterline(dx);
     const left = [], right = [];
@@ -542,11 +556,10 @@ function pileDriverReleasingHooks(movement) {
   };
   const touchStart = springRest.mid + Math.round(0.55 * springRest.mid);
   const springTouches = (dx, phi) => {
-    const c = springRest.samples, n = springRest.count;
+    const c = springCenterline(dx), n = springRest.count;
     const cosine = Math.cos(-phi), sine = Math.sin(-phi);
-    const at = (i) => [c[i][0] + springShape(springRest.u[i]) * dx, c[i][1]];
     for (let i = touchStart; i < n; i += 2) {
-      const p = at(i), a = at(Math.max(0, i - 1)), b = at(Math.min(n - 1, i + 1));
+      const p = c[i], a = c[i - 1], b = c[Math.min(n - 1, i + 1)];
       const tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty);
       for (const side of [1, -1]) {
         const x = p[0] - side * SPRING_HALF * ty / l - PIVOT_X, y = p[1] + side * SPRING_HALF * tx / l;

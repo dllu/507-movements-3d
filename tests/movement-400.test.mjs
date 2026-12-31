@@ -321,9 +321,10 @@ test('movement 400 update binds the cam, fork pivot, feed bar, and stretched ret
       'rendered feed-bar pivot y');
     near(blocks.feedBarB.rotation.z, expected.rockerAngle, 0,
       'rendered feed-bar angle');
-    near(blocks.returnSpring.scale.x,
-      expected.springLength / geometry.springBaseLength, 0,
-      'rendered spring stretch');
+    near(blocks.returnSpring.scale.x, 1, 0, 'unscaled wire');
+    const coil = blocks.returnSpring.geometry.userData.coil;
+    near(coil.top - coil.bottom, expected.springLength, 0, 'distance between spring seats');
+    near(coil.currentLength, coil.referenceLength, 1e-12, 'constant wire length');
     near(data.contacts.radialCamToBarB.residual, 0, 3e-16,
       'reported radial contact');
     near(data.contacts.axialCamToCarrierProjection.residual, 0, 1e-12,

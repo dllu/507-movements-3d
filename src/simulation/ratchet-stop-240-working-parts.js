@@ -1,3 +1,5 @@
+import { leafPlateGeometry } from './leaf-plate-geometry.js';
+import { bentPlateLeaf } from './bent-plate-leaf.js';
 import * as THREE from 'three';
 import paths from './baked/ratchet-stop-240-paths.js';
 import {stop240Contact,stop240Radius} from './ratchet-stop-240-contact.js';
@@ -104,29 +106,44 @@ export function stopC240(stop,profile,tipRadius,g){
 // The band's course is traced from the plate (pixels): the lower run up from
 // the leaf, the loop at the right and the upper run back to C.
 export const S240_PLATE=[[300,430],[345,421],[362,404],[348,392],[300,396],[250,402]];
-export function sLever240(stop,joint,g){
+function springLine240(stop,joint,g){
  const P=stop.pivot,plateToLocal=([x,y])=>new THREE.Vector2((x-g.sourceImageCenter.x)*g.sourceScale-P.x,(g.sourceImageCenter.y-y)*g.sourceScale-P.y);
  const control=[new THREE.Vector2(0,0),...S240_PLATE.map(plateToLocal),joint.clone()];
  const curve=new THREE.CatmullRomCurve3(control.map(p=>new THREE.Vector3(p.x,p.y,0)),false,'centripetal'),pts=curve.getSpacedPoints(120).map(p=>new THREE.Vector2(p.x,p.y));
+ return pts;
+}
+function springEdges240(pts) {
  const start=pts[1].clone().sub(pts[0]).normalize(),tip=pts[0].clone().addScaledVector(start,-.45);
  const line=[tip,tip.clone().lerp(pts[0],.5),...pts],length=[0];for(let i=1;i<line.length;i++)length.push(length[i-1]+line[i].distanceTo(line[i-1]));
  const width=line.map((p,i)=>{const s=length[i];return s<.45?C240.leaf*Math.sin(Math.PI/2*s/.45):s<.9?C240.leaf-(C240.leaf-C240.band)*(s-.45)/.45:C240.band;});
  const left=[],right=[];line.forEach((p,i)=>{const q=line[Math.min(line.length-1,i+1)],o=line[Math.max(0,i-1)],t=q.clone().sub(o).normalize();left.push([p.x-t.y*width[i],p.y+t.x*width[i]]);right.push([p.x+t.y*width[i],p.y-t.x*width[i]]);});
- return clip.union(poly([...left,...right.reverse()]),poly(circle([0,0],C240.eye,64)));
+ return { left, right };
 }
-// The S-spring's rest outline is built in the anchor's frame; each vertex
-// then turns about C's pivot by C's angle times a weight that rises smoothly
-// from 0 at the anchored leaf to 1 where the band joins C.
+function springOutline240({ left, right }, count = left.length) {
+ return clip.union(poly([...left.slice(0, count), ...right.slice(0, count).reverse()]), poly(circle([0, 0], C240.eye, 64)));
+}
+export function sLever240(stop,joint,g){
+ return springOutline240(springEdges240(springLine240(stop,joint,g)));
+}
+// The eye and the flared stock stay fixed, while the upper end follows
+// stop C. Flex the narrow strip through the return bend between them.
 export function makeSSpring240(anchorStop,jointLocal,g,material,cPivot,anchor){
- const outline=clip.difference(sLever240(anchorStop,jointLocal,g),poly(circle([0,0],.089,96)));
- const geometry=plate(outline,-.09,.09),mesh=new THREE.Mesh(geometry,material);mesh.position.set(anchor.x,anchor.y,.32);mesh.userData.role='stop-C-flat-S-spring';
- const control=[new THREE.Vector2(0,0),...S240_PLATE.map(([x,y])=>new THREE.Vector2((x-g.sourceImageCenter.x)*g.sourceScale-anchor.x,(g.sourceImageCenter.y-y)*g.sourceScale-anchor.y)),jointLocal.clone()];
- const curve=new THREE.CatmullRomCurve3(control.map(p=>new THREE.Vector3(p.x,p.y,0)),false,'centripetal'),line=curve.getSpacedPoints(200).map(p=>new THREE.Vector2(p.x,p.y));
- const position=geometry.attributes.position,rest=Float32Array.from(position.array),weights=new Float32Array(position.count);
- for(let k=0;k<position.count;k++){const p=new THREE.Vector2(rest[3*k],rest[3*k+1]);let best=Infinity,at=0;line.forEach((q,i)=>{const v=q.distanceToSquared(p);if(v<best){best=v;at=i;}});const s=at/200,t=Math.min(1,Math.max(0,(s-.5)/.45));weights[k]=t*t*(3-2*t);}
+ const line = springLine240(anchorStop, jointLocal, g);
+ const edges = springEdges240(line);
+ const start = 30;
+ const bore = poly(circle([0, 0], .089, 96));
+ const outline = clip.difference(springOutline240(edges), bore);
+ // Two extra edge stations form the flared tip beyond the drilled eye.
+ const cut = start + 2;
+ const stock = clip.difference(springOutline240(edges, cut + 1), bore);
+ const sections = edges.left.slice(cut).map((p, i) => [p, edges.right[cut + i]]);
+ const geometry = leafPlateGeometry(outline, sections, stock, -.09, .09);
+ const mesh = new THREE.Mesh(geometry, material);
+ mesh.position.set(anchor.x, anchor.y, .32);
+ mesh.userData.role = 'stop-C-flat-S-spring';
+ const bend = bentPlateLeaf(geometry, line, start, 110, cPivot.clone().sub(anchor));
  const pin=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.34,48).rotateX(Math.PI/2),material.clone());pin.material.color.set(0x1d2124);pin.position.set(anchor.x,anchor.y,.33);pin.userData.role='stop-C-S-spring-fixed-anchor-pin';
- const hx=cPivot.x-anchor.x,hy=cPivot.y-anchor.y;
- return{mesh,pin,weights,update(angle){for(let k=0;k<position.count;k++){const a=angle*weights[k],c=Math.cos(a),s=Math.sin(a),x=rest[3*k]-hx,y=rest[3*k+1]-hy;position.array[3*k]=hx+c*x-s*y;position.array[3*k+1]=hy+s*x+c*y;}position.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();geometry.computeBoundingBox();}};
+ return { mesh, pin, centerline: bend.line, update: bend.update };
 }
 export function finishStops240(root,stops){
  const d=root.userData,b=d.blocks,g=d.geometry,groups=[b.hookGravityStop,b.straightGravityStop,b.springPawlStop],bodies=[b.hookGravityStopBody,b.straightGravityStopBody,b.springPawlStopBody],noses=[],collars=[];let sSpring=null;
@@ -138,9 +155,7 @@ export function finishStops240(root,stops){
   let joined;
   if(i<2)joined=clip.union(stopBand240(stop,g.localProfilePoints,g.wheelOuterRadius),poly(circle([0,0],BAND240.eye,96)));
   else{
-   // C turns on a fixed pin through its own hole. The S-spring is a separate
-   // flat band from its anchored leaf eye to C's lower right; it bends to
-   // follow C (see sSpring240 below).
+   // C rides on the end of the band, which flexes around the return bend.
    const c=stopC240(stop,g.localProfilePoints,g.wheelOuterRadius,g);joined=c.outline;
    const anchor=new THREE.Vector2((stop.sourceAnchor.x-g.sourceImageCenter.x)*g.sourceScale,(g.sourceImageCenter.y-stop.sourceAnchor.y)*g.sourceScale);
    const joint=stop.pivot.clone().add(c.joint);
@@ -168,6 +183,6 @@ export function finishStops240(root,stops){
  d.workingParts={stops,noses,collars,paths};d.minimumDisplayCycleSeconds=12;d.hideGround=true;
  d.sourceAnimation.reason='Animation unavailable: fetched page has no inline add_model or mm_present program.';
  d.dynamics={forceValidated:false,prescribedBiasAndSelection:true,freeRunPath:'offline continuous finite-circle clearance',selfLocking:false};
- d.reconstructionNote='The hook, straight gravity stop and spring stop are flat plates in the wheel plane, all three riding the teeth at once with their own rounded toes dropping onto the retaining faces. Their free-running lift over each tooth and drop are prescribed offline finite-clearance paths. The retaining reaction tends to lift each stop, so gravity or spring preload is required; unlimited holding load and passive release are not validated. Stop C is the broad block Brown draws, its top edge serrated into two tooth spaces; it is carried on the free arm of its flat S-spring and rises bodily over the teeth, prescribed as a turn about the spring\'s bend (its drawn hole is a plain hole, since a plate seated in two spaces cannot lift by turning about a pin between them). The spring bends to follow C by a prescribed blend, not a solved flexure.';
+ d.reconstructionNote='The hook, straight gravity stop and spring stop are flat plates in the wheel plane, all three riding the teeth at once with their own rounded toes dropping onto the retaining faces. Their free-running lift over each tooth and drop are prescribed offline finite-clearance paths. The retaining reaction tends to lift each stop, so gravity or spring preload is required; unlimited holding load and passive release are not validated. Stop C is the broad block Brown draws, its top edge serrated into two tooth spaces; it is carried on the free arm of its flat S-spring and rises bodily over the teeth, prescribed as a turn about the spring\'s bend (its drawn hole is a plain hole, since a plate seated in two spaces cannot lift by turning about a pin between them). The spring follows the prescribed lift with a constant-length bend. Elastic forces are inferred.';
  root.traverse(o=>{if(o.isMesh)for(const material of[].concat(o.material))material.fog=false;});
 }
