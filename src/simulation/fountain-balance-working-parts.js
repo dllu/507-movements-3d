@@ -14,8 +14,6 @@ export function correctBalancePumps(root){
  // metal instead of filling the 0.14-deep bar edge to edge.
  replace(b.beamBar,plate(clip.difference(clip.union(rectangle(g.beamHalfLength*2,.14),poly(circle([0,0],.235,64)),
   ...[-1,1].map(side=>poly(circle([side*g.attachmentRadius,0],.14,64)))),poly(circle([0,0],.174,64))),-.12,.12));
- // A split deck lets the beam rock and its links descend between the treads.
- replace(b.platform,horizontalPlate(clip.difference(rectangle(4.25,1.65,0,-.18),rectangle(4.4,.72)),1.50,1.66));b.platform.position.set(0,0,0);
  replace(b.foundation,horizontalPlate(clip.difference(rectangle(7,3.2),...[-1,1].map(side=>poly(circle([side*g.cylinderOffset,0],.12,64)))),-1.52,-1.37));b.foundation.position.set(0,0,0);
  b.attachmentPins.forEach(pin=>replace(pin,new THREE.CylinderGeometry(.072,.072,.72,32)));
  for(const a of b.pumpAssemblies){
@@ -47,7 +45,7 @@ export function correctBalancePumps(root){
    const top=s.crosshead.y-.20,bottom=s.piston.y;a.pistonRod.position.y=(top+bottom)/2;a.pistonRod.scale.y=top-bottom;
    a.deliveryValve.position.set(a.side*g.cylinderOffset,-.65+.075*s.deliveryOpenAmount,.55);
  });
- d.reconstructionNote='Exact beam/pitman slider motion with finite joint bores and separate delivery passages. Check timing, operator forcing and fluid transport remain prescribed; no passive check forces, pressure losses or seal leakage are solved.';
+ d.reconstructionNote='The paired rails rest on braced posts on the well banks. Cross ties beneath the rocking beam leave the pitmans free. The operator shifts weight on each downstroke. The beam follows an assumed 6.2-second cycle and the rigid pitmans determine both piston positions. The check valves and flow are prescribed. The shared outlet returns to the well, beyond what the engraving shows. Human effort, pressure and leakage are unmodeled.';
  finish(root,g.cycleDuration);
 }
 

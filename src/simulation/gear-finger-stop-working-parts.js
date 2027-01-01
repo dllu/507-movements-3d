@@ -1,28 +1,14 @@
 import * as THREE from 'three';
-import profiles from './baked/gear-finger-stop-teeth.js';
 import {circle,poly,plate,polygonClipping as clip} from './finite-plate-geometry.js';
 import {boredCylinderGeometry} from './piston-guide-parts.js';
 import {markShadows} from './primitives.js';
 
 const replace=(mesh,geometry)=>{mesh.geometry.dispose();mesh.geometry=geometry;};
-function extrusion(outline,bore,bottom,top){
-  const shape=new THREE.Shape(outline);
-  if(bore)shape.holes.push(new THREE.Path([...bore].reverse()));
-  return new THREE.ExtrudeGeometry(shape,{depth:top-bottom,bevelEnabled:false,steps:1}).translate(0,0,bottom);
-}
-
 export function correctGearFingerStop(model){
   const {root,update}=model,d=root.userData,b=d.blocks,g=d.geometry;
   const workingSupports=[];
-  for(const [index,key,teeth,phase] of [[0,'driven',12,0],[1,'driver',10,g.sourceDriverToothCenterPhase]]){
+  for(const [index,key] of ['driven','driver'].entries()){
     const assembly=b[`${key}Assembly`],bore=g[`${key}BoreLocal`],center=g[`${key}Center`];
-    const outline=profiles[teeth].outline.map(([x,y])=>new THREE.Vector2(x,y).rotateAround(new THREE.Vector2(),phase));
-    replace(assembly.gearBody,extrusion(outline,bore,-g.gearDepth/2,g.gearDepth/2));
-    assembly.gearBody.geometry.userData.generatedTeeth={...profiles[teeth],outline:undefined};
-    g[`${key}GearOutline`]=outline;
-    // Brown's short square teeth replace the site construction's deeper radii.
-    const radii=outline.map(p=>p.length()),clearance=profiles[teeth].radialClearance;
-    g[`${key}RootRadius`]=Math.min(...radii)+clearance;g[`${key}OuterRadius`]=Math.max(...radii)+clearance;
     // Keep the source's stop faces in the same common plane, without bevel
     // growth. The square passage continues through gear, finger and clamp hub.
     // p93: the finger stood 0.075 proud of its gear face on the clamping hub
@@ -58,7 +44,7 @@ export function correctGearFingerStop(model){
   b.forwardContactMarker.position.z+=.01;
   b.reverseContactMarker.position.z+=.01;
   d.workingSupports=workingSupports;
-  d.reconstructionNote='The 10:12 spur pair keeps the site construction\'s pitch circles with the square, straight-flanked teeth Brown draws. Square flanks are not conjugate, so the ratio is prescribed and the pair runs with a few hundredths of backlash. The fingers are Brown\'s teardrops, a round boss tapering to a point, in the plate\'s pose; their lengths and the counterwheel finger angle are reconstructed so that one encounter per six-turn period blocks while the others pass clear. Motion and reversal are prescribed; loading, backlash take-up, friction and impact are not simulated. Keyed joints and hidden support depth are reconstructed.';
+  d.reconstructionNote = 'The 10- and 12-tooth wheels keep the original animation’s pitch circles and phases. Short 20° involutes and rounded roots give continuous mesh while retaining the broad tooth tips in the engraving. The two fingers have round bosses and tangent sides. Their reach and angles are chosen so just one encounter per six input turns blocks rotation. The demonstration reverses at each stop. Speed and reversal are prescribed. The keyed joints and hidden supports are inferred, and the model neglects backlash, impact and elastic deflection.';
   d.hideGround=true;d.minimumDisplayCycleSeconds=d.timeline.demonstrationPeriod;
   root.traverse(o=>{for(const m of[].concat(o.material??[]))m.fog=false;});
   const bounds=new THREE.Box3(),point=new THREE.Vector3();

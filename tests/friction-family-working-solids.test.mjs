@@ -11,7 +11,25 @@ function clearance(a,b){let min=Infinity;for(const[x,y]of[[a,b],[b,a]]){const tr
 function sweep(m,pairs,period,steps=64,tolerance=2e-6){for(let i=0;i<=steps;i++){m.update(period*i/steps);m.root.updateMatrixWorld(true);for(const[a,b]of pairs)assert.ok(clearance(a,b)>-tolerance,`${i}: ${a.userData.role}/${b.userData.role}`);}}
 const inside=(o,p)=>get(o).s.inside(o.worldToLocal(p.clone()));
 
-test('267 real arm faces meet the rim and clear it throughout prescribed retraction',()=>{const m=models[0],b=m.root.userData.blocks,pairs=b.arms.map(o=>[o.children[0],b.rim]);sweep(m,pairs,9.2);m.update(2);m.root.updateMatrixWorld(true);for(const[a,b]of pairs)assert.ok(clearance(a,b)<4e-5,'finite engaged face, not a zero-size point law');m.update(6);m.root.updateMatrixWorld(true);for(const arm of b.arms){const p=arm.localToWorld(new T.Vector3(...m.root.userData.geometry.tipOuterRelative.toArray(),0));const q=b.rim.worldToLocal(p);assert.ok(Math.hypot(q.x,q.y)<1.95,'released arm retracts inside rim');}});
+test('267 all four shoes maintain actual rim contact through drive, reverse slip and return', () => {
+  const model = models[0], {blocks, geometry, timeline, canonicalTimes} = model.root.userData;
+  const pairs = blocks.arms.map((arm) => [arm.children[0], blocks.rim]);
+  for (let i = 0; i <= 64; i++) {
+    model.update(timeline.demonstrationPeriod * i / 64);
+    model.root.updateMatrixWorld(true);
+    for (const [shoe, rim] of pairs) {
+      const gap = clearance(shoe, rim);
+      assert.ok(gap > -2e-6 && gap < 4e-5, `shoe to rim gap at sample ${i} is ${gap}`);
+    }
+  }
+  model.update(canonicalTimes.maximumRelease);
+  model.root.updateMatrixWorld(true);
+  for (const arm of blocks.arms) {
+    const tip = arm.localToWorld(new T.Vector3(...geometry.tipOuterRelative.toArray(), 0));
+    const q = blocks.rim.worldToLocal(tip);
+    assert.ok(Math.hypot(q.x, q.y) < geometry.rimInnerRadius - 0.025, 'driving edge clears on reverse slip');
+  }
+});
 test('267 pivot journals clear and shaft collar actually connects the carrier',()=>{const m=models[0],b=m.root.userData.blocks;sweep(m,b.arms.map((o,i)=>[o.children[0],b.pivotBosses[i]]),9.2);m.update(0);m.root.updateMatrixWorld(true);const p=b.carrierRotor.localToWorld(new T.Vector3(.35,0,.12));assert.ok(inside(b.carrier,p)&&inside(b.carrierCollar,p));});
 test('280 shoe and both inner flanges fit the finite rim during the moving-jaw stroke',()=>{const m=models[1],b=m.root.userData.blocks;sweep(m,[[b.clampShoe,b.outerRim],[b.shortLeverBody,b.outerRim],...b.jawFlanges.map(o=>[o,b.outerRim])],4,64,1.2e-5);m.update(1.3);m.root.updateMatrixWorld(true);assert.ok(clearance(b.clampShoe,b.outerRim)<4e-5);for(const flange of b.jawFlanges)assert.ok(Math.abs(clearance(flange,b.outerRim))<4e-5);});
 test('280 independent pivot, coupler and jaw/web neighbours remain clear',()=>{const m=models[1],b=m.root.userData.blocks;sweep(m,[[b.shortLeverBody,b.shortLeverPivotPin],[b.shortLeverBody,b.jawPivotBridge],[b.shortLeverBody,b.frontJawJournal],[b.shortLeverBody,b.lowerLinkPin],[b.finiteCoupler,b.lowerLinkPin],[b.finiteCoupler,b.upperLinkPin],...b.jawCheeks.flatMap(o=>[[o,b.outerRim],[o,b.wheelDisk],[o,b.ratchetBody]])],4);});

@@ -5,7 +5,9 @@ caption and engraving. The official animation is unavailable. The caption's
 “parabola” is inconsistent with its hyperbola title and constant focal-distance
 difference; the existing exact hyperbola law is retained.
 
-## Changes
+## Earlier construction
+
+[Pass 130](p130-cords.md) supersedes the variable-length winding and adds a bored one-piece rule, a slimmer pencil and a fixed lower knot. The measurements below describe the previous model.
 
 - Shift the rule shank so its right edge is tangent to the finite pencil barrel,
   rather than running through its center. A genuinely bored pivot eye joins the
@@ -25,7 +27,7 @@ difference; the existing exact hyperbola law is retained.
   actual material fog and the environment floor; return the source-front camera
   direction explicitly with FOV 8 and full-cycle bounds.
 
-## Material limitation: finite cord length changes
+## Previous limitation in the winding
 
 The **trajectory is exact only for the ideal point-string construction**:
 `|F_lower P| + (ruleLength − |F_upper P|) = 2.65` throughout the sweep.
@@ -37,14 +39,14 @@ cannot explain or eliminate this variation; a physical realization of this
 particular displayed winding would require changing available cord length.
 No elastic-cord, reel, friction or tension simulation is claimed.
 
-The browser reconstruction note explicitly says the finite cord requires changing
-length and is not inextensible. `finiteCordLengthRange` stores the numeric range,
+Before pass 130 the browser reconstruction note explicitly said the finite cord requires changing
+length and is not inextensible. `finiteCordLengthRange` stored the numeric range,
 relative variation, `inextensible: false`, the ideal-trajectory flag and prescribed
 winding choice. `finiteCord` records the actual tangencies, wrap and visible length
 at the current pose. The existing `contacts` ideal-string residuals remain the
 analytical construction's evidence, separate from those finite-length diagnostics.
 
-## Checks
+## Earlier checks
 
 ```sh
 node --test tests/movement-405.test.mjs tests/hyperbola-finite-cord.test.mjs

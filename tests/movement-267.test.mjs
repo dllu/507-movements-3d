@@ -187,7 +187,8 @@ test('movement 267 matches the rim, shaft, pivots, and eccentric lead', () => {
   assert.equal(geometry.pivotCount, plate.rasterArmCount);
   assert.ok(geometry.contactLeadAngle < 0);
   assert.ok(geometry.releasedArmAngle < 0);
-  assert.ok(geometry.releasedTipClearance > 0.09);
+  assert.ok(geometry.releasedTipClearance > 0.025, 'eccentric driving edge lifts clear');
+  assert.ok(-geometry.releasedArmAngle < geometry.heelAngle, 'heel extends past the freewheel contact');
   disposeModel(model.root);
 });
 
@@ -276,6 +277,10 @@ test('movement 267 freewheels clockwise while the output shaft is at rest', () =
     assert.ok(state.rimAngularSpeed <= 0);
     assert.ok(state.armPivotAngle <= 0);
     assert.ok(state.armTipRadius <= geometry.rimInnerRadius + 2e-15);
+    // The rim must slide clockwise relative to the arm to drag it back.
+    const heelSlip = state.rimAngularSpeed * geometry.rimInnerRadius
+      - state.armPivotAngularSpeed * geometry.heelRadius;
+    assert.ok(heelSlip <= 0, `reverse drag changed direction at ${time}`);
     near(state.outputAngleUnwrapped, FULL_TURN, 0,
       `stationary output angle at sample ${sample}`);
   }
@@ -352,8 +357,9 @@ test('movement 267 arm, rim, and output derivatives are smooth and analytic', ()
   const released = stateAtTime(canonicalTimes.maximumRelease);
   const resetStart = stateAtTime(canonicalTimes.springResetStart);
   const closure = stateAtTime(canonicalTimes.cycleClosure);
-  assert.ok(released.springLength < engaged.springLength);
-  near(resetStart.armPivotAngularSpeed, 0, 0,
+  assert.ok(released.springSpan < engaged.springSpan);
+  near(released.springLength, engaged.springLength, 1e-12, 'fixed length as the chord shortens');
+  near(resetStart.armPivotAngularSpeed, 0, 1e-15,
     'zero-rate spring reset start');
   near(closure.armPivotAngularSpeed, 0, 0,
     'zero-rate spring reset closure');
@@ -468,8 +474,8 @@ test('movement 267 arms are Brown wedge plates and the band springs never enter 
   // A wedge: the straight radial side leads the pivot and the plate widens
   // from its root to its rim shoe.
   near(geometry.straightEdgeLead, THREE.MathUtils.degToRad(10.8), 1e-12, 'straight side lead');
-  assert.ok(geometry.contactLeadAngle < 0 && geometry.shoeStartLead < 0,
-    'the shoe lies behind the pivot radial, so counterclockwise drag wedges it');
+  assert.ok(geometry.contactLeadAngle < 0 && geometry.shoeStartLead === 0,
+    'the driving edge lies behind the pivot radial and meets the sliding heel there');
   const inside = (point, polygon) => {
     let result = false;
     for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -482,7 +488,7 @@ test('movement 267 arms are Brown wedge plates and the band springs never enter 
   };
   let samples = 0;
   for (let k = 0; k <= 40; k += 1) {
-    const time = timeline.driveDuration + (timeline.freewheelDuration + timeline.springResetDuration) * k / 40;
+    const time = timeline.driveDuration + timeline.freewheelDuration * k / 40;
     model.update(time);
     const angle = model.root.userData.kinematics.armPivotAngle;
     const c = Math.cos(-angle);

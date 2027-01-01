@@ -16,6 +16,7 @@ import { carrierPawlFlank225, carrierPawlClearance225, carrierPawlOutlineDistanc
 import {finishLiftDrawPawl232} from './lift-draw-pawl-232-working-parts.js';
 import { finishGenevaWorkingParts } from './geneva-stop-working-parts.js';
 import { capsule as clipCapsule, circle as clipCircle, poly as clipPoly, polygonClipping } from './finite-plate-geometry.js';
+import { involuteSpurOutline, smoothExtrudeGeometry } from './smooth-extrusion.js';
 import { correctGearFingerStop } from './gear-finger-stop-working-parts.js';
 import snapCounterMotion from './baked/intermittent-63-211-snap-counter-cuts.js';
 import {
@@ -12650,10 +12651,15 @@ function opposedGearFingerWindingStop() {
   const drivenCenter = new THREE.Vector2(-centerDistance / 2, 0);
   const driverPitchRadius = sourceDriverPitchRadius * sourceScale;
   const drivenPitchRadius = sourceDrivenPitchRadius * sourceScale;
-  const driverRootRadius = sourceDriverRootRadius * sourceScale;
-  const drivenRootRadius = sourceDrivenRootRadius * sourceScale;
-  const driverOuterRadius = sourceDriverOuterRadius * sourceScale;
-  const drivenOuterRadius = sourceDrivenOuterRadius * sourceScale;
+  // Short involutes keep the broad lands in the print. At 20 degrees
+  // a 0.30 addendum loses contact between successive tooth pairs. A
+  // 0.34 addendum gives 1.055 base pitches of contact without interference.
+  const pressureAngle = THREE.MathUtils.degToRad(20);
+  const addendum = 0.34, dedendum = 0.40, rootFillet = 0.04;
+  const driverRootRadius = driverPitchRadius - dedendum;
+  const drivenRootRadius = drivenPitchRadius - dedendum;
+  const driverOuterRadius = driverPitchRadius + addendum;
+  const drivenOuterRadius = drivenPitchRadius + addendum;
   // Brown's plate draws teardrop fingers, not the site's long triangles: a
   // round boss about the square arbor tapering to a point, the input's
   // pointing up and right (34.5 degrees) and the counterwheel's nearly
@@ -12880,30 +12886,13 @@ function opposedGearFingerWindingStop() {
     hole.closePath();
     shape.holes.push(hole);
   };
-  const makeGearOutline = ({
-    outerRadius,
-    rootRadius,
-    teeth,
-    toothCenterPhase,
-  }) => {
-    const points = [];
-    const pitch = fullTurn / teeth;
-    for (let index = 0; index < teeth; index += 1) {
-      const center = toothCenterPhase + index * pitch;
-      for (const [fraction, radius] of [
-        [-0.375, rootRadius],
-        [-0.125, outerRadius],
-        [0.125, outerRadius],
-        [0.375, rootRadius],
-      ]) {
-        const angle = center + fraction * pitch;
-        points.push(new THREE.Vector2(
-          Math.cos(angle) * radius,
-          Math.sin(angle) * radius,
-        ));
-      }
-    }
-    return points;
+  const makeGearOutline = (teeth, pitchRadius, toothCenterPhase) => {
+    const origin = new THREE.Vector2();
+    return involuteSpurOutline({
+      teeth, pitchRadius, pressureAngle, rootFillet,
+      rootRadius: pitchRadius - dedendum, outerRadius: pitchRadius + addendum,
+      flankSamples: 36, tipSamples: 10, rootSamples: 6,
+    }).map(p => p.rotateAround(origin, toothCenterPhase));
   };
   const gearDepth = 0.4;
   const fingerDepth = 0.19;
@@ -12911,18 +12900,8 @@ function opposedGearFingerWindingStop() {
   // either gear face as they sweep across the mesh, while the clamping hubs
   // bridge the small axial gap back to their keyed wheel centers.
   const fingerPlaneZ = gearDepth / 2 + fingerDepth / 2 + 0.075;
-  const driverGearOutline = makeGearOutline({
-    outerRadius: driverOuterRadius,
-    rootRadius: driverRootRadius,
-    teeth: driverTeeth,
-    toothCenterPhase: sourceDriverToothCenterPhase,
-  });
-  const drivenGearOutline = makeGearOutline({
-    outerRadius: drivenOuterRadius,
-    rootRadius: drivenRootRadius,
-    teeth: drivenTeeth,
-    toothCenterPhase: sourceDrivenToothCenterPhase,
-  });
+  const driverGearOutline = makeGearOutline(driverTeeth, driverPitchRadius, sourceDriverToothCenterPhase);
+  const drivenGearOutline = makeGearOutline(drivenTeeth, drivenPitchRadius, sourceDrivenToothCenterPhase);
   const makeFingerGear = ({
     bore,
     center,
@@ -12940,7 +12919,7 @@ function opposedGearFingerWindingStop() {
     const gearShape = shapeFromPoints(gearOutline);
     addPolygonHole(gearShape, bore);
     const gearBody = new THREE.Mesh(
-      centeredExtrusion(gearShape, gearDepth),
+      smoothExtrudeGeometry(gearShape, gearDepth, { low: -gearDepth / 2 }),
       matte(color, {
         metalness: 0.12,
         roughness: 0.61,
@@ -12949,6 +12928,10 @@ function opposedGearFingerWindingStop() {
     );
     gearBody.userData.role = `${role}-spur-gear-body`;
     gearBody.userData.teeth = teeth;
+    gearBody.geometry.userData.generatedTeeth = {
+      teeth, module: sourceScale, pressureAngle, addendum, dedendum, rootFillet,
+      toothProfile: 'short-involute-with-tangent-root-fillets',
+    };
     gearBody.userData.integralStopFinger = false;
     const fingerBody = new THREE.Mesh(
       centeredExtrusion(shapeFromPoints(finger), fingerDepth),

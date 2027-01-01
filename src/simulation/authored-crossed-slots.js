@@ -32,7 +32,10 @@ function smootherStepSecondDerivative(value) {
   return 60 * u * (u - 1) * (2 * u - 1);
 }
 
-function capsuleHole(startX, endX, radius) {
+function capsuleHole(startX, endX, workingRadius, bevel) {
+  // ExtrudeGeometry grows material into holes by bevelSize. Size the
+  // opening at the straight working surface, not at the flared mouth.
+  const radius = workingRadius + bevel;
   const hole = new THREE.Path();
   hole.moveTo(startX, -radius);
   hole.absarc(startX, 0, radius, -Math.PI / 2, -Math.PI * 1.5, true);
@@ -43,7 +46,7 @@ function capsuleHole(startX, endX, radius) {
   return hole;
 }
 
-function centeredExtrusion(shape, depth, bevel = 0.025) {
+function centeredExtrusion(shape, depth, bevel) {
   const geometry = new THREE.ExtrudeGeometry(shape, {
     bevelEnabled: bevel > 0,
     bevelSegments: 2,
@@ -107,9 +110,10 @@ function makeSlottedArm({
     shape.lineTo(footX(r), r);
   }
   shape.closePath();
-  shape.holes.push(capsuleHole(-length / 2, length / 2, holeRadius));
+  const bevel = 0.025;
+  shape.holes.push(capsuleHole(-length / 2, length / 2, holeRadius, bevel));
   const arm = new THREE.Mesh(
-    centeredExtrusion(shape, depth),
+    centeredExtrusion(shape, depth, bevel),
     material,
   );
   const midpoint = start.clone().add(end).multiplyScalar(0.5);
@@ -212,8 +216,10 @@ function equalOppositeCrossedSlotTraverse(movement) {
   const rightSlotTop = new THREE.Vector2(innerHalfSpacing, slotTopY);
   const rightSlotBottom = new THREE.Vector2(slotBottomHalfSpacing, slotBottomY);
   const pinRadius = 0.5;
-  const movingSlotRadius = 0.58;
-  const fixedSlotHalfHeight = 0.58;
+  // The two slots constrain the same pin. Allow a fine running fit for
+  // the faceted ends of the slots without adding play to the centre law.
+  const movingSlotRadius = pinRadius + 0.001;
+  const fixedSlotHalfHeight = movingSlotRadius;
   const rollerRadius = 1.5;
   const yokeDepth = 0.32;
   const fixedFrameDepth = 0.34;
@@ -279,9 +285,10 @@ function equalOppositeCrossedSlotTraverse(movement) {
   frameShape.lineTo(headRightX, headTopY);
   frameShape.lineTo(headLeftX, headTopY);
   frameShape.closePath();
-  frameShape.holes.push(capsuleHole(slotLeftCenterX, slotRightCenterX, fixedSlotHalfHeight));
+  const frameBevel = 0.018;
+  frameShape.holes.push(capsuleHole(slotLeftCenterX, slotRightCenterX, fixedSlotHalfHeight, frameBevel));
   const slottedFrame = new THREE.Mesh(
-    centeredExtrusion(frameShape, fixedFrameDepth, 0.018),
+    centeredExtrusion(frameShape, fixedFrameDepth, frameBevel),
     frameMaterial,
   );
   slottedFrame.position.set(0, pinY, fixedFramePlaneZ);
@@ -550,6 +557,7 @@ function equalOppositeCrossedSlotTraverse(movement) {
   };
   root.userData.mechanism =
     'vertical-piece-d-crosses-two-mirror-oblique-slots-with-fixed-horizontal-slot-c-to-place-rollers-a-and-b-equally-about-the-centerline';
+  root.userData.reconstructionNote = 'The pins ride in the horizontal slot C and the two sloping slots of D. The slots have a small running clearance. Pin motion follows their centre lines without modelling friction or backlash. The shorter stroke keeps the crossbar below the rollers.';
   root.userData.rollerSpinConstraint = {
     renderedRadialIndex: false,
     status: 'indeterminate-without-loaded-face-and-bearing-detail',

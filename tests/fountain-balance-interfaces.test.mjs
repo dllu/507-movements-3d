@@ -19,6 +19,8 @@ for(const id of [464,465])test(`${id} finite working interfaces clear through a 
    for(const water of[b.rightWater,b.bowlWater])for(const fixed of[b.casting,b.slab,b.jetPipe])clear(water,fixed,`464 ${water.userData.role}/${fixed.userData.role} ${i}`);
   }else{
    clear(b.beamBar,b.platform,`465 beam/deck ${i}`);clear(b.beamAxle,b.beamBar,`465 fulcrum ${i}`);
+   for(const tie of b.ties)clear(b.beamBar,tie,`465 beam/under-deck tie ${i}`);
+   clear(b.beamAxle,b.pivotStand,`465 pivot stand ${i}`);
    for(const a of b.pumpAssemblies){
     for(const moving of[a.piston,a.pistonRod,a.pitman,a.crosshead])for(const fixed of[a.cylinder,a.cover,b.platform])clear(moving,fixed,`465 ${moving.userData.role}/${fixed.userData.role} ${i}`);
     for(const [moving,fixed]of[[a.jointPin,a.pitman],[a.jointPin,a.crosshead],[a.inletValve,a.inletSeat],[a.inletValve,a.inletPipe],[a.deliveryValve,a.deliverySeat],[a.deliveryValve,a.deliveryBody],[a.inletPipe,b.foundation]])clear(moving,fixed,`465 valve/joint ${i}`);

@@ -10,7 +10,7 @@ Primary references: [401](https://507movements.com/mm_401.html), [417](https://5
 
 419 retains the exact A–B four-bar solution. Its connecting rod now has real eyes on pins long enough to span the joint layers. The bands occupy the drum's tread depth, and their finite radius is included in the tangent radius. The route sampler now handles either sign of the tangent-to-top angle; previously it could produce a negative wrap length and leave the displayed limbs short of the drum. Post tops were lowered to approximately the official canvas's 0.82-drum-radius elevation. The cradle sits behind the wheels, its fixed bearing mast reaches the contact floor, and the rolling radius includes the visible shoe's tube thickness. The source-required contact floor remains; the generic scene ground is hidden.
 
-All three use sampled full-cycle framing without fog or the generic ground plane. The planar cases face the source elevation; 417 retains sufficient perspective to expose its spatial socket motion. 417 and 419 no longer compress their six/four-second cycles into two seconds.
+All three use sampled full-cycle framing without fog or the generic ground plane. The planar cases face the source elevation; 417 retains sufficient perspective to expose its spatial socket motion. At this pass 417 and 419 used six- and four-second playback. The current 419 display compresses the four-second mechanism cycle to two seconds.
 
 ## Validation
 
@@ -26,4 +26,4 @@ Final Chrome default/front captures were compared with the engravings, with no b
 
 417's sockets depict finite spherical seats and a bored journal, while their orientation and joint closure remain analytic. They are not a validated loaded spherical-bearing design; loads, retaining hardware, friction and clearance-driven motion are omitted. The input wheel and support frame are inferred additions to the cropped source mechanism.
 
-419's cradle angle still uses a disclosed effective-radius band relation. Tangent routing and finite tread clearance do **not** prove inextensible closure of both bands. Across 257 sampled poses, their combined displayed length varies from approximately 4.0613 to 4.0696 (0.2%); the band forces, material uptake and elasticity are not solved. The official canvas also prescribes cradle interpolation rather than providing a physical band/contact oracle. A future contact study should address this remaining uncertainty before claiming dynamically validated cradle drive. These tests qualify the named working interfaces, not every support and force path.
+419 previously used a fixed effective radius and its two displayed lengths totalled 4.0613 to 4.0696. [Pass 130](p130-cords.md) replaced that law with a geometric solve for both tangent paths, the rolling shoe angle and slight flex of the standards. Forces and the ability to maintain drum contact under load remain unverified.

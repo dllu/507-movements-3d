@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  CircularArcCurve3,
   PALETTE,
   makePulley,
   markShadows,
@@ -7,12 +8,15 @@ import {
   setSpin,
 } from './primitives.js';
 
-import {boredJournal, fitPistonGuide} from './piston-guide-parts.js';
+import {fitPistonGuide} from './piston-guide-parts.js';
 import {makeBoredLinkRod} from './bored-link-rod.js';
 import {replaceWithLaidRope} from './laid-rope.js';
 import {groundBlock} from './ground-block.js';
 
 const FULL_TURN = Math.PI * 2;
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const bandRadius = .038;
+const postRadius = .115;
 
 function cylinderAlongZ(radius, length, material, segments = 32) {
   const cylinder = new THREE.Mesh(
@@ -23,137 +27,86 @@ function cylinderAlongZ(radius, length, material, segments = 32) {
   return cylinder;
 }
 
-function makeTubeThrough(points, radius, material, role) {
-  const curve = new THREE.CatmullRomCurve3(
-    points,
-    false,
-    'centripetal',
-  );
-  const tube = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, points.length * 3, radius, 10, false),
-    material,
-  );
-  tube.userData.role = role;
-  return tube;
-}
-
-// Brown draws C and D as plain cord lines: one continuous shared laid rope
-// each, rebuilt along the sampled wrap-and-tangent path.
-function makeSegmentedBand(segmentCount, radius, material, role, { anchorAtEnd = false } = {}) {
+// Both paths run from left to right. Drum contact is an exact circular arc
+// with a common tangent at the crown, even when the arc is shorter than one
+// segment of the final mesh.
+function makeBand(material, role) {
   const band = new THREE.Group();
   band.userData.isBelt = true;
   band.userData.role = role;
-  band.userData.segmentCount = segmentCount;
   band.userData.crossSection = 'laid-rope';
   const rope = new THREE.Mesh(new THREE.BufferGeometry(), material);
   rope.userData.role = `${role}-laid-cord`;
   band.add(rope);
   band.userData.mesh = rope;
-  band.userData.setPoints = (points) => {
+  band.userData.setRoute = (center, anchor, tangent, fromLeft, travel) => {
+    const crown = new THREE.Vector3(0, tangent.distanceTo(center), 0);
+    const radial = tangent.clone().sub(center);
+    const sweep = -Math.atan2(Math.abs(radial.x), radial.y);
+    const arc = new CircularArcCurve3(center, fromLeft ? radial : crown, Z_AXIS, sweep);
+    arc.getLength = () => -sweep * crown.y;
+    arc.getPointAt = arc.getPoint;
+    // The cord seats just inside a round terminal. Its hidden ends contribute
+    // a constant length, so the same payout law holds to either reference.
+    const end = anchor.clone().lerp(tangent, (postRadius - .002) / anchor.distanceTo(tangent));
     const path = new THREE.CurvePath();
-    for (let index = 0; index < points.length - 1; index += 1) {
-      path.add(new THREE.LineCurve3(points[index], points[index + 1]));
+    if (fromLeft) {
+      path.add(new THREE.LineCurve3(end, tangent));
+      path.add(arc);
+    } else {
+      path.add(arc);
+      path.add(new THREE.LineCurve3(tangent, end));
     }
-    // The cord is tied at its post, so the lay stays fixed at that end while
-    // more or less of it lies wound on wheel B.
-    const length = path.getLength();
-    replaceWithLaidRope(rope, path, { radius, travel: anchorAtEnd ? length : 0 });
+    // CurvePath.getPoint already uses distance along the whole path.
+    path.getPointAt = path.getPoint;
+    const total = path.getLength(), wrap = arc.getLength();
+    path.getTangentAt = (t, target = new THREE.Vector3()) => {
+      const u = fromLeft ? 1 - (1 - t) * total / wrap : t * total / wrap;
+      return arc.getTangent(THREE.MathUtils.clamp(u, 0, 1), target);
+    };
+    replaceWithLaidRope(rope, path, {radius: bandRadius, travel});
     band.userData.curve = path;
-    band.userData.length = length;
+    band.userData.length = path.getLength();
   };
   return band;
 }
 
-function transformCradlePoint(localPoint, center, angle, z) {
-  const cosine = Math.cos(angle);
-  const sine = Math.sin(angle);
-  return new THREE.Vector3(
-    center.x + localPoint.x * cosine - localPoint.y * sine,
-    center.y + localPoint.x * sine + localPoint.y * cosine,
-    z,
-  );
+// Measure a free span and its upper wrap from the crown of B to the post.
+// x,y are relative to B. The gradient of length at a tangency is the free
+// span's unit direction. The two independent coordinates are the rolling
+// angle q and half the distance w between the two flexible post tips.
+function measureLimb(side, q, w, height, rise, rollRadius, pitch) {
+  const c = Math.cos(q), s = Math.sin(q);
+  const rotatedX = side * w * c - height * s;
+  const rotatedY = side * w * s + height * c;
+  const x = rotatedX - rollRadius * q;
+  const y = rotatedY + rise;
+  const span = Math.sqrt(x * x + y * y - pitch * pitch);
+  const wrap = Math.atan2(pitch, span) - Math.atan2(y, side * x);
+  const nx = side * Math.sin(wrap), ny = Math.cos(wrap);
+  const ux = side * ny, uy = -side * nx;
+  const xq = -rotatedY - rollRadius, yq = rotatedX;
+  const xw = side * c, yw = side * s;
+  return {
+    x, y, nx, ny, length: span + pitch * wrap,
+    dq: ux * xq + uy * yq,
+    dw: ux * xw + uy * yw,
+    // Second derivative with the coordinate accelerations set to zero.
+    curvature(qDot, wDot) {
+      const transverse = nx * (xq * qDot + xw * wDot) + ny * (yq * qDot + yw * wDot);
+      return transverse ** 2 / span - (ux * rotatedX + uy * rotatedY) * qDot ** 2
+        + 2 * (uy * xw - ux * yw) * qDot * wDot;
+    },
+  };
 }
 
-function upperTangentPoint(point, center, radius, z) {
-  const dx = point.x - center.x;
-  const dy = point.y - center.y;
-  const distanceSquared = dx ** 2 + dy ** 2;
-  const baseScale = radius ** 2 / distanceSquared;
-  const offsetScale = radius
-    * Math.sqrt(distanceSquared - radius ** 2)
-    / distanceSquared;
-  const baseX = center.x + baseScale * dx;
-  const baseY = center.y + baseScale * dy;
-  const candidateA = new THREE.Vector3(
-    baseX - offsetScale * dy,
-    baseY + offsetScale * dx,
-    z,
-  );
-  const candidateB = new THREE.Vector3(
-    baseX + offsetScale * dy,
-    baseY - offsetScale * dx,
-    z,
-  );
-  return candidateA.y > candidateB.y ? candidateA : candidateB;
-}
-
-function sampleLeftBand(anchor, tangent, center, radius, segmentCount) {
-  const tangentAngle = Math.atan2(
-    tangent.y - center.y,
-    tangent.x - center.x,
-  );
-  const topAngle = Math.PI / 2;
-  const straightLength = anchor.distanceTo(tangent);
-  const arcLength = radius * Math.abs(tangentAngle - topAngle);
-  const totalLength = straightLength + arcLength;
-  const points = [];
-  for (let index = 0; index <= segmentCount; index += 1) {
-    const pathDistance = totalLength * index / segmentCount;
-    if (pathDistance <= straightLength) {
-      points.push(anchor.clone().lerp(
-        tangent,
-        pathDistance / straightLength,
-      ));
-    } else {
-      const angle = tangentAngle
-        + Math.sign(topAngle-tangentAngle)*(pathDistance - straightLength) / radius;
-      points.push(new THREE.Vector3(
-        center.x + radius * Math.cos(angle),
-        center.y + radius * Math.sin(angle),
-        anchor.z,
-      ));
-    }
-  }
-  return points;
-}
-
-function sampleRightBand(tangent, anchor, center, radius, segmentCount) {
-  const tangentAngle = Math.atan2(
-    tangent.y - center.y,
-    tangent.x - center.x,
-  );
-  const topAngle = Math.PI / 2;
-  const arcLength = radius * Math.abs(topAngle - tangentAngle);
-  const straightLength = tangent.distanceTo(anchor);
-  const totalLength = arcLength + straightLength;
-  const points = [];
-  for (let index = 0; index <= segmentCount; index += 1) {
-    const pathDistance = totalLength * index / segmentCount;
-    if (pathDistance <= arcLength) {
-      const angle = topAngle + Math.sign(tangentAngle-topAngle)*pathDistance / radius;
-      points.push(new THREE.Vector3(
-        center.x + radius * Math.cos(angle),
-        center.y + radius * Math.sin(angle),
-        anchor.z,
-      ));
-    } else {
-      points.push(tangent.clone().lerp(
-        anchor,
-        (pathDistance - arcLength) / straightLength,
-      ));
-    }
-  }
-  return points;
+// Invert the same two length derivatives for position, speed and acceleration.
+function solvePair(left, right, dc, dd) {
+  const det = left.dq * right.dw - left.dw * right.dq;
+  return {
+    angle: (right.dw * dc - left.dw * dd) / det,
+    width: (left.dq * dd - right.dq * dc) / det,
+  };
 }
 
 function selfRockingCradle(movement) {
@@ -196,20 +149,38 @@ function selfRockingCradle(movement) {
     outputPinRadius * Math.cos(outputMinimumAngle),
   ) + Math.PI;
   const outputAngularStroke = outputMaximumAngle - outputMinimumAngle;
-  const cradleAngularAmplitude = THREE.MathUtils.degToRad(6);
-  const cradlePerOutputRatio = 2 * cradleAngularAmplitude
-    / outputAngularStroke;
-  const bandPitchRadius = outputWheelRadius + .042;
-  const cradleBandEffectiveRadius = bandPitchRadius
-    / cradlePerOutputRatio;
+  const bandPitchRadius = outputWheelRadius + bandRadius + .0002;
   const rockerRollRadius = 3.68;
   // Brown's rocker top lies at A's lowest point (A radius 0.59, half of B),
   // so the cradle sits 0.12 lower than the p62 build and the standards are
   // 0.12 taller to keep the band attachments C and D where Brown draws them.
   const groundY = -2.72;
   const cradleCenterY = groundY + rockerRollRadius;
-  const leftPostLocal = new THREE.Vector2(-2.02, 1.17);
-  const rightPostLocal = new THREE.Vector2(2.02, 1.17);
+  // The unloaded standards stand just outside the maximum working span.
+  // A little inward preload keeps the cord taut at both extremes.
+  const postHeight = 1.17, postHalfSpan = 2.02, unloadedHalfSpan = 2.024;
+  const leftPostLocal = new THREE.Vector2(-postHalfSpan, postHeight);
+  const rightPostLocal = new THREE.Vector2(postHalfSpan, postHeight);
+  const limb = (side, q, w) => measureLimb(side, q, w, postHeight,
+    cradleCenterY - outputCenter.y, rockerRollRadius, bandPitchRadius);
+  const neutral = limb(-1, 0, postHalfSpan);
+  // At the two stroke ends the standards relax outward by less than .004.
+  // Equal tip flex accounts for the small common length change while the
+  // differential component drives the circular shoe. No stretch or slip.
+  function solveRocker(payout) {
+    let angle = payout / neutral.dq, width = postHalfSpan;
+    for (let i = 0; i < 5; i++) {
+      const left = limb(-1, angle, width), right = limb(1, angle, width);
+      const dc = neutral.length + payout - left.length;
+      const dd = neutral.length - payout - right.length;
+      if (Math.max(Math.abs(dc), Math.abs(dd)) < 2e-15) return {angle, width, left, right};
+      const correction = solvePair(left, right, dc, dd);
+      angle += correction.angle;
+      width += correction.width;
+    }
+    throw new Error('419 could not close both drum-to-post paths');
+  }
+  const cradleAngularAmplitude = solveRocker(bandPitchRadius * outputAngularStroke / 2).angle;
 
   const stateAtInputAngle = (
     inputAngle,
@@ -308,12 +279,15 @@ function selfRockingCradle(movement) {
     const relativePinAcceleration = outputPinAcceleration.clone()
       .sub(inputPinAcceleration);
 
-    const cradleAngle = cradlePerOutputRatio
-      * (outputAngle - outputCenterAngle);
-    const cradleAngularSpeed = cradlePerOutputRatio
-      * outputAngularSpeed;
-    const cradleAngularAcceleration = cradlePerOutputRatio
-      * outputAngularAcceleration;
+    const bandDisplacement = bandPitchRadius * (outputAngle - outputCenterAngle);
+    const {angle: cradleAngle, width, left, right} = solveRocker(bandDisplacement);
+    const rate = bandPitchRadius * outputAngularSpeed;
+    const accel = bandPitchRadius * outputAngularAcceleration;
+    const speed = solvePair(left, right, rate, -rate);
+    const leftCurvature = left.curvature(speed.angle, speed.width);
+    const rightCurvature = right.curvature(speed.angle, speed.width);
+    const acceleration = solvePair(left, right, accel - leftCurvature, -accel - rightCurvature);
+    const cradleAngularSpeed = speed.angle, cradleAngularAcceleration = acceleration.angle;
     const cradleCenter = new THREE.Vector3(
       -rockerRollRadius * cradleAngle,
       cradleCenterY,
@@ -329,48 +303,27 @@ function selfRockingCradle(movement) {
       0,
       0,
     );
-    const leftBandAnchor = transformCradlePoint(
-      leftPostLocal,
-      cradleCenter,
-      cradleAngle,
-      bandZ,
-    );
-    const rightBandAnchor = transformCradlePoint(
-      rightPostLocal,
-      cradleCenter,
-      cradleAngle,
-      bandZ,
-    );
-    const bandCenter = new THREE.Vector3(
-      outputCenter.x,
-      outputCenter.y,
-      bandZ,
-    );
-    const leftBandTangent = upperTangentPoint(
-      leftBandAnchor,
-      bandCenter,
-      bandPitchRadius,
-      bandZ,
-    );
-    const rightBandTangent = upperTangentPoint(
-      rightBandAnchor,
-      bandCenter,
-      bandPitchRadius,
-      bandZ,
-    );
-    const bandDisplacement = bandPitchRadius
-      * (outputAngle - outputCenterAngle);
+    const contact = (x, y) => new THREE.Vector3(x + outputCenter.x, y + outputCenter.y, bandZ);
+    const leftBandAnchor = contact(left.x, left.y);
+    const rightBandAnchor = contact(right.x, right.y);
+    const leftBandTangent = contact(left.nx * bandPitchRadius, left.ny * bandPitchRadius);
+    const rightBandTangent = contact(right.nx * bandPitchRadius, right.ny * bandPitchRadius);
     return {
-      antagonisticTakeUpSum: bandDisplacement + -bandDisplacement,
-      bandAccelerationConstraintResidual:
-        cradleBandEffectiveRadius * cradleAngularAcceleration
-          - bandPitchRadius * outputAngularAcceleration,
+      postHalfSpan: width,
+      bandCLength: left.length,
+      bandDLength: right.length,
+      antagonisticTakeUpSum: left.length + right.length - 2 * neutral.length,
+      bandAccelerationConstraintResidual: Math.max(
+        Math.abs(left.dq * acceleration.angle + left.dw * acceleration.width + leftCurvature - accel),
+        Math.abs(right.dq * acceleration.angle + right.dw * acceleration.width + rightCurvature + accel),
+      ),
       bandCDrumTakeUp: bandDisplacement,
       bandDDrumTakeUp: -bandDisplacement,
       bandDisplacement,
-      bandNoSlipResidual:
-        cradleBandEffectiveRadius * cradleAngularSpeed
-          - bandPitchRadius * outputAngularSpeed,
+      bandNoSlipResidual: Math.max(
+        Math.abs(left.dq * speed.angle + left.dw * speed.width - rate),
+        Math.abs(right.dq * speed.angle + right.dw * speed.width + rate),
+      ),
       connectingRodAccelerationConstraintResidual:
         relativePinVelocity.lengthSq()
           + connectingRodVector.dot(relativePinAcceleration),
@@ -428,9 +381,9 @@ function selfRockingCradle(movement) {
     bandZ,
     connectingRodLength,
     cradleAngularAmplitude,
-    cradleBandEffectiveRadius,
+    neutralBandLength: neutral.length,
+    unloadedHalfSpan,
     cradleCenterY,
-    cradlePerOutputRatio,
     cycleDuration,
     groundPivotDistance,
     groundY,
@@ -577,20 +530,23 @@ function selfRockingCradle(movement) {
   // The segment's flat top is the cradle's bed.
   const cradleBed = rockerShoe;
   const postDepth = .18, postBack = rockerFront - .02 - postDepth;
+  const setPostSpans = [];
   const anchorBack = postBack - .01, anchorFront = bandZ + .056;
   for (const side of [-1, 1]) {
     // Each standard is one flat extrusion: a straight post whose inner
     // edge sweeps into E's bed on a fillet, as Brown's U-shaped standards do.
-    const postHalf = 0.1, filletRadius = 0.42, postTop = 1.17, bedY = rockerTopY;
-    const inner = side * (2.02 - postHalf), outer = side * (2.02 + postHalf);
+    const postHalf = 0.1, filletRadius = 0.42, postTop = postHeight, bedY = rockerTopY;
+    const inner = side * (unloadedHalfSpan - postHalf), outer = side * (unloadedHalfSpan + postHalf);
     const postShape = new THREE.Shape();
     postShape.moveTo(outer, bedY - 0.04);
     postShape.lineTo(inner - side * filletRadius, bedY - 0.04);
     postShape.lineTo(inner - side * filletRadius, bedY);
     postShape.absarc(inner - side * filletRadius, bedY + filletRadius, filletRadius,
       -Math.PI / 2, side < 0 ? Math.PI : 0, side < 0);
-    postShape.lineTo(inner, postTop);
-    postShape.lineTo(outer, postTop);
+    const flexBase = bedY + filletRadius;
+    const heightAt = i => THREE.MathUtils.lerp(flexBase, postTop, i / 8);
+    for (let i = 1; i <= 8; i++) postShape.lineTo(inner, heightAt(i));
+    for (let i = 8; i >= 0; i--) postShape.lineTo(outer, heightAt(i));
     postShape.closePath();
     const standard = new THREE.Mesh(
       new THREE.ExtrudeGeometry(postShape, { depth: postDepth, bevelEnabled: false, curveSegments: 24 })
@@ -601,12 +557,30 @@ function selfRockingCradle(movement) {
       ? 'left-band-standard-attached-to-rocker-E'
       : 'right-band-standard-attached-to-rocker-E';
     cradleE.add(standard);
-    const anchor = cylinderAlongZ(.115, anchorFront - anchorBack, cradleMaterial, 24);
-    anchor.position.set(side * 2.02, postTop, (anchorFront + anchorBack) / 2);
+    const anchor = cylinderAlongZ(postRadius, anchorFront - anchorBack, cradleMaterial, 24);
+    anchor.position.set(side * postHalfSpan, postTop, (anchorFront + anchorBack) / 2);
     anchor.userData.role = side < 0
       ? 'attachment-of-flexible-band-C-to-E'
       : 'attachment-of-flexible-band-D-to-E';
     cradleE.add(anchor);
+    // Standard cantilever deflection under a tip load, normalised to the
+    // solved tip displacement. The fillet stays fixed to the shoe.
+    const pos = standard.geometry.attributes.position;
+    const rest = pos.clone();
+    const weights = Array.from({length: pos.count}, (_, i) => {
+      const t = Math.max(0, (rest.getY(i) - flexBase) / (postTop - flexBase));
+      return side * t * t * (3 - t) / 2;
+    });
+    setPostSpans.push(width => {
+      anchor.position.x = side * width;
+      for (let i = 0; i < pos.count; i++) {
+        pos.setX(i, rest.getX(i) + weights[i] * (width - unloadedHalfSpan));
+      }
+      pos.needsUpdate = true;
+      standard.geometry.computeVertexNormals();
+      standard.geometry.computeBoundingBox();
+      standard.geometry.computeBoundingSphere();
+    });
   }
   const cradleLoad = new THREE.Mesh(
     new THREE.BoxGeometry(2.15, 0.42, rockerDepth - .04),
@@ -617,19 +591,8 @@ function selfRockingCradle(movement) {
   cradleE.add(cradleLoad);
   root.add(cradleE);
 
-  const flexibleBandC = makeSegmentedBand(
-    30,
-    0.038,
-    bandMaterial,
-    'flexible-band-C-left-limb-over-wheel-B',
-  );
-  const flexibleBandD = makeSegmentedBand(
-    30,
-    0.038,
-    bandMaterial,
-    'flexible-band-D-right-limb-over-wheel-B',
-    { anchorAtEnd: true },
-  );
+  const flexibleBandC = makeBand(bandMaterial, 'flexible-band-C-left-limb-over-wheel-B');
+  const flexibleBandD = makeBand(bandMaterial, 'flexible-band-D-right-limb-over-wheel-B');
   root.add(flexibleBandC, flexibleBandD);
 
   const update = (time) => {
@@ -642,25 +605,12 @@ function selfRockingCradle(movement) {
     );
     cradleE.position.copy(state.cradleCenter);
     cradleE.rotation.z = state.cradleAngle;
-    const bandCenter = new THREE.Vector3(
-      outputCenter.x,
-      outputCenter.y,
-      bandZ,
-    );
-    flexibleBandC.userData.setPoints(sampleLeftBand(
-      state.leftBandAnchor,
-      state.leftBandTangent,
-      bandCenter,
-      bandPitchRadius,
-      flexibleBandC.userData.segmentCount,
-    ));
-    flexibleBandD.userData.setPoints(sampleRightBand(
-      state.rightBandTangent,
-      state.rightBandAnchor,
-      bandCenter,
-      bandPitchRadius,
-      flexibleBandD.userData.segmentCount,
-    ));
+    for (const setSpan of setPostSpans) setSpan(state.postHalfSpan);
+    flexibleBandC.userData.setRoute(outputCenter, state.leftBandAnchor, state.leftBandTangent, true, 0);
+    // Continue the three-strand twist across the crown. As the limbs exchange
+    // length, the material stays fixed at both attachments.
+    flexibleBandD.userData.setRoute(outputCenter, state.rightBandAnchor, state.rightBandTangent,
+      false, -flexibleBandC.userData.length);
   };
 
   const sourceState = stateAtTime(0);
@@ -685,6 +635,8 @@ function selfRockingCradle(movement) {
       outputWheelB,
       rockerShoe,
     },
+    reconstructionNote:
+      'The shoe rolls without slipping. The two tall posts flex slightly to keep the bands taut as wheel B takes up one side and pays out the other. The amount of flex is inferred from the geometry. Forces and friction are omitted.',
     degreesOfFreedom: {
       cradleAngleIndependent: false,
       independentPrescribedInputs: 1,
@@ -694,8 +646,8 @@ function selfRockingCradle(movement) {
     },
     dynamics: {
       bandElasticityBacklashBearingFrictionInertiaAndLoadsModeled: false,
-      finiteBandLengthClosureValidated: false,
-      bandApproximation: 'Cradle angle uses the disclosed effective-radius law; tangent routes are visual geometry and do not conserve both finite band lengths.',
+      finiteBandLengthClosureValidated: true,
+      bandApproximation: 'Both tangent lengths close at the drum pitch radius. The two standards flex equally. Their stiffness, preload and the forces maintaining drum contact are not solved.',
       sourceSpecifiesAbsoluteDimensionsMaterialsLoadsOrForces: false,
     },
     fidelity: 'authored',
@@ -746,7 +698,7 @@ function selfRockingCradle(movement) {
         officialCanvasEvidence:
           'The official embedded construction uses relative radii 2.5 for A and 5 for B, crank radii 1.5 and 4, pivot spacing 9, a roughly 8.35 connecting rod, a 15-radius rocker shoe, and approximately six degrees of cradle swing on either side.',
         reconstructionDisclosure:
-          'Brown gives no dimensions, exact link branch, band attachment law, rocker radius, elasticity, loads, friction, or timing. This model preserves the official relative four-bar proportions in a clean exact dead-center construction, idealizes opposed C/D take-up as a no-slip effective-radius relation, and renders their tangent routes without animated belt beads.',
+          'Brown gives no dimensions, exact link branch, band attachment law, rocker radius, elasticity, loads, friction, or timing. This model preserves the official relative four-bar proportions in a clean exact dead-center construction, equates C/D length changes to the no-slip rim travel and permits small equal deflections of the standards. The twist follows the cord without animated belt beads.',
       },
       officialPage: movement.sourceUrl,
       plate: 'Brown 1868, Movement 419',
@@ -761,7 +713,7 @@ function selfRockingCradle(movement) {
       opposedBandTakeUp:
         'bandCDrumTakeUp=-bandDDrumTakeUp',
       outputToCradleNoSlip:
-        'bandPitchRadius*d(outputAngle)=cradleBandEffectiveRadius*d(cradleAngle)',
+        'd(lengthC)=-d(lengthD)=bandPitchRadius*d(outputAngle)',
     },
     update,
   };

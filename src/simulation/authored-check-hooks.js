@@ -1,3 +1,4 @@
+import { arcPoints, filletPath } from './steam-section-kit.js';
 import { makeSpiralFlexure } from './spiral-flexure.js';
 import * as THREE from 'three';
 import { makeLaidRopeMesh } from './laid-rope.js';
@@ -163,29 +164,20 @@ function makePolylineHook({
   return hook;
 }
 
-function distancePointToSegment(point, start, end) {
-  const direction = end.clone().sub(start);
-  const lengthSquared = direction.lengthSq();
-  if (lengthSquared <= 1e-18) return point.distanceTo(start);
-  const parameter = THREE.MathUtils.clamp(
-    point.clone().sub(start).dot(direction) / lengthSquared,
-    0,
-    1,
-  );
-  return point.distanceTo(start.clone().addScaledVector(direction, parameter));
-}
-
 function signedDistanceToPolygon(point, polygon) {
   let distance = Infinity;
   let inside = false;
   for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
     const a = polygon[previous];
     const b = polygon[index];
-    distance = Math.min(distance, distancePointToSegment(point, a, b));
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const x = point.x - a.x, y = point.y - a.y;
+    const t = THREE.MathUtils.clamp((x * dx + y * dy) / (dx * dx + dy * dy), 0, 1);
+    distance = Math.min(distance, (x - t * dx) ** 2 + (y - t * dy) ** 2);
     if ((b.y > point.y) !== (a.y > point.y)
       && point.x < (a.x - b.x) * (point.y - b.y) / (a.y - b.y) + b.x) inside = !inside;
   }
-  return inside ? -distance : distance;
+  return inside ? -Math.sqrt(distance) : Math.sqrt(distance);
 }
 
 function centrifugalMineDrumCheckHooks(movement) {
@@ -214,7 +206,7 @@ function centrifugalMineDrumCheckHooks(movement) {
   const centrifugalReleaseSpeed = 1.75;
   // Brown's hooks lean and barb forward (counter-clockwise, the runaway
   // direction); at rest they fold forward along the hub, and centrifugal
-  // force swings them back out to the stop that the stud reaction seats.
+  // force swings them back out to catch the studs.
   const retractedHookAngle = 1.4;
   const deployedHookAngle = 0;
   const normalAccelerationTravel =
@@ -252,17 +244,16 @@ function centrifugalMineDrumCheckHooks(movement) {
     contactVertex.clone(),
     barPoint(hookBarLength, 0),
   ];
-  // Pointed barb: square outer end, then a forward point whose inner edge
-  // raked back toward the pivot forms the crook that holds stud D.
-  // Its inner edge stands just clear of the seated stud, so stud D rests in
-  // the crook against both the bar face and the barb.
-  const hookBarbOutline = [
+  // One tapered barb with a broad outside fillet, a gently eased point and
+  // a small inside fillet. Preserve the straight seat next to stud D.
+  const hookBarbOutline = filletPath([
     barPoint(2.53 + hookInset, -hookBarRadius),
     barPoint(2.96 + hookInset, -hookBarRadius),
     barPoint(2.75 + hookInset, 1.0),
     barPoint(2.695 + hookInset, hookBarRadius),
     barPoint(2.53 + hookInset, hookBarRadius),
-  ];
+  ].map((p) => p.toArray()), [0, .125, .01, .078, 0], 28)
+    .map(([x, y]) => new THREE.Vector2(x, y));
   const hookContactIndex = 1;
   const hookContactLocal = hookCenterline[hookContactIndex];
   const contactCenterAtCatch = new THREE.Vector2(
@@ -270,6 +261,27 @@ function centrifugalMineDrumCheckHooks(movement) {
     hookContactLocal.y,
   );
   const contactNormalAtCatch = rotateVector2(hookForwardNormal, -hookSet / 2);
+  // The stud clearance calculation and the forged plate share this
+  // profile. Blend both sides of the shank tangentially into the eye.
+  const hookEyeRadius = .43, shoulder = .16;
+  const y = hookBarRadius + shoulder;
+  const x = Math.sqrt((hookEyeRadius + shoulder) ** 2 - y ** 2);
+  const a = Math.atan2(y, x);
+  const neck = [
+    ...arcPoints([x, y], shoulder, -Math.PI / 2, a - Math.PI, 16).slice(0, -1),
+    ...arcPoints([0, 0], hookEyeRadius, a, FULL_TURN - a, 84),
+    ...arcPoints([x, -y], shoulder, Math.PI - a, Math.PI / 2, 16).slice(1),
+  ].map(([u, v]) => rotateVector2(new THREE.Vector2(u, v), hookLean));
+  // Offset the two straight faces up to the 2° set in the shank.
+  // Their inside edges intersect, while the outside rolls over the stud.
+  const hookOutline = [
+    ...neck,
+    contactVertex.clone().addScaledVector(hookForwardNormal, -hookBarRadius)
+      .addScaledVector(hookBarDirection, -hookBarRadius * Math.tan(hookSet / 2)),
+    ...hookBarbOutline,
+    ...[outerForwardNormal, contactNormalAtCatch, hookForwardNormal]
+      .map((normal) => contactVertex.clone().addScaledVector(normal, hookBarRadius)),
+  ];
   const baseStudCenter = contactCenterAtCatch.clone().addScaledVector(
     contactNormalAtCatch,
     hookBarRadius + studRadius,
@@ -690,32 +702,14 @@ function centrifugalMineDrumCheckHooks(movement) {
 
   const minimumHookStudGapAtPose = (flangeAngle, hookAngle) => {
     let minimumGap = Infinity;
-    for (let hookIndex = 0; hookIndex < hookCount; hookIndex += 1) {
-      const pivotAngle = flangeAngle + patternPhase + sectorPitch * hookIndex;
-      const pivotCenter = new THREE.Vector2(
-        Math.cos(pivotAngle) * hookPivotRadius,
-        Math.sin(pivotAngle) * hookPivotRadius,
-      );
-      const worldPoints = hookCenterline.map((point) => pivotCenter.clone().add(
-        rotateVector2(point, pivotAngle + hookAngle),
-      ));
-      const worldBarb = hookBarbOutline.map((point) => pivotCenter.clone().add(
-        rotateVector2(point, pivotAngle + hookAngle),
-      ));
-      for (const studCenter of studCenters) {
-        for (let segment = 0; segment < worldPoints.length - 1; segment += 1) {
-          const gap = distancePointToSegment(
-            studCenter,
-            worldPoints[segment],
-            worldPoints[segment + 1],
-          ) - hookBarRadius - studRadius;
-          minimumGap = Math.min(minimumGap, gap);
-        }
-        minimumGap = Math.min(
-          minimumGap,
-          signedDistanceToPolygon(studCenter, worldBarb) - studRadius,
-        );
-      }
+    // Threefold symmetry: testing one hook against all three studs
+    // includes every relative pose. Work in that hook's local frame.
+    const pivotAngle = flangeAngle + patternPhase;
+    const pivot = new THREE.Vector2(Math.cos(pivotAngle), Math.sin(pivotAngle))
+      .multiplyScalar(hookPivotRadius);
+    for (const stud of studCenters) {
+      const local = rotateVector2(stud.clone().sub(pivot), -pivotAngle - hookAngle);
+      minimumGap = Math.min(minimumGap, signedDistanceToPolygon(local, hookOutline) - studRadius);
     }
     return minimumGap;
   };
@@ -962,6 +956,8 @@ function centrifugalMineDrumCheckHooks(movement) {
     flangeDepth,
     flangePlaneZ,
     hookBarbOutline,
+    hookOutline,
+    hookEyeRadius,
     hookBarLength,
     hookBarRadius,
     hookCenterline,

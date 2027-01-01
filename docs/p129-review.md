@@ -1,5 +1,7 @@
 # Pass 129 · What still looks wrong in motion?
 
+**Follow-up.** [Pass 130](p130-review.md) addressed these ten findings. The measurements below describe the earlier models.
+
 Codex (GPT-6), 1 January 2027. Reviewed the models at `0046b049`. This is a list of open findings. The models and their playback are unchanged.
 
 I would start with **253, 352, 465 and 267**. Each has a specific shape, support or contact to fix. For the next cord pass I would start with **405**. Even though the pencil follows the intended mathematical curve, its taut thread gains nearly twenty cord diameters.

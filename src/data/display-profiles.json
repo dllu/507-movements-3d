@@ -4788,12 +4788,12 @@
       "peakAngularSpeed": 0,
       "peakVisibleAngularSpeed": 0,
       "sustainedVisibleAngularSpeed": 0,
-      "floorY": -10.346199935150146,
+      "floorY": -10.292479935150148,
       "fastestPart": "",
       "motionBounds": {
         "min": [
           -5.4862398910522465,
-          -10.346199935150146,
+          -10.292479935150148,
           -0.526999985408783
         ],
         "max": [
@@ -5072,7 +5072,7 @@
     "267": {
       "peakAngularSpeed": 2.945007463639467,
       "peakVisibleAngularSpeed": 2.945007463638357,
-      "sustainedVisibleAngularSpeed": 2.458651097933952,
+      "sustainedVisibleAngularSpeed": 2.1616876406982746,
       "floorY": -2.068000072541946,
       "fastestPart": "spring-clip-on-carrier",
       "motionBounds": {
@@ -6686,8 +6686,8 @@
     },
     "352": {
       "peakAngularSpeed": 5.048988160338733,
-      "peakVisibleAngularSpeed": 3.341395284881553,
-      "sustainedVisibleAngularSpeed": 3.0870945541431944,
+      "peakVisibleAngularSpeed": 3.3413349597893713,
+      "sustainedVisibleAngularSpeed": 3.087038820161527,
       "floorY": -3.216857277939855,
       "fastestPart": "radial-pulley-spoke",
       "motionBounds": {
@@ -6839,7 +6839,7 @@
     "360": {
       "peakAngularSpeed": 2.560062232427271,
       "peakVisibleAngularSpeed": 2.213885350187728,
-      "sustainedVisibleAngularSpeed": 1.0258371168602527,
+      "sustainedVisibleAngularSpeed": 1.0258371168578524,
       "floorY": -1.4900000035762786,
       "fastestPart": "pawl-tip-contacting-ratchet-teeth",
       "motionBounds": {
@@ -7692,15 +7692,15 @@
       }
     },
     "405": {
-      "peakAngularSpeed": 11.828073737521553,
-      "peakVisibleAngularSpeed": 11.828073737521553,
-      "sustainedVisibleAngularSpeed": 1.54283192945444,
-      "floorY": -3.232976272583094,
+      "peakAngularSpeed": 11.642765994014422,
+      "peakVisibleAngularSpeed": 11.642765994014422,
+      "sustainedVisibleAngularSpeed": 1.5404413662357226,
+      "floorY": -3.2303264660030915,
       "fastestPart": "taut-thread-segment-from-pencil-bight-to-rule-end",
       "motionBounds": {
         "min": [
           -2.984999999701977,
-          -3.232976272583094,
+          -3.2303264660030915,
           -0.4199999982118607
         ],
         "max": [
@@ -7971,7 +7971,7 @@
         ],
         "max": [
           3.4000000953674316,
-          2.4491081212466335,
+          2.436094190751388,
           0.5180000012516975
         ]
       }
@@ -8832,9 +8832,9 @@
       }
     },
     "465": {
-      "peakAngularSpeed": 1.8336107489976479,
-      "peakVisibleAngularSpeed": 1.6005270958654945,
-      "sustainedVisibleAngularSpeed": 1.4513833408013121,
+      "peakAngularSpeed": 1.2816011178016433,
+      "peakVisibleAngularSpeed": 1.0650619555032752,
+      "sustainedVisibleAngularSpeed": 0.8910302643759043,
       "floorY": -1.520000021457672,
       "fastestPart": "operator-forearm",
       "motionBounds": {
@@ -8845,7 +8845,7 @@
         ],
         "max": [
           3.549999952316284,
-          4.959993915802643,
+          4.909946480358095,
           1.3249999976158142
         ]
       }

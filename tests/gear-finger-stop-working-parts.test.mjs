@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import {createAuthoredIntermittentMovement as create} from '../src/simulation/authored-intermittent.js';
-import {surfacePoints,surfaceTriangles,solidSurface} from './helpers/solid-surface.mjs';
+import {surfacePoints,solidSurface} from './helpers/solid-surface.mjs';
 
 const model=create({id:214}),d=model.root.userData,b=d.blocks,g=d.geometry;
 const records=new Map();
@@ -17,37 +17,44 @@ function gap(a,c){
 }
 function pose(u){const s=d.stateAtInputTravel(u);b.driver.userData.rotor.rotation.z=s.driverAngle;b.driven.userData.rotor.rotation.z=s.drivenAngle;b.driverShaft.userData.rotor.rotation.z=s.driverAngle;b.drivenShaft.userData.rotor.rotation.z=s.drivenAngle;model.root.updateMatrixWorld(true);return s;}
 
-test('214 square-toothed gear pair clears through complete forward and reverse travel',()=>{
+test('214 short involute pair stays in mesh through complete forward and reverse travel',()=>{
   let minimum=Infinity,maximum=0;
   for(let i=0;i<=96;i++){
     pose(g.reverseInputLimit+(g.forwardInputLimit-g.reverseInputLimit)*i/96);
     const separation=gap(b.driverAssembly.gearBody,b.drivenAssembly.gearBody);
-    assert.ok(Number.isFinite(separation)&&separation>.002&&separation<.08,`${i}: ${separation}`);
+    assert.ok(Number.isFinite(separation)&&separation > -1e-6 && separation < .00008,`${i}: ${separation}`);
     minimum=Math.min(minimum,separation);maximum=Math.max(maximum,separation);
   }
-  for(const a of [b.driverAssembly,b.drivenAssembly])assert.equal(a.gearBody.geometry.userData.generatedTeeth.toothProfile,'square-straight-flank-flat-tip-flat-root');
   console.log({id:214,minimumGearGap:minimum,maximumNearestGearGap:maximum});
 });
 
-test('214 square teeth bound the counterwheel play on both flanks through a mesh cycle',()=>{
-  // Straight flanks are not conjugate: the prescribed ratio leaves play that
-  // varies through the mesh. Both flanks must stop the counterwheel within a
-  // small angle, so either rotation direction is transmitted.
-  const gear=b.driverAssembly.gearBody,mate=b.drivenAssembly.gearBody,step=.002;
-  let maximumNear=0,maximumTotal=0;
-  for(let i=0;i<=24;i++){
-    const u=2*Math.PI/10*i/24;pose(u);const base=b.driven.userData.rotor.rotation.z;
-    const play=[];
-    for(const sign of[-1,1]){
-      let k=1;for(;k<=30;k++){b.driven.userData.rotor.rotation.z=base+sign*k*step;model.root.updateMatrixWorld(true);if(gap(gear,mate)<0)break;}
-      assert.ok(k>1&&k<=30,`${i}: side ${sign} play ${k*step}`);play.push(k*step);
-    }
-    b.driven.userData.rotor.rotation.z=base;model.root.updateMatrixWorld(true);
-    maximumNear=Math.max(maximumNear,Math.min(...play));maximumTotal=Math.max(maximumTotal,play[0]+play[1]);
+test('214 involutes overlap the next pair before release, in both directions',()=>{
+  const gear=b.driverAssembly.gearBody,mate=b.drivenAssembly.gearBody;
+  const { module, pressureAngle } = gear.geometry.userData.generatedTeeth;
+  const basePitch = Math.PI * module * Math.cos(pressureAngle);
+  let path = 0;
+  for (const key of ['driver','driven']) {
+    const pitch = g[key+'PitchRadius'], outer = g[key+'OuterRadius'];
+    const approach = Math.sqrt(outer**2 - (pitch * Math.cos(pressureAngle))**2)
+      - pitch * Math.sin(pressureAngle);
+    const other = key === 'driver' ? g.drivenPitchRadius : g.driverPitchRadius;
+    assert.ok(approach < other * Math.sin(pressureAngle), 'contact stays above both base circles');
+    path += approach;
   }
-  assert.ok(maximumNear<=.016,`nearer-flank play ${maximumNear}`);
-  assert.ok(maximumTotal<=.048,`total play ${maximumTotal}`);
-  console.log({id:214,maximumNearerFlankPlay:maximumNear,maximumTotalPlay:maximumTotal});
+  assert.ok(path / basePitch > 1.05, 'at least one tooth pair in contact throughout');
+  // Test the actual surfaces on both sides of the nominal mesh, including
+  // the handoff. A small angular error should immediately block either way.
+  const rotor = b.driven.userData.rotor;
+  for (let i = 0; i <= 32; i++) {
+    pose(2 * Math.PI / 10 * i / 32);
+    const base = rotor.rotation.z;
+    for (const sign of [-1, 1]) {
+      rotor.rotation.z = base + sign * .0001;
+      model.root.updateMatrixWorld(true);
+      assert.ok(gap(gear,mate) < -.00012, `${i}: side ${sign} transmits the drive`);
+    }
+    rotor.rotation.z = base;
+  }
 });
 
 test('214 unbeveled finite fingers clear the gears and retain both actual terminal stops',()=>{

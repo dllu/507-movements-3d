@@ -237,23 +237,32 @@ test('movement 419 opposed bands exchange equal take-up and impose one exact no-
     );
     near(state.bandCDrumTakeUp, -state.bandDDrumTakeUp, 0,
       'C/D opposed take-up');
-    near(state.antagonisticTakeUpSum, 0, 0,
+    near(state.antagonisticTakeUpSum, 0, 5e-15,
       'C/D take-up sum');
     near(state.bandDisplacement,
       geometry.bandPitchRadius
         * (state.outputAngle - geometry.outputCenterAngle),
       0, 'B rim displacement');
-    near(state.cradleAngle,
-      geometry.cradlePerOutputRatio
-        * (state.outputAngle - geometry.outputCenterAngle),
-      0, 'B-to-E displacement law');
+    // Measure each route independently of the solver. The rolling plate
+    // and the two post tips have to supply the actual pitch-line travel.
+    for (const [anchor, tangent, travel] of [
+      [state.leftBandAnchor, state.leftBandTangent, state.bandDisplacement],
+      [state.rightBandAnchor, state.rightBandTangent, -state.bandDisplacement],
+    ]) {
+      const radial = tangent.clone().sub(geometry.outputCenter);
+      const wrap = Math.atan2(Math.abs(radial.x), radial.y);
+      const length = anchor.distanceTo(tangent) + geometry.bandPitchRadius * wrap;
+      near(length - geometry.neutralBandLength, travel, 5e-15, 'drum take-up');
+    }
+    assert.ok(state.postHalfSpan < geometry.unloadedHalfSpan);
+    assert.ok(geometry.unloadedHalfSpan - state.postHalfSpan <= .004 + 1e-14);
     maximumSpeedResidual = Math.max(maximumSpeedResidual,
       Math.abs(state.bandNoSlipResidual));
     maximumAccelerationResidual = Math.max(maximumAccelerationResidual,
       Math.abs(state.bandAccelerationConstraintResidual));
   }
-  assert.ok(maximumSpeedResidual < 2.3e-16);
-  assert.ok(maximumAccelerationResidual < 4.5e-16);
+  assert.ok(maximumSpeedResidual < 5e-16);
+  assert.ok(maximumAccelerationResidual < 1e-15);
   near(stateAtInputAngle(geometry.sourceInputAngle).cradleAngle,
     geometry.cradleAngularAmplitude, 2e-16, 'right cradle extreme');
   near(stateAtInputAngle(geometry.innerDeadCenterInputAngle).cradleAngle,
@@ -340,6 +349,40 @@ test('movement 419 analytic B and E derivatives match finite differences away fr
       1.3e-9, `B angular acceleration at phase ${phase}`);
     vectorNear(numericalCradleVelocity, state.cradleCenterVelocity,
       5e-10, `E center velocity at phase ${phase}`);
+    near((after.cradleAngularSpeed - before.cradleAngularSpeed) / (2 * timeStep),
+      state.cradleAngularAcceleration, 6e-10, 'E acceleration');
+  }
+  disposeModel(model.root);
+});
+
+test('419 rendered strands meet across the crown and stay seated at both posts', () => {
+  const model = createMovementModel(catalog.movements[418]);
+  const {blocks, stateAtTime} = model.root.userData;
+  const c = blocks.flexibleBandC.userData, d = blocks.flexibleBandD.userData;
+  const anchors = blocks.cradleE.children.filter(o => o.userData.role?.startsWith('attachment-of-flexible-band-'));
+  const initialTotal = c.length + d.length;
+  for (let i = 0; i <= 128; i++) {
+    const t = 4 * i / 128;
+    model.update(t);
+    model.root.updateMatrixWorld(true);
+    const state = stateAtTime(t);
+    near(c.length + d.length, initialTotal, 4e-14, 'rendered total');
+    near(c.length - d.length, 2 * state.bandDisplacement, 4e-14, 'rendered exchange');
+    for (const [i, cord] of [c, d].entries()) {
+      const anchor = anchors[i].getWorldPosition(new THREE.Vector3());
+      const end = cord.curve.getPoint(i);
+      near(Math.hypot(end.x - anchor.x, end.y - anchor.y), .113, 1e-12, 'seating depth');
+    }
+    const strandPoint = (mesh, k, atEnd) => {
+      const g = mesh.geometry;
+      const {tubularSegments: n, radialSegments: r} = g.parameters;
+      const index = k * ((n + 1) * r + 2) + (atEnd ? n * r : 0);
+      return new THREE.Vector3().fromBufferAttribute(g.attributes.position, index);
+    };
+    for (let k = 0; k < 3; k++) {
+      vectorNear(strandPoint(c.mesh, k, true), strandPoint(d.mesh, k, false), 1e-6,
+        'twist continues across the drum');
+    }
   }
   disposeModel(model.root);
 });

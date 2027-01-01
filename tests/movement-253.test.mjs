@@ -481,6 +481,28 @@ test('movement 253 hooks have Brown\'s bored eye bosses and seat stud D in the c
   disposeModel(model.root);
 });
 
+test('253 each forged hook has one smooth elbow and a tapered barb without a shank cap', () => {
+  const model = createMovementModel(catalog.movements[252]);
+  const { geometry: g, workingHooks } = model.root.userData;
+  const axis = g.hookCenterline.at(-1).clone().sub(g.hookContactLocal).normalize();
+  const forward = new THREE.Vector2(-axis.y, axis.x);
+  for (const body of workingHooks.plates) {
+    const [outside] = body.geometry.userData.plate.polygons[0];
+    const points = outside.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y).sub(g.hookContactLocal));
+    const along = points.map((v) => v.dot(axis));
+    const crests = along.filter((x, i) => x > 0 && x > along.at(i - 1) && x > along[(i + 1) % points.length]);
+    assert.equal(crests.length, 1, 'single outer elbow');
+    assert.ok(crests[0] > 0.65 && crests[0] <= 0.71, 'elbow stays within the square corner of the barb');
+    assert.ok(Math.max(...points.map((p) => p.dot(forward))) > 0.9, 'barb keeps its reach');
+    for (const [i, point] of points.entries()) {
+      const incoming = point.clone().sub(points.at(i - 1));
+      const outgoing = points[(i + 1) % points.length].clone().sub(point);
+      assert.ok(incoming.angleTo(outgoing) < 0.11, `sharp corner at ${point.toArray()}`);
+    }
+  }
+  disposeModel(model.root);
+});
+
 test('p96: movement 253 hook pivots stand well inside flange B and the return sheave is out of every preset view', () => {
   const model = createMovementModel(catalog.movements[252]);
   const { hookPivots, returnSheave } = model.root.userData.blocks;

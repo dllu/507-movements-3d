@@ -16,7 +16,8 @@ export function correctFriction267(model){
  // Pass 107: the arms are Brown's wedge plates, built with their broad
  // rim-concentric shoes in springBiasedOverrunningPulley.
  const cap=mesh(b.carrierRotor,bore(.37,.305,.24),b.carrier.material,'shaft-collar-joining-four-arm-carrier');cap.rotation.x=Math.PI/2;cap.position.z=g.carrierZ;b.carrierCollar=cap;
- d.workingPartsReview={qualification:'Actual finite eccentric arm faces now meet the rim in the same axial band and retreat on reverse drag. Engagement and spring preload remain prescribed; no force threshold or passive clutch simulation is claimed.'};
+ d.reconstructionNote = 'Turning anticlockwise, the rim wedges the four arms against it and drives the shaft. Turning clockwise, it slides over a short heel centred on each arm pin while the shaft stays still. The leaf springs keep the shoes against the rim. Heel shape and spring bias are inferred. Arm deflection follows a prescribed speed law, so the model does not predict the load at which the clutch will slip.';
+ d.workingPartsReview = { qualification: d.reconstructionNote };
  return model;
 }
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createMovementModel} from '../src/simulation/registry.js';
 import {disposeMovementModel} from '../src/simulation/dispose-model.js';
+import {solidSurface,surfacePoints} from './helpers/solid-surface.mjs';
 import {readFile} from 'node:fs/promises';
 const catalog = JSON.parse(await readFile(new URL('../src/data/movements.json', import.meta.url))).movements;
 
@@ -47,6 +48,35 @@ test('323 wheel/hub bores and journal bores clear the common axle; treads stay a
    for(const housing of b.bearingHousings) for(const part of housing.children.filter(o=>o.userData.role==='fixed-axle-C-journal-bearing-on-ruler-B'))clearColumn(part,new THREE.Vector3(0,g.wheelCenterY,0),new THREE.Vector3(1,0,0),g.axleRadius);
   }
  } finally {disposeMovementModel(model);}
+});
+
+test('323 both bearing frames face outward and clear the rolling treads',()=>{
+  const model=createMovementModel(catalog[322]);
+  try {
+    const {blocks:b,geometry:g}=model.root.userData;
+    model.update(0);model.root.updateMatrixWorld(true);
+    for(const [i,housing] of b.bearingHousings.entries()){
+      const frame=housing.children.find(o=>o.userData.role==='wheel-aperture-bearing-frame');
+      const solid=solidSurface(frame.geometry);
+      // A ray from above must strike the top face, with an open center.
+      for(const side of [-1,0,1]){
+        const origin=frame.localToWorld(new THREE.Vector3(side*g.housingOuterHalfLength,1,0));
+        const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0));
+        const [hit]=ray.intersectObject(frame,false);
+        if(side===0)assert.equal(hit,undefined);
+        else assert.ok(Math.abs(hit.point.y-solid.box.max.y)<1e-6);
+      }
+      const {body,hub}=[b.wheelALeft,b.wheelARight][i].userData;
+      const samples=[body,hub].map(mesh=>[mesh,surfacePoints(mesh.geometry)]);
+      for(let j=0;j<=16;j++){
+        model.update(g.cyclePeriod*j/16);model.root.updateMatrixWorld(true);
+        for(const [mesh,points] of samples){
+          const transform=frame.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+          for(const p of points)assert.ok(solid.signedDistance(p.clone().applyMatrix4(transform),.1)>.09);
+        }
+      }
+    }
+  } finally {disposeMovementModel(model);}
 });
 
 for(const id of [322,323,324,325])test(`${id} has source-facing plan orientation and no ground, paper decoration or fog`,()=>{

@@ -384,6 +384,8 @@ function hyperbolaDrawingInstrument(movement) {
     const pivotDistance = pencilPoint2.distanceTo(upperFocus);
     const pencilFromPivot = pencilPoint2.clone().sub(upperFocus);
     return {
+      ruleLength,
+      vertexDistance: focalHalfDistance + semiTransverseAxis,
       branchHalf: ruleAngle < 0 ? 'left' : 'right',
       cycleCoordinate,
       cyclePhase,
@@ -426,33 +428,12 @@ function hyperbolaDrawingInstrument(movement) {
   const update = (time) => {
     const state = stateAtTime(time);
     rule.rotation.z = state.ruleAngle;
-    pencil.position.set(
-      state.pencilPoint.x,
-      state.pencilPoint.y,
-      0,
-    );
-    const focusCordStart = new THREE.Vector3(
-      lowerFocus.x,
-      lowerFocus.y,
-      0.255,
-    );
-    const bightPoint = new THREE.Vector3(
-      state.pencilPoint.x,
-      state.pencilPoint.y,
-      0.255,
-    );
-    const ruleEndPoint = new THREE.Vector3(
-      state.ruleEnd.x,
-      state.ruleEnd.y,
-      0.255,
-    );
-    focusCord.userData.setEndpoints(focusCordStart, bightPoint);
-    ruleCord.userData.setEndpoints(bightPoint, ruleEndPoint);
+    const finiteCord = updateFiniteGeometry(state);
     root.userData.contacts = {
       pencilToRule: {
         active: true,
         crossResidual: state.pencilRuleCrossResidual,
-        slidingSpeed: state.pencilSlidingSpeed,
+        slidingSpeed: finiteCord.slidingSpeed,
       },
       threadAtLowerFocus: {
         active: true,
@@ -460,22 +441,19 @@ function hyperbolaDrawingInstrument(movement) {
       },
       threadAtPencilBight: {
         active: true,
-        point: state.pencilPoint,
-        segmentRateCancellationResidual:
-          state.segmentRateCancellationResidual,
+        point: finiteCord.pencilPoint,
       },
       threadAtRuleEnd: {
         active: true,
         point: state.ruleEnd,
-        totalLengthResidual: state.threadLengthResidual,
+        totalLengthResidual: finiteCord.lengthResidual,
       },
       upperFocusRulePivot: {
         active: true,
         point: state.upperFocus,
       },
     };
-    updateFiniteGeometry?.(state);
-    root.userData.kinematics = state;
+    root.userData.kinematics = {...state, finiteCord};
   };
 
   const sourceState = stateAtTime(0);
@@ -501,13 +479,13 @@ function hyperbolaDrawingInstrument(movement) {
     },
     constraints: {
       hyperbola:
-        'The pencil satisfies distance(upper focus,pencil)-distance(lower focus,pencil)=2a, hence y^2/a^2-x^2/b^2=1 on the lower branch.',
+        'The reference curve satisfies y^2/a^2-x^2/b^2=1 on the lower branch. The rendered pencil follows the finite thread constraint.',
       pencil:
         'The pencil is manually kept on the rotating rule while occupying the taut thread bight; it slides along the rule rather than being pinned to it.',
       rule:
         'One rigid straight rule turns about the upper focus and carries the second end of the thread at its free end.',
       thread:
-        'One inextensible thread runs from the fixed lower-focus loop to the pencil bight and back along the rule to its free-end attachment; the two segment-length rates cancel.',
+        'Both helical wraps and both straight tangent spans share one fixed total length between knots.',
     },
     degreesOfFreedom: {
       dependentCoordinates: [
@@ -523,7 +501,7 @@ function hyperbolaDrawingInstrument(movement) {
     },
     dynamics: {
       idealizations: [
-        'massless inextensible thread with a sharp frictionless bight at the pencil',
+        'massless inextensible thread with frictionless contact at the pin and pencil',
         'rigid rule and fixed focus pins',
         'manual motion represented by a smooth sinusoidal sweep',
         'thread tension, pencil force, pivot friction, and material compliance omitted',
@@ -551,7 +529,7 @@ function hyperbolaDrawingInstrument(movement) {
     },
     hyperbolaY,
     mechanism:
-      'one rigid rule pivots on the upper focus; one constant-length thread is looped on the lower focus, bends around a pencil constrained to the rule, and terminates at the rule end, making the pencil’s two focal distances differ by the prescribed constant',
+      'one rigid rule pivots on the upper focus; one constant-length thread is looped on the lower focus, bends around a pencil constrained to the rule, and terminates at the rule end, closely approximating the prescribed focal difference',
     motion: {
       cycleDuration,
       sequence:
@@ -591,7 +569,7 @@ function hyperbolaDrawingInstrument(movement) {
         engravingEvidence:
           'The plate shows two opposite vertical hyperbola branches, two focus centers on the dotted focal axis, one long rule pivoted at the upper focus, a lower-focus thread pin, and the thread returning to the rule end through the pencil bight.',
         reconstructionDisclosure:
-          'Brown gives no dimensions, thread length, angular range, timing, loads, or force law. The normalized focus/vertex geometry, rule length, thread length, sinusoidal input, drawing board, colors, and depth are independently engineered; the focal-distance and thread-length constraints are exact.',
+          'Brown gives no dimensions, thread length, angular range, timing, loads, or force law. The normalized focus/vertex geometry, rule length, thread length, sinusoidal input, drawing board, colors, and depth are independently engineered; the focal-distance and thread-length constraints are exact in the reference construction. The displayed pencil follows a fixed-length thread with two finite wraps.',
       },
       officialPage: movement.sourceUrl,
       plate: 'Brown 1868, Movement 405',
@@ -616,6 +594,7 @@ function hyperbolaDrawingInstrument(movement) {
       sourcePosePhase: 0,
     },
     transmission: {
+      model: 'Ideal point-thread reference for the engraved curves. The finite solution is stored in finiteCord.',
       focalDifferenceRelation:
         '|F_upper P|-|F_lower P|=ruleLength-threadLength=2a',
       pencilRuleRelation:

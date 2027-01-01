@@ -725,9 +725,10 @@ choices. The full review remains active.
   support, connected bearings and feed-bar passages. Fast deterministic contact
   geometry replaces erroneous point-center placement; loaded spring/gravity
   dynamics remain unqualified.
-- **403/404/405:** keep exact drawing loci and correct finite pins, rollers,
-  pencil/cord routes, threads and depth layers. 404's bending and 405's finite
-  cord winding remain prescribed reconstructions, with specific residuals.
+- **403/404/405:** correct finite pins, rollers, pencil and cord routes,
+  threads and depth layers. 404's bending remains prescribed. In
+  [405](p130-cords.md) a fixed-length thread now determines the pencil slide.
+  Its tip stays within 0.00366 of the ideal curve in the vertical direction.
 
 These corrections reuse finite plates, bores, conical gears and solid threads;
 none requires manually tracing a new decorative silhouette or adding live
@@ -740,8 +741,9 @@ that the changed 200/226 builders leave their other gear dependencies byte-ident
   keyed quill guides. 285's casting now meets its base; 190's small remaining
   collar/holder interference is measured rather than claimed solved.
 - **401/417/419:** actual slotted/bored joints, seated spherical joints, captured
-  slide and compatible band/drum/shoe layers. 401's spring is still prescribed;
-  419's displayed two-band total length varies by about 0.2%.
+  slide and compatible band, drum and shoe layers. 401's spring is still prescribed.
+  [419](p130-cords.md) uses slight inferred post flex to keep total band length
+  constant and match drum payout.
 - **503/504:** common-apex bevel clearance and one continuous intermediate gear
   for Ferguson's paradox, with compatible common-base-pitch output profiles.
   The 33-pose audit finds no penetration in 1,261,607 sampled surface queries.

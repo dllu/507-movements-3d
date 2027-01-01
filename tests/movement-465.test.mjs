@@ -315,7 +315,8 @@ test('movement 465 renderer maps beam, sliders, pistons, pitmans, valves, and wa
 test('movement 465 source pose preserves the engraved diagonal beam and both closed kinematic chains', () => {
   const { model } = movementModel();
   const { sourcePose, stateAtInputAngle } = model.root.userData;
-  const source = stateAtInputAngle(-Math.PI / 4);
+  const source = stateAtInputAngle(-3 * Math.PI / 4);
+  assert.equal(sourcePose.activePressSide, 'right-end-pressed-down');
 
   near(sourcePose.beamAngle, source.beamAngle, 1e-12,
     'source diagonal beam angle');
@@ -389,4 +390,82 @@ test('movement 465 has finite render bounds and movement 507 remains the next au
   assert.notEqual(model507.root.userData.archetype, ARCHETYPE);
   disposeModel(model465.root);
   disposeModel(model507.root);
+});
+
+test('465 both platform rails bear on braced posts and the feet sit on masonry', () => {
+  const {model} = movementModel();
+  const {platform, posts, ties, foundation, beamBar, pivotStand, beamAxle} = model.root.userData.blocks;
+  model.update(0, 0);
+  model.root.updateMatrixWorld(true);
+  const bounds = mesh => new THREE.Box3().setFromObject(mesh, true);
+  const beamFrame = bounds(platform);
+  const vertical = new THREE.Vector3(0, 1, 0);
+  const down = vertical.clone().negate();
+  assert.equal(posts.length, 4);
+  assert.equal(ties.length, 2);
+  for (const tie of ties) {
+    const box = bounds(tie);
+    near(box.max.y, beamFrame.min.y, 1e-6, 'tie against underside');
+    for (const side of [-1, 1]) {
+      const post = posts.find(p => {
+        const b = bounds(p);
+        return b.min.x < tie.position.x && b.max.x > tie.position.x && b.min.z * side > 0;
+      });
+      const b = bounds(post);
+      near(side === 1 ? b.min.z : b.max.z, side * box.max.z, 1e-6, 'tie butts against post');
+      // Cast at the foot, clear of the diagonal brace, to test the actual
+      // solids. The two banks share one bounding box across the open well.
+      const middle = new THREE.Vector3(tie.position.x, .2, (b.max.z + b.min.z) / 2);
+      const bank = new THREE.Raycaster(middle, down).intersectObject(foundation, false)[0];
+      const rail = new THREE.Raycaster(middle, vertical).intersectObject(platform, false)[0];
+      assert.ok(bank && rail, 'every corner has a bank below and a rail above');
+      near(bank.point.y, b.min.y, 1e-6, 'foot seated on bank');
+      near(rail.point.y, b.max.y, 1e-6, 'rail seated on post');
+    }
+  }
+  near(bounds(pivotStand).min.y, beamFrame.max.y, 1e-6, 'pivot stand seated on deck');
+  assert.ok(bounds(beamAxle).min.z < bounds(pivotStand).min.z && bounds(beamAxle).max.z > bounds(beamBar).max.z);
+  disposeModel(model.root);
+});
+
+test('465 transfers weight to both sides with rigid limbs, planted feet and a fixed grip', () => {
+  const {model} = movementModel();
+  const {blocks: b, geometry: g, stateAtTime} = model.root.userData;
+  const parts = {};
+  model.root.traverseVisible(mesh => {
+    const role = mesh.userData.role;
+    if (role?.startsWith('operator-')) (parts[role.slice(9)] ??= []).push(mesh);
+  });
+  const end = (link, sign) => link.localToWorld(new THREE.Vector3(0, sign * link.geometry.parameters.height / 2, 0));
+  const grips = [];
+  const previous = new Map();
+  for (let i = 0; i <= 128; i++) {
+    const t = g.cycleDuration * i / 128;
+    model.update(t, 0);
+    model.root.updateMatrixWorld(true);
+    const {beamAngle, beamAngularVelocity} = stateAtTime(t);
+    if (i === 0) assert.ok(b.operator.position.x > .2, 'leans right in the engraved pose');
+    if (Math.abs(beamAngle) < 1e-8) {
+      assert.ok(b.operator.position.x * Math.sign(beamAngularVelocity) < -.2, 'leans over descending foot');
+    }
+    for (let k = 0; k < 2; k++) {
+      for (const [upper, lower] of [['thigh', 'shin'], ['upper-arm', 'forearm']]) {
+        vectorNear(end(parts[upper][k], 1), end(parts[lower][k], -1), 1e-8, upper + ' joint closes');
+        for (const limb of [parts[upper][k], parts[lower][k]]) {
+          const last = previous.get(limb);
+          if (last) assert.ok(last.angleTo(limb.quaternion) < .08, 'no axial spin through vertical');
+          previous.set(limb, limb.quaternion.clone());
+        }
+      }
+      const ankle = b.beam.worldToLocal(end(parts.shin[k], 1));
+      const foot = parts['shoe-on-beam'][k];
+      vectorNear(ankle, foot.position.clone().add(new THREE.Vector3(0, .06, 0)), 1e-8, 'planted foot');
+      const hand = parts['hand-gripping-bar'][k].getWorldPosition(new THREE.Vector3());
+      near(end(parts.forearm[k], 1).distanceTo(hand), .07, 1e-8, 'wrist behind grip');
+      const grip = b.beam.worldToLocal(hand);
+      if (!i) grips.push(grip);
+      vectorNear(grip, grips[k], 1e-8, 'grip stays put in beam frame');
+    }
+  }
+  disposeModel(model.root);
 });

@@ -287,9 +287,9 @@ test('movement 252 renders real open slots with positive running clearances', ()
   assert.equal(blocks.rightArm.geometry.parameters.shapes.holes.length, 1);
   near(geometry.pinRadius, 0.5, 0, 'pin radius');
   near(geometry.rollerRadius, 1.5, 0, 'roller flange radius');
-  near(innerClearance.fixedSlotNormalClearance, 0.08, 1e-15,
+  near(innerClearance.fixedSlotNormalClearance, 0.001, 1e-15,
     'pin-to-fixed-slot clearance');
-  near(innerClearance.movingSlotNormalClearance, 0.08, 1e-15,
+  near(innerClearance.movingSlotNormalClearance, 0.001, 1e-15,
     'pin-to-oblique-slot clearance');
   near(innerClearance.axialPlateClearance, 0.21, 1e-15,
     'fixed-to-moving plate clearance');
@@ -320,6 +320,30 @@ test('movement 252 renders real open slots with positive running clearances', ()
     slotEndsX.right - (geometry.outerHalfSpacing + geometry.pinRadius) > 0.4,
     'pin B stays clear of the closed right end of slot C',
   );
+  disposeModel(model.root);
+});
+
+test('252 both flanks of each working slot stay close to the pin through reversal', () => {
+  const model = createMovementModel(catalog.movements[251]);
+  const { blocks, timeline } = model.root.userData;
+  for (let i = 0; i <= 64; i++) {
+    model.update(timeline.demonstrationPeriod * i / 64);
+    model.root.updateMatrixWorld(true);
+    for (const side of ['left', 'right']) {
+      const pin = blocks[side + 'RollerPin'];
+      for (const guide of [blocks.slottedFrame, blocks[side + 'Arm']]) {
+        const origin = pin.getWorldPosition(new THREE.Vector3());
+        origin.z = guide.getWorldPosition(new THREE.Vector3()).z;
+        for (const sign of [-1, 1]) {
+          const normal = new THREE.Vector3(0, sign, 0).transformDirection(guide.matrixWorld);
+          const [wall] = new THREE.Raycaster(origin, normal).intersectObject(guide, false);
+          assert.ok(wall, 'continuous slot wall');
+          const gap = wall.distance / model.root.scale.x - pin.geometry.parameters.radiusTop;
+          assert.ok(gap > 0 && gap < 0.0011, `${guide.userData.role} at ${i} has gap ${gap}`);
+        }
+      }
+    }
+  }
   disposeModel(model.root);
 });
 

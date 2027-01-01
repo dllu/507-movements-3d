@@ -1,5 +1,7 @@
 # 214: generated gears and finite stop fingers
 
+[Pass 130](p130-review.md) supersedes the tooth profile and mesh measurements below. The stop fingers retain the geometry described here.
+
 The [source](https://507movements.com/mm_214.html) depicts a geared winding
 stop. Its registered 2D animation provides the open starting pose and opposing
 10:12 rotation. The continuous forward/reverse demonstration retains the

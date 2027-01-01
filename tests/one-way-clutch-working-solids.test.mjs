@@ -12,6 +12,20 @@ function clearance(a,b){let min=Infinity;for(const[x,y]of[[a,b],[b,a]]){const tr
 function sweep(m,pairs,steps=128,tolerance=2e-6){for(let i=0;i<=steps;i++){m.update(12*i/steps);m.root.updateMatrixWorld(true);for(const[a,b]of pairs)assert.ok(clearance(a,b)>-tolerance,`${i}: ${a.userData.role}/${b.userData.role}`);}}
 const role=(root,name)=>{let found;root.traverse(o=>{if(o.userData.role===name)found=o;});return found;};
 
+test('360 the rocking hub and rear standard have through bores around their moving journals',()=>{
+  const m=models[0],{blocks:b,geometry:g}=m.root.userData;
+  for(let i=0;i<=64;i++){
+    m.update(g.cyclePeriod*i/64);m.root.updateMatrixWorld(true);
+    for(const [bearing,pin] of [[b.beamHub,b.beamPivotPin],[b.rearBearingPost,b.frontShaft]]){
+      const gap=clearance(bearing,pin);
+      assert.ok(gap>.0038&&gap<.0041,`${bearing.userData.role} gap ${gap} at step ${i}`);
+    }
+  }
+  const foot=new T.Box3().setFromObject(role(m.root,'source-visible-frame-base'),true);
+  const post=new T.Box3().setFromObject(b.rearBearingPost,true);
+  assert.ok(Math.abs(foot.max.y-post.min.y)<1e-6,'rear post rests on the foot');
+});
+
 test('360 finite chisel pawl stays clear, seats in the root and drives on the radial face',()=>{const m=models[0],b=m.root.userData.blocks;assert.equal(b.pawlTip.visible,false,'no round roller nose');sweep(m,[[b.pawlArm,b.ratchetWheel],[b.pawlArm,b.drumBody],[b.pawlArm,role(m.root,'loose-drum-cord-groove')]],256);let count=0;for(let i=0;i<=128;i++){const t=6*i/128,s=m.root.userData.stateAtTime(t);if(!s.ratchetLocked)continue;m.update(t-(m.root.userData.timeline.displayTimeOffset??0));m.root.updateMatrixWorld(true);assert.ok(clearance(b.pawlArm,b.ratchetWheel)<2e-6);assert.equal(s.pawlLift,0);assert.ok(Math.abs(s.flywheelAngularSpeed-s.drumAngularSpeed)<1e-10);count++;}assert.ok(count>30);
  // Before each capture the pawl has already dropped into the root (lift 0) as the face comes back to it.
  const pd=m.root.userData,pc=p.catchTime;for(const dt of[.01,.02,.03,.04])assert.equal(pd.stateAtTime(6+pc-dt).pawlLift,0,`seated ${dt} before capture`);});

@@ -1,6 +1,6 @@
 import {correctCordTraverseParts} from './cord-traverse-working-parts.js';
 import * as THREE from 'three';
-import { plate, polygonClipping } from './finite-plate-geometry.js';
+import { plate, poly, polygonClipping } from './finite-plate-geometry.js';
 import { boredLatheGeometry } from './bored-lathe-geometry.js';
 import {
   CircularArcCurve3,
@@ -601,20 +601,37 @@ function redirectedChineseWindlass(movement) {
     / (frameCrownY - 0.32 - frameBottomY) * (3.0 - 0.66);
   const hookY = fixedGuideY + 0.36;
   // The bracket arm ends in a bored eye that wraps the rear end of the
-  // sheave axle (0.13 radius round the 0.065 axle, 0.20 long, 0.05 clear of
-  // the sheave's rear face), so the arm joins the axle solidly instead of
-  // touching its end face.
+  // sheave axle (0.13 radius round the 0.065 axle, 0.20 long, 0.06 clear of
+  // the sheave's rear face).
   const eyeCentreOffset = -0.25;
   const eyeLength = 0.20;
   const guideSupport = (side, center, role) => {
     const eyeCentre = center.clone().addScaledVector(pulleyAxis, eyeCentreOffset);
-    const arm = makeBeam(
-      new THREE.Vector3(side * (legXAtY(hookY) - 0.05), hookY, frameRearZ),
-      eyeCentre,
-      { color: PALETTE.frame, depth: 0.10, thickness: 0.09 },
+    // Work in the radial/axial section through the leg. Start in the wall of
+    // the eye, clear of its bore. The right leg stands forward of its eye, so
+    // keep the arm behind the sheave until it has passed the cord as well.
+    const toLeg = new THREE.Vector3(side * (legXAtY(hookY) - 0.05), hookY, frameRearZ)
+      .sub(eyeCentre);
+    const advance = toLeg.dot(pulleyAxis);
+    const radial = toLeg.projectOnPlane(pulleyAxis);
+    const reach = radial.length();
+    radial.normalize();
+    const bend = fixedGuidePitchRadius + ropeRadius + 0.02;
+    const armMaterial = leftLeg.children[0].material;
+    const arm = new THREE.Mesh(
+      plate(poly([
+        [0.10, -0.05],
+        ...(advance > 0 ? [[bend, -0.05]] : []),
+        [reach, advance - 0.05], [reach, advance + 0.05],
+        ...(advance > 0 ? [[bend, 0.05]] : []),
+        [0.10, 0.05],
+      ]), -0.045, 0.045),
+      armMaterial,
     );
-    let armMaterial = null;
-    arm.traverse((child) => { if (child.isMesh && !armMaterial) armMaterial = child.material; });
+    arm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+      radial, pulleyAxis, radial.clone().cross(pulleyAxis)));
+    arm.position.copy(eyeCentre);
+    arm.userData.role = `${role}-arm`;
     const eye = new THREE.Mesh(
       boredLatheGeometry([
         { axial: -eyeLength / 2, radial: 0.13 },
@@ -809,7 +826,14 @@ function redirectedChineseWindlass(movement) {
   const stirrupEyeTube = 0.034;
   // The working sheave (made by correctCordTraverseParts) is 0.16 wide.
   const stirrupHalfSpan = 0.14;
-  const stirrupBottomY = -0.24;
+  const hookEyeRadius = 0.099;
+  const hookEyeTube = 0.048;
+  // Keep the entire closed eye below the wrapped rope at the lowest tangent.
+  const hookEyeCentreY = -(movingPulleyPitchRadius + ropeRadius + 0.009
+    + hookEyeRadius + hookEyeTube);
+  // The eye's inner crown rests 0.004 above the stirrup bar's top.
+  const stirrupBottomY = hookEyeCentreY + hookEyeRadius - hookEyeTube
+    - stirrupRadius - 0.004;
   const stirrupCorner = 0.06;
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const stirrupPath = new THREE.CurvePath();
@@ -830,9 +854,8 @@ function redirectedChineseWindlass(movement) {
   stirrupPath.add(new THREE.LineCurve3(
     v3(0, stirrupBottomY + stirrupCorner, -stirrupHalfSpan),
     v3(0, stirrupLegTop, -stirrupHalfSpan)));
-  const stirrupGeometry = () =>
-    new THREE.TubeGeometry(stirrupPath, 96, stirrupRadius, 16, false);
-  const hanger = new THREE.Mesh(stirrupGeometry(), ironMaterial);
+  const hanger = new THREE.Mesh(
+    new THREE.TubeGeometry(stirrupPath, 96, stirrupRadius, 16, false), ironMaterial);
   hanger.userData.role = 'round-bar-stirrup-riding-moving-sheave-axle';
   const stirrupEyes = [-1, 1].map((side) => {
     const eye = new THREE.Mesh(
@@ -850,11 +873,6 @@ function redirectedChineseWindlass(movement) {
   // open end lies wholly inside the eye's bar: the shank runs into the ring
   // as one forged piece, with no flat cut end showing. The eye's bore
   // (radius 0.051) is unchanged.
-  const hookEyeRadius = 0.099;
-  const hookEyeTube = 0.048;
-  // The eye's inner crown rests 0.004 above the stirrup bar's top.
-  const hookEyeCentreY = stirrupBottomY + stirrupRadius
-    - (hookEyeRadius - hookEyeTube) + 0.004;
   const bowlRadius = 0.11;
   const bowlCentreY = -0.80;
   const shankTop = v3(0, hookEyeCentreY - hookEyeRadius, 0);
@@ -1541,11 +1559,6 @@ function redirectedChineseWindlass(movement) {
 
   update(0);
   correctCordTraverseParts(root,352,update);
-  // The shared correction still resizes the old box hanger; restore the
-  // round-bar stirrup in its own frame.
-  hanger.geometry.dispose();
-  hanger.geometry = stirrupGeometry();
-  hanger.position.set(0, 0, 0);
   markShadows(root);
   return {
     cameraDirection: root.userData.cameraDirection,

@@ -8794,18 +8794,15 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Compared the opening and enlarged tooth mesh with the short teeth of the engraving."
+        "evidence": "docs/p130-review.md",
+        "note": "The two short involute wheels maintain contact under the round-ended fingers. Compared both stops and magnified tooth handoff."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": [
-          "docs/lane9-residuals-review.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Pass-51 relative-motion screen (0.01 spacing, 129 poses): no solid pairs; terminal stops are solved tip-on-flank contacts. Pass 129. Minimum distance between the unbeveled gear outlines ranges from 0.0058 to 0.0298 over 361 poses at 1–2.6 s. Prior terminal finger checks retained."
+        "evidence": "docs/p130-review.md",
+        "note": "The 361 sampled outline gaps stayed below 0.000062. Both directions block a 0.0001 rad error at 33 phases. At 65 poses the terminal fingers contacted to rounding."
       },
       "references": [
         "docs/gear-finger-stop-214-review.md",
@@ -8819,17 +8816,18 @@
         "docs/p64-audit-review.md",
         "docs/p86-9-review.md",
         "docs/p93-fc-review.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-intermittent-core.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Scripted 10 to 12 ratio with geometric finger stops. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "The short straight teeth show a varying gap as the wheels turn at a fixed ratio.",
-      "limits": "Tooth flanks taper slightly where Brown's are parallel; square teeth are not conjugate, so the 10:12 ratio is prescribed with up to 0.04 rad play; finger lengths and the counterwheel finger angle are tuned for one blocking encounter per period. Finger ends are rounded (r 0.18) and meet the other finger's flank at both stops; the undrawn white contact balls are hidden. p93: low audit finding fixed (see review).",
-      "assessment": "minor"
+      "visibleFlaws": "",
+      "limits": "The 20° pressure angle, short addenda, root rounds, keyed joints and stop finger dimensions are inferred. Speed and reversal are prescribed. The reference resets after forward motion. No backlash, impact or elastic deflection.",
+      "assessment": "reasonable"
     },
     {
       "id": 215,
@@ -10407,19 +10405,15 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Examined the left roller during both strokes and compared the yoke layout with the drawing."
+        "evidence": "docs/p130-catches.md",
+        "note": "Compared both strokes in enlarged pin views. The black pins fit both slots with the orange arms in front."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": [
-          "docs/slot-family-review.md",
-          "docs/p123-middle.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. 203 retains the official animation's abrupt changes between constant-speed strokes and dwells. 210 retains a smooth prescribed rocker and the existing illustrative loaded-wall rolling law; the engraving does not determine load, friction or which wall carries the roller. The small rendered clearance means that law is not a solved physical contact trajectory. 252's unindexed… Pass 123. 129-pose production screen found no cross-body penetrations. Checked pin and flange order. Pass 129. At eight poses the nearest radial gaps round a diameter-1 pin were about 0.055 to D and 0.062 to C."
+        "evidence": "docs/p130-catches.md",
+        "note": "Both flanks of both pins have 0.001 radial clearance at 65 poses. No rigid or coaxial penetration at 129 poses."
       },
       "references": [
         "docs/slot-family-review.md",
@@ -10433,36 +10427,33 @@
         "docs/p62-audit-review.md",
         "docs/p123-engraving-review.md",
         "docs/p123-middle.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-catches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-crossed-slots.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 123. The installed motion remains scripted."
+        "note": "Analytic intersection of the slot centerlines. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "The moving pins stay centered in oversize slots without taking up the driving flank.",
-      "limits": "D's stroke (3.6) is shorter than the official animation's so its crossbar stays below slot C; running clearances and friction are unvalidated. Undrawn supports and extensions removed (pass 60); rods end straight and cleanly. p123. Depths inferred. The shorter stroke still keeps the web clear of C.",
-      "assessment": "minor"
+      "visibleFlaws": "",
+      "limits": "The 3.6 stroke keeps the crossbar below C. The source animation uses 6. The pin centerline law neglects backlash, friction and roller spin. Depths and off-plate supports are inferred.",
+      "assessment": "reasonable"
     },
     {
       "id": 253,
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Compared the upper hook with the single elbow in the engraving and checked the shared profile on all three hooks."
+        "evidence": "docs/p130-catches.md",
+        "note": "The protruding shank caps are gone. All three hooks share a filleted elbow and a tapered point. Checked opening, approach and capture."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": [
-          "docs/w3a-catches-review.md",
-          "docs/spring-deformation.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Pass-51 screen: 0.129 → none. Pass 122. Only the hidden spring path was changed. Its length remains 22.53581. Pass 129. Profile review only. The outer cap projects 0.11 past the blade corner. Prior stud clearances retained."
+        "evidence": "docs/p130-catches.md",
+        "note": "3,601 contact samples and 65 production poses. Stud seated to 0.00093. No rigid overlap. Coaxial rounding below 3e-8."
       },
       "references": [
         "docs/lifting-check-hook-family-review.md",
@@ -10484,17 +10475,18 @@
         "docs/p92-s-review.md",
         "docs/p96-fc-review.md",
         "docs/spring-deformation.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-catches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-check-hooks.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 122 retains the existing production route. The spring shape follows geometric constraints."
+        "note": "Prescribed deployment and ideal shock response. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "Each hook has a hump and second point where the shank enters the barb.",
-      "limits": "Deployed hook angle is scripted, not seated on a stop. Each hook has a bored eye boss on a 0.145 pin; stud D sits in the crook at the catch, 0.0055 from the barb. The barb cannot lean back as far as Brown's without striking the approaching stud. p90: the hooks are widened. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. Pass 92: the hoisting rope is the shared hemp brown. p96: the hook pivots stand at 0.73 of B's radius with the eyes inside its rim (hooks lengthened to Brown's 0.6 of A); the rope's return sheave hangs 30 below, out of the preset views. p122. The diagnostic spiral bends at fixed length between the drum and flange.",
-      "assessment": "minor"
+      "visibleFlaws": "",
+      "limits": "The approaching stud limits the barb rake. Hook deployment, capture and holding are prescribed. The hidden torsion spring is idealized. The lower sheave remains beyond the crop.",
+      "assessment": "reasonable"
     },
     {
       "id": 254,
@@ -10978,19 +10970,15 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Compared the loaded shoe and the freewheel at 6 s with the spring bias in the caption."
+        "evidence": "docs/p130-catches.md",
+        "note": "Compared drive and slip at the shoe edge. The eccentric face releases while a short heel slides against the rim and the leaves return."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": [
-          "docs/friction-drive-family-review.md",
-          "docs/springs-catches.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. `node --test tests/movement-267.test.mjs tests/movement-280.test.mjs tests/movement-413.test.mjs tests/friction-family-working-solids.test.mjs` — **35 checks pass**. The new 280 tests replace assumptions of a grounded four-bar with moving-jaw closure, velocity, force direction, render binding and repeated-cycle checks. Nine focused actual-solid tests separately cover finite… Pass-49 relative-motion screen reports 0.072 solid overlap (fixed-to-carrier-eccentric-arm-pivot-pin x spring-holding-eccentric-arm-toward-rim/CylinderGeometry); unclassified, may be intended contact. Pass 122. Checked leaf closure, end rotations and face orientation. Pass 129. The radial gap to all four shoes grows from under 0.00002 to 0.03408. The prescribed 21° release is held from 5.28 to 8 s."
+        "evidence": "docs/p130-catches.md",
+        "note": "All shoe edges within 0.000019 of the ideal rim at 481 poses. No rigid or coaxial overlap at 129 poses."
       },
       "references": [
         "docs/friction-drive-family-review.md",
@@ -11008,17 +10996,18 @@
         "docs/p107-b-review.md",
         "docs/spring-deformation.md",
         "docs/springs-catches.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-catches.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-friction-clutches.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 122 retains the existing production route. The spring shape follows geometric constraints."
+        "note": "Scripted slip and fixed-length leaf deformation. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "All four spring-loaded shoes stay clear of the rim for most of the freewheel stroke.",
-      "limits": "Clutch engagement/retraction prescribed; eccentric force direction alone does not validate frictional capacity, preload or reverse slip. The loose-hub bore is the shaft + 0.003. p90: each arm spring is a flat leaf on a seat on the carrier, staying in contact as the arm retracts. Pass 98: each arm runs into a 0.17-deep shoe whose face is concentric with the rim over 28°; release clears it by 0.092 to 0.18. p107 (user): arms are Brown's wedge plates, traced with the contour tool and idealized to lines and arcs, each with a rim-concentric shoe from 1° to 15.5° behind its pivot radial, locking on counterclockwise rim drag (release −21°, 0.094 tip clearance); Brown's curved bands are leaf springs clipped to the carrier; the rear web's spokes hide behind the wedges while locked. Engagement is prescribed. p122. Each arm sets its spring displacement. The clipped portions stay fixed to the carrier.",
-      "assessment": "minor"
+      "visibleFlaws": "",
+      "limits": "The 8° yield on the 9.04° heel and spring return follow an assumed speed law. The leading edge lifts 0.0292. Leaf preload, friction and the load threshold are unverified.",
+      "assessment": "reasonable"
     },
     {
       "id": 268,
@@ -13464,18 +13453,15 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Compared the nicked wheels and rectangular housings with the plate from above and near the edge."
+        "evidence": "docs/p130-bearings.md",
+        "note": "The rectangular castings now show top and outside faces in plan and oblique views."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": [
-          "docs/drawing-ruler-family-review.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. The four existing movement suites plus `drawing-ruler-solids.test.mjs` pass 39 tests. New checks raycast finite pin cylinders through arm/ruler holes, check rolling-wheel and bearing bores, bound the actual wheel mesh above its nominal paper contact plane, and contain all four complete motion sweeps in camera bounds. Existing suites retain dense analytic motion and… Pass 129. Each frame has 32 reversed triangles. Interior tests against these frames are unreliable until winding is repaired. Prior wheel and paper scope retained."
+        "evidence": "docs/p130-bearings.md",
+        "note": "All 64 triangles face out. Minimum sampled frame clearance 0.19567 to treads and 0.10373 to hubs over 33 poses. The open ruler body is excluded as a solid target."
       },
       "references": [
         "docs/drawing-ruler-family-review.md",
@@ -13488,17 +13474,18 @@
         "docs/p59-fixes-review.md",
         "docs/p62-audit-review.md",
         "docs/p104-g4-review.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-bearings.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-parallel-rulers.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Prescribed rolling and drawing motion. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "Both rectangular wheel frames appear hollow from above because their faces are reversed.",
-      "limits": "Manual drawing motion and linkage geometry prescribed; joint play, paper contact force, friction and manufacturing tolerances unvalidated. p104: each wheel is one extruded body with 36 V-nicks (no loose blocks or spokes); one frame as Brown's rectangle; the plate's B labels the ruler, so no separate collar B.",
-      "assessment": "minor"
+      "visibleFlaws": "",
+      "limits": "The nicked wheels are identical. Motion is prescribed. Bearing play, paper traction and contact force are idealized.",
+      "assessment": "reasonable"
     },
     {
       "id": 324,
@@ -14722,18 +14709,15 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Checked the moving block from both sides and in section, then the right pulley from behind."
+        "evidence": "docs/p130-bearings.md",
+        "note": "Checked the lower eye, stirrup, bowl and upper brackets from both sides. The rope passes clear of the metal."
       },
       "intersections": {
-        "status": "known",
-        "evidence": [
-          "docs/w2g-341-400-review.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Pass-51 screen: hanger touching the sheave groove 0.0145 (seated). Pass 129. Eight sampled rope poses penetrate the eye by up to 0.04433. The right support enters the groove by 0.02869 at the opening. These are unintended overlaps."
+        "status": "sampled-clear",
+        "evidence": "docs/p130-bearings.md",
+        "note": "At 33 poses the rope cleared the eye by at least 0.01020. The right arm cleared the groove by 0.09186. Extra bidirectional finite rope checks at 17 poses."
       },
       "references": [
         "docs/cord-traverse-family-review.md",
@@ -14754,17 +14738,18 @@
         "docs/p104-g4-review.md",
         "docs/p106-f2-review.md",
         "docs/p109-f3-review.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-bearings.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-redirected-windlasses.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Analytic three-dimensional tangencies and pulley spin. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "The rope cuts through the top of the moving hook eye. The right support also enters the spinning upper sheave.",
-      "limits": "The crown is an arch rather than a rounded cap. p90: bored bracket eyes wrap the axle ends. p91: the hook is one round bar with a closed eye linked through a round-bar stirrup on the sheave axle, a circular bowl and a capped tip; the load hangs by a bail in the bowl. Pass 92: the windlass rope is the shared hemp brown (it was driven blue, like the sheave). p104: the handspike is 0.11 × 1.88, centred on the barrel. p106: the handspike is brass and sits 0.1 further inboard. p109: the hook shank runs into its eye ring.",
-      "assessment": "flawed"
+      "visibleFlaws": "",
+      "limits": "The eye and stirrup sit 0.060 lower. The open ends of the shank and stirrup are buried in adjoining ironwork. The ideal pitch law neglects stretch, swing and tension.",
+      "assessment": "reasonable"
     },
     {
       "id": 353,
@@ -15065,18 +15050,16 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Compared front and rear views with the plate and inspected a section at the beam pivot."
+        "evidence": "docs/p130-bearings.md",
+        "note": "The rocking hub and rear standard now have through bores. Checked both sides and the pivot section."
       },
       "intersections": {
         "status": "known",
-        "evidence": [
-          "docs/one-way-clutch-family-review.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. Measured 360 locked nose/ratchet gap is about `1.1e-7`; arm/ratchet minimum is about `0.00367`. The 415 inner-circle faceting produces at most `1.52e-5` sampled overlap, tested with a separately declared `1.7e-5` tessellation tolerance. Other selected clearance checks use `2e-6`. These are bounded rendered-solid samples and explicit contact witnesses, not an exhaustive… Pass 129. At the opening the pin overlaps the hub by 0.09419 and the shaft overlaps the post by 0.09937. Both are unbored moving interfaces."
+        "kind": "contact-overlap",
+        "evidence": "docs/p130-bearings.md",
+        "note": "65 poses gave 0.00395 pin and 0.00394 shaft clearance. The production screen still finds the fixed pawl pin seated in its boss, cord seated in the weight and cord overlap at the drum groove."
       },
       "references": [
         "docs/one-way-clutch-family-review.md",
@@ -15096,17 +15079,18 @@
         "docs/p94-p-review.md",
         "docs/p96-fe-review.md",
         "docs/p101-f5-review.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-bearings.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-oscillating-drum-ratchets.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import."
+        "note": "Kinematic beam and drum with tabulated pawl lift. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "The beam hub and rear post lack bores for their moving joints. The overlap is largely hidden.",
-      "limits": "The pawl is a flat bored link with a chisel nose that drives from the root and slides into the root before each capture. Capture/coast law prescribed; the pawl's lift is a baked least-clearance table (drops snap as each crest passes); inertia, return bias and loaded torque not dynamically validated. p90: 20 teeth; a curved hook pawl seated in the root; the shared four-spoke flywheel sits behind the rear post (it had passed through the upright and braces); the upright's head meets the pivot pin with a small lip. Pass 92: pins no longer sit on part edges; each carrying part has a round eye or end centred on its pin. p93: the pawl pivots on a round boss on the drum, centred on its pin. p94: the pawl rides each tip then falls onto the next back in about 0.07 s (baked contact solve, assumed 60 rad/s² bias) and seats in the root before each capture. p96: the cord continues below the ball as a hand-pull tail. p101: drum grey for contrast.",
-      "assessment": "minor"
+      "visibleFlaws": "",
+      "limits": "Running fits and pawl bias are inferred. Pawl lift uses a baked contact table. Capture and coasting are prescribed. Existing contact overlaps reach 0.066 at the pawl pin, 0.1851 at the weight and 0.0196 at the drum groove.",
+      "assessment": "reasonable"
     },
     {
       "id": 361,
@@ -17034,19 +17018,15 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Compared the visible bight from the front and at an angle at 3 and 7 s."
+        "evidence": "docs/p130-cords.md",
+        "note": "The thread winds on the focus pin as it unwinds from the pencil. Checked both vertex crossings, views along the board and mirrored strokes."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": [
-          "docs/movement-405-finite-review.md",
-          "docs/p124-late.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. Chrome default/front/advanced source comparisons show no errors or cropping. Rendering including shadows used **102 calls / 16,808 triangles**. Bulk captures remain in `/dev/shm`. These selected geometric tests are not an exhaustive continuous all-parts collision proof. Support depths, cord radius, winding and presentation layers are reconstructed, and the rule sweep is… Pass-49 relative-motion screen reports 0.0469 solid overlap (given-lower-hyperbola-vertex x moving-pencil-conical-tip); unclassified, may be intended contact. Pass 124. Checked 65 poses including the pencil meeting its drawn line. The helical cord clears the rule by 0.035. Pass 129. Finite centerline lengths of 2.7282 and 3.2005. Earlier solid checks retained."
+        "evidence": "docs/p130-cords.md",
+        "note": "At 129 poses only pencil and ink overlap up to 0.006. The changing wraps were also checked against the rule, pin, barrel, collar and bridge at 33 poses."
       },
       "references": [
         "docs/movement-405-finite-review.md",
@@ -17064,17 +17044,18 @@
         "docs/p92-s-review.md",
         "docs/p124-depth-review.md",
         "docs/p124-late.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-cords.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-hyperbola-drawing.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 124. Production motion remains kinematic."
+        "note": "Pencil slide solved from the finite helical and straight spans. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "The taut thread gains 17.3% in length between mirrored poses as the pencil takes nearly a full wrap.",
-      "limits": "Exact trajectory uses ideal point-string lengths; finite-radius displayed cord length varies, so inextensible winding and tension are not established. The board's face is page-toned; its edge and back show when rotated. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. Pass 92: the thread, its pencil wrap, knot and bight are the shared hemp brown. p124. The finite cord represents the ideal length constraint.",
-      "assessment": "minor"
+      "visibleFlaws": "",
+      "limits": "The 3.094734 thread has fixed length. The tip stays within 0.00366 vertically of the ideal trace. The diameters, winding heights and knots are inferred. Tension and friction are unverified.",
+      "assessment": "reasonable"
     },
     {
       "id": 406,
@@ -17630,19 +17611,16 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Compared both post positions and the upper drum at 0 and 2 s with the plate and recorded source layout."
+        "evidence": "docs/p130-cords.md",
+        "note": "Compared the posts and drum in opposing poses and the rolling shoe in side views. Drum payout and individual band travel agree."
       },
       "intersections": {
         "status": "known",
-        "evidence": [
-          "docs/w4d-401-507-review.md",
-          "docs/p124-late.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Pass-51 screen: 0.108 intended band seating. Pass 124. At 65 poses the cords terminate inside their anchor pins. No other moving solid penetration was reported. Pass 129. Checked individual routed lengths against drum rotation. Existing band seating scope retained."
+        "kind": "contact-overlap",
+        "evidence": "docs/p130-cords.md",
+        "note": "129 poses. No rigid overlap. The post terminals merge into their standards by up to 0.1141. The cord ends seat in the terminal pins by up to 0.0014."
       },
       "references": [
         "docs/dead-center-socket-cradle-review.md",
@@ -17665,17 +17643,18 @@
         "docs/p101-f5-review.md",
         "docs/p124-depth-review.md",
         "docs/p124-late.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-cords.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-self-rocking-cradles.js",
-        "note": "Authored analytical/prescribed playback; no production MuJoCo import. Pass 124. Production motion remains kinematic."
+        "note": "Coupled geometric length constraints and rolling contact. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "The visible band lengths change about 7% more than the drum can supply without slip over the first half-cycle.",
-      "limits": "Combined band length varies; the axle stubs meet the back faces of the wheels and the journals are not shown; the crank pins show the rotation. p90: wheel A (radius 0.59) clears E by at least 0.061; filleted standards. p91: white or near-white parts recoloured by role (pins steel, washers brass, panels stone); no geometry change. Pass 92: rope/belt recoloured to the shared hemp brown so it contrasts with the pulleys. p101: wheel B grey for contrast. p124. Band length varies and rear journals remain absent.",
-      "assessment": "minor"
+      "visibleFlaws": "",
+      "limits": "The two standards flex inward by 0.00036 to 0.004. The solved swing is ±5.593° against about ±6° in the source animation. Rear journals are implicit. Stiffness, preload and available friction are unknown.",
+      "assessment": "reasonable"
     },
     {
       "id": 420,
@@ -19998,22 +19977,15 @@
       "visual": {
         "status": "yes",
         "reviewer": "Codex (GPT-6)",
-        "reviewPass": 129,
+        "reviewPass": 130,
         "reviewedOn": "2027-01-01",
-        "evidence": "docs/p129-review.md",
-        "note": "Compared the opening, reverse tilt, profile and underside with the seated and braced supports in the engraving."
+        "evidence": "docs/p130-review.md",
+        "note": "Inspected the bank seats, bracing, ties and weight transfer from the front, below the rails and in profile. Both rails are supported."
       },
       "intersections": {
         "status": "sampled-clear",
-        "evidence": [
-          "docs/fountain-balance-family-review.md",
-          "docs/p116-water.md",
-          "docs/p117-water-seals.md",
-          "docs/p119-pumps.md",
-          "docs/p119-hydraulics.md",
-          "docs/p129-review.md"
-        ],
-        "note": "Selected interfaces only; no global/continuous collision certificate. The 22 existing checks cover source records, linkage closure, velocities, conservation, pressure/head laws, loop behavior and renderer correspondence. Three added checks sample actual rendered surfaces at 33 off-grid poses and verify persistent geometry buffers. They cover the fountain bowl and pipe cores, roof penetrations, pump rods/pistons/linkages against walls and deck,… Pass 116. Visual water review only. Earlier clearance scope retained. Pass 117. The well opening matches all 12 edges of the return stream. No coincident landing faces in eight poses. Pass 119. Checked selected primed interfaces and material joins. Sampled face screen only. Earlier solid scope retained. Pass 129. Checked the deck cut, post positions and separation from the banks. This is a support gap. Previous pump checks retained."
+        "evidence": "docs/p130-review.md",
+        "note": "65 poses. No frame or beam penetration. Limb joints and grip overlap by design. The prescribed delivery water intersects the valve disks by up to 0.02233. The four opening valve disks separate from their seats during lift."
       },
       "references": [
         "docs/fountain-balance-family-review.md",
@@ -20034,17 +20006,18 @@
         "docs/p117-water-seals.md",
         "docs/p119-pumps.md",
         "docs/p119-hydraulics.md",
-        "docs/p129-review.md"
+        "docs/p129-review.md",
+        "docs/p130-review.md"
       ],
       "mujoco": {
         "mode": "none",
         "evidence": "src/simulation/authored-balance-pumps.js",
-        "note": "Kinematic drive and prescribed primed water passages."
+        "note": "Kinematic drive, two-link limbs and prescribed water passages. No production MuJoCo."
       },
       "updatedOn": "2027-01-01",
-      "visibleFlaws": "The front half of the platform floats above the well. Both rear posts miss the banks.",
-      "limits": "The joined delivery (undrawn by Brown) returns to the well; pipes stand full. p93: round bosses at both beam pins. p101: the jacket is brown, contrasting with the orange bar and beam. p117. The contact ring is steady and omits impact waves. Priming and flow are prescribed. Moving solid displacement is approximate.",
-      "assessment": "flawed"
+      "visibleFlaws": "",
+      "limits": "The beam follows an assumed 6.2 s cycle. The operator pose, supports, check timing and primed discharge are reconstructed. The outlet returns to the well. Fluid displacement, effort, pressure and leakage are not simulated.",
+      "assessment": "reasonable"
     },
     {
       "id": 466,

@@ -112,8 +112,13 @@ test('movement 352 is one redirected single-rope Chinese windlass', () => {
     // Stirrup bar passes through the hook eye; the bail passes round the bowl.
     const stirrupBottom = blocks.hanger.geometry.parameters.path.getPoint(0.5).y;
     const eye = blocks.hookEye.geometry.parameters;
-    assert.ok(blocks.hookEye.position.y + eye.radius - eye.tube
-      > stirrupBottom + blocks.hanger.geometry.parameters.radius);
+    const {movingPulleyPitchRadius, ropeRadius} = model.root.userData.geometry;
+    const eyeCrown = blocks.hookEye.position.y + eye.radius;
+    const wrapBottom = -movingPulleyPitchRadius - ropeRadius;
+    near(wrapBottom - (eyeCrown + eye.tube), 0.009, 1e-9,
+      'the whole rope cross section clears the closed eye');
+    near(eyeCrown - eye.tube - (stirrupBottom + blocks.hanger.geometry.parameters.radius),
+      0.004, 1e-9, 'the stirrup remains seated in the eye');
     assert.ok(blocks.hookEye.position.y - eye.radius + eye.tube
       < stirrupBottom - blocks.hanger.geometry.parameters.radius);
     for (const stirrupEye of blocks.stirrupEyes) {

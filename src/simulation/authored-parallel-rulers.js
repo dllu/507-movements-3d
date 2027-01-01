@@ -416,8 +416,9 @@ function rollingWheelParallelRuler(movement) {
           [housingOuterHalfLength - .08, housingOuterHalfWidth - .065],
           [-(housingOuterHalfLength - .08), housingOuterHalfWidth - .065]]),
       ), rulerTopY - .005, rulerTopY + .115);
-      frameGeometry.rotateX(Math.PI / 2);
-      frameGeometry.scale(1, -1, 1);
+      // Turn the extrusion up onto the ruler. Reflecting the plate would
+      // reverse its winding and hide the top and outer walls of the casting.
+      frameGeometry.rotateX(-Math.PI / 2);
       const frame = new THREE.Mesh(frameGeometry, housingMaterial);
       frame.userData.role = 'wheel-aperture-bearing-frame';
       housing.add(frame);

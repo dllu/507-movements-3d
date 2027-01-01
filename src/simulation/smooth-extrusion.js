@@ -35,7 +35,7 @@ export function smoothExtrudeGeometry(shapes, depth, { low = 0, curveSegments = 
 // gear, as three's makeGear defines them (same pitch, pressure angle, root,
 // base and outer radii and tooth thickness) but without its chord polyline.
 export function involuteSpurOutline({ teeth, pitchRadius, rootRadius, outerRadius, pressureAngle = THREE.MathUtils.degToRad(20),
-  flankSamples = 48, tipSamples = 24, rootSamples = 24 }) {
+  flankSamples = 48, tipSamples = 24, rootSamples = 24, rootFillet = 0 }) {
   const baseRadius = pitchRadius * Math.cos(pressureAngle), pitch = Math.PI * 2 / teeth;
   const inv = r => { if (r <= baseRadius) return 0; const t = Math.sqrt((r / baseRadius) ** 2 - 1); return t - Math.atan(t); };
   const half = r => Math.PI / (2 * teeth) + Math.tan(pressureAngle) - pressureAngle - inv(r);
@@ -44,15 +44,34 @@ export function involuteSpurOutline({ teeth, pitchRadius, rootRadius, outerRadiu
   const t0 = start > baseRadius ? Math.sqrt((start / baseRadius) ** 2 - 1) : 0, t1 = Math.sqrt((outerRadius / baseRadius) ** 2 - 1);
   const flank = i => { const t = t0 + (t1 - t0) * i / flankSamples; return baseRadius * Math.sqrt(1 + t * t); };
   const startHalf = half(start), tipHalf = half(outerRadius);
+  // A round in the radial portion of the dedendum is tangent to both the
+  // radial line and the root circle. Keep the working involute intact.
+  const centerRadius = rootRadius + rootFillet;
+  const spread = Math.asin(rootFillet / centerRadius);
+  const rootHalf = startHalf + spread;
+  if (rootFillet && (centerRadius * Math.cos(spread) >= baseRadius || rootHalf >= pitch / 2)) {
+    throw new RangeError('Root fillet exceeds the radial flank or tooth space');
+  }
+  const fillet = (c, side) => {
+    const a = c + side * rootHalf;
+    if (!rootFillet) return at(rootRadius, a);
+    const center = new THREE.Vector2(Math.cos(a), Math.sin(a)).multiplyScalar(centerRadius);
+    const steps = 10;
+    for (let i = 0; i <= steps; i += 1) {
+      const f = side < 0 ? i / steps : 1 - i / steps;
+      const angle = a + Math.PI + side * f * (Math.PI / 2 - spread);
+      points.push(new THREE.Vector2(Math.cos(angle), Math.sin(angle)).multiplyScalar(rootFillet).add(center));
+    }
+  };
   for (let tooth = 0; tooth < teeth; tooth += 1) {
     const c = tooth * pitch;
-    for (let i = 0; i < rootSamples; i += 1) at(rootRadius, c - pitch / 2 + (pitch / 2 - startHalf) * i / rootSamples);
-    at(rootRadius, c - startHalf);
+    for (let i = 0; i < rootSamples; i += 1) at(rootRadius, c - pitch / 2 + (pitch / 2 - rootHalf) * i / rootSamples);
+    fillet(c, -1);
     for (let i = 0; i <= flankSamples; i += 1) { const r = flank(i); if (i || start > rootRadius + 1e-10) at(r, c - half(r)); }
     for (let i = 1; i < tipSamples; i += 1) at(outerRadius, c - tipHalf + 2 * tipHalf * i / tipSamples);
     for (let i = flankSamples; i >= 0; i -= 1) { const r = flank(i); if (i || start > rootRadius + 1e-10) at(r, c + half(r)); }
-    at(rootRadius, c + startHalf);
-    for (let i = 1; i < rootSamples; i += 1) at(rootRadius, c + startHalf + (pitch / 2 - startHalf) * i / rootSamples);
+    fillet(c, 1);
+    for (let i = 1; i < rootSamples; i += 1) at(rootRadius, c + rootHalf + (pitch / 2 - rootHalf) * i / rootSamples);
   }
   return points;
 }

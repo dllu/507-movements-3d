@@ -141,8 +141,15 @@ test('movement 214 is the source ten-to-twelve gear-finger stop, not a generic i
     blocks.drivenAssembly.fingerBody.userData.integralStopFinger,
     true,
   );
-  assert.equal(geometry.driverGearOutline.length, 10 * 19);
-  assert.equal(geometry.drivenGearOutline.length, 12 * 19);
+  // Both gears use the same sampled tooth repeated on the exact pitch.
+  for (const [points, teeth] of [[geometry.driverGearOutline, 10], [geometry.drivenGearOutline, 12]]) {
+    const n = points.length / teeth;
+    assert.ok(Number.isInteger(n) && n > 80);
+    for (let i = n; i < points.length; i += 1) {
+      const rotated = points[i - n].clone().rotateAround(new THREE.Vector2(), 2 * Math.PI / teeth);
+      vector2Near(points[i], rotated, 1e-10, 'one involute per pitch');
+    }
+  }
   // Brown's teardrops: tangent point, point, tangent point, then the boss arc.
   assert.equal(geometry.driverFingerLocal.length, 83);
   assert.equal(geometry.drivenFingerLocal.length, 83);
@@ -210,16 +217,11 @@ test('movement 214 reproduces the official dimensions, phases, six half-turn tra
     1e-15,
     'pitch circles are tangent',
   );
-  // Brown's short square teeth: 0.30 addendum and 0.36 dedendum on the site
-  // construction's pitch circles (its deeper 3.75/6 radii are retained as
-  // sourceDriverRootRadius and sourceDriverOuterRadius).
-  near(geometry.driverRootRadius, 2.4 - 0.36, 1e-9, 'input root radius');
-  near(geometry.drivenRootRadius, 2.88 - 0.36, 1e-9,
-    'counterwheel root radius');
-  near(geometry.driverOuterRadius, 2.4 + 0.3, 1e-9,
-    'input addendum radius');
-  near(geometry.drivenOuterRadius, 2.88 + 0.3, 1e-9,
-    'counterwheel addendum radius');
+  // Short involutes retain the site's pitch circles and allow 0.06 at the roots.
+  near(geometry.driverRootRadius, 2.4 - 0.40, 1e-9, 'input root radius');
+  near(geometry.drivenRootRadius, 2.88 - 0.40, 1e-9, 'counterwheel root radius');
+  near(geometry.driverOuterRadius, 2.4 + 0.34, 1e-9, 'input addendum radius');
+  near(geometry.drivenOuterRadius, 2.88 + 0.34, 1e-9, 'counterwheel addendum radius');
   near(
     geometry.sourceDriverToothCenterPhase,
     THREE.MathUtils.degToRad(18),

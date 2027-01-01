@@ -484,10 +484,22 @@ function oscillatingDrumRatchet(movement) {
     brace.userData.role = 'triangular-frame-brace';
     frame.add(brace);
   }
-  const rearBearingPost = makeBeam(
-    new THREE.Vector3(drumCenter.x, -1.29, -0.62),
-    new THREE.Vector3(drumCenter.x, drumCenter.y, -0.62),
-    { color: PALETTE.frame, depth: 0.22, thickness: 0.17 },
+  // The flywheel shaft turns in the head of the rear standard. The stem
+  // sits on the foot and widens around the full diameter of the journal.
+  const shaftRadius = 0.10;
+  const pivotRadius = 0.095;
+  const bearingClearance = 0.004;
+  const journal = [drumCenter.x, drumCenter.y];
+  const rearBearingPost = new THREE.Mesh(
+    plate(clip.difference(
+      clip.union(
+        poly([[drumCenter.x - 0.085, -1.31], [drumCenter.x + 0.085, -1.31],
+          [drumCenter.x + 0.085, drumCenter.y], [drumCenter.x - 0.085, drumCenter.y]]),
+        poly(circle(journal, 0.16, 96)),
+      ),
+      poly(circle(journal, shaftRadius + bearingClearance, 96)),
+    ), -0.69, -0.51),
+    frameMaterial,
   );
   rearBearingPost.userData.role = 'rear-flywheel-shaft-bearing-post';
   frame.add(rearBearingPost);
@@ -537,8 +549,9 @@ function oscillatingDrumRatchet(movement) {
     z: 0.62,
   });
   flywheelRotor.add(ratchetWheel);
-  const frontShaft = cylinderAlongZ(0.10, 1.28, darkMaterial, 28);
-  frontShaft.position.z = 0.12;
+  const shaftFront = 0.76, shaftBack = -0.95;
+  const frontShaft = cylinderAlongZ(shaftRadius, shaftFront - shaftBack, darkMaterial, 28);
+  frontShaft.position.z = (shaftFront + shaftBack) / 2;
   frontShaft.userData.role = 'shaft-rigid-with-ratchet-and-flywheel';
   flywheelRotor.add(frontShaft);
   root.add(flywheelRotor);
@@ -662,7 +675,13 @@ function oscillatingDrumRatchet(movement) {
   beamPlate.userData.role = 'rocking-beam-double-sector-plate';
   beamPlate.userData.sectorHalfSpan = sectorHalfSpan;
   rockingBeam.add(beamPlate);
-  const beamHub = cylinderAlongZ(hubHoleRadius, 0.44, darkMaterial, 30);
+  const beamHub = new THREE.Mesh(
+    plate(clip.difference(
+      poly(circle([0, 0], hubHoleRadius, 96)),
+      poly(circle([0, 0], pivotRadius + bearingClearance, 96)),
+    ), -0.22, 0.22),
+    darkMaterial,
+  );
   beamHub.position.z = 0.15;
   beamHub.userData.role = 'rocking-beam-fixed-pivot-hub';
   rockingBeam.add(beamHub);
@@ -694,7 +713,7 @@ function oscillatingDrumRatchet(movement) {
   }
   root.add(rockingBeam);
 
-  const beamPivotPin = cylinderAlongZ(0.095, 0.92 + beamPlaneOffset,
+  const beamPivotPin = cylinderAlongZ(pivotRadius, 0.92 + beamPlaneOffset,
     brassMaterial, 24);
   beamPivotPin.position.set(beamPivot.x, beamPivot.y,
     0.03 + beamPlaneOffset / 2);
@@ -772,6 +791,7 @@ function oscillatingDrumRatchet(movement) {
   root.userData = {
     archetype: 'oscillating-loose-drum-flywheel-ratchet',
     blocks: {
+      beamHub,
       beamPivotPin,
       counterweight,
       counterweightCord,
@@ -784,11 +804,13 @@ function oscillatingDrumRatchet(movement) {
       flywheelRotor,
       flywheelSpokes,
       frame,
+      frontShaft,
       looseDrum,
       pawlArm,
       pawlHinge,
       pawlTip,
       ratchetWheel,
+      rearBearingPost,
       leftCordKnot,
       rightCordKnot,
       rockingBeam,
@@ -947,18 +969,9 @@ function fitBrownRatchetAndFlywheel(model) {
   }, rim.material);
   // Brown draws the frame upright and brace in front of the flywheel. The
   // old rim plane (z -0.27) ran through them, so the wheel now turns behind
-  // the rear shaft-bearing post (z -0.73..-0.51) at z -0.86, keyed straight
-  // on the shaft, which is lengthened to end just behind it.
+  // the rear shaft-bearing post (z -0.69..-0.51) at z -0.86, keyed straight
+  // on the shaft.
   wheel.position.z = -0.86;
-  {
-    const front = 0.76, back = -0.95;
-    let frontShaft = null;
-    model.root.traverse((o) => { if (o.userData.role === 'shaft-rigid-with-ratchet-and-flywheel') frontShaft = o; });
-    frontShaft.geometry.dispose();
-    frontShaft.geometry = new THREE.CylinderGeometry(.10, .10, front - back, 28);
-    frontShaft.rotation.set(Math.PI / 2, 0, 0);
-    frontShaft.position.z = (front + back) / 2;
-  }
   rim.parent.add(wheel);
   rim.visible = false;
   for (const spoke of b.flywheelSpokes) spoke.visible = false;

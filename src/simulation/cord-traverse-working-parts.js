@@ -47,8 +47,6 @@ export function correctCordTraverseParts(root,id,update){
   for(const flange of b.barrelFlanges.splice(0))flange.removeFromParent();
   b.shaftIndicator.visible=false;for(const marker of[...b.ropeMarkers,...b.contactMarkers])marker.visible=false;
   for(const bearing of b.shaftBearings){replace(bearing,ring(.20,.104,.20));bearing.rotation.set(0,0,Math.PI/2);bearing.position.z=0;}
-  // The hanger lies behind the rope plane and joins the existing axle.
-  replace(b.hanger,new T.BoxGeometry(.12,.66,.16));b.hanger.position.y=-.33;b.hanger.position.addScaledVector(g.pulleyAxis,-.16);
   retainTraverseCord(b.rope,g.ropeRadius,1024);
  }else if(id===358){
   // Brown draws neither a separate groove tube nor a white spin index.

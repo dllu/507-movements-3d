@@ -320,16 +320,17 @@ test('movement 405 renders finite tangent endpoints while retaining the ideal st
     const time = geometry.cycleDuration * cycleFraction, state = stateAtTime(time);
     model.update(time); model.root.updateMatrixWorld(true);
     near(blocks.rule.rotation.z, state.ruleAngle, 0, 'rendered rule angle');
-    vectorNear(blocks.pencil.position, new THREE.Vector3(state.pencilPoint.x, state.pencilPoint.y, 0), 0, 'pencil location');
     const path = data.finiteCord;
+    vectorNear(blocks.pencil.position, new THREE.Vector3(path.pencilPoint.x, path.pencilPoint.y, 0), 0, 'pencil location');
+    assert.ok(path.pencilPoint.distanceTo(state.pencilPoint) < .009, 'finite radius slide correction');
     for (const [cord, start, end] of [[blocks.focusCord, path.start, path.entry], [blocks.ruleCord, path.exit, path.end]]) {
       vectorNear(cord.localToWorld(new THREE.Vector3(0, -.5, 0)), start, 1e-13, 'finite cord start');
       vectorNear(cord.localToWorld(new THREE.Vector3(0, .5, 0)), end, 1e-13, 'finite cord end');
     }
-    vectorNear(blocks.threadAnchor.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(state.ruleEnd.x, state.ruleEnd.y, .158), 1e-13, 'rule anchor');
+    vectorNear(blocks.threadAnchor.getWorldPosition(new THREE.Vector3()), path.end, 1e-13, 'rule anchor');
     near(blocks.pencilPoint.getWorldPosition(new THREE.Vector3()).z, -.145, 0, 'graphite on trace');
-    near(data.contacts.threadAtRuleEnd.totalLengthResidual, state.threadLengthResidual, 0, 'ideal thread law');
-    assert.ok(path.lengthResidual > 0, 'finite visual winding is explicitly distinct from the ideal length');
+    near(data.contacts.threadAtRuleEnd.totalLengthResidual, path.lengthResidual, 0, 'finite thread law');
+    assert.ok(Math.abs(path.lengthResidual) < 3e-14, 'finite thread also closes');
   }
   disposeModel(model.root);
 });

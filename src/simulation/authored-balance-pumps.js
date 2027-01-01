@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {correctBalancePumps} from './fountain-balance-working-parts.js';
 import { waterVolumeMaterial } from './water-volume.js';
-import { circle, poly } from './finite-plate-geometry.js';
+import { circle, plate, poly, polygonClipping } from './finite-plate-geometry.js';
 import { stackedFluidGeometry } from './stacked-fluid-volume.js';
 import { WaterStream, ballisticPath, guidedPath, joinPaths, collectWaterStreams } from './water-stream.js';
 import { curvedPipeWall } from './finite-fluid-passages.js';
-import { horizontalTurned } from './horizontal-turbine-solids.js';
+import { horizontalPlate, horizontalTurned } from './horizontal-turbine-solids.js';
 import {
   PALETTE,
   markShadows,
@@ -46,24 +46,59 @@ function limbJoint(start, end, upperLength, lowerLength, pole) {
   return start.clone().addScaledVector(along, x).addScaledVector(bend, h);
 }
 
+// Limbs can pass through straight down. Measuring the swing from +Y
+// there would give the sleeve a fast, spurious twist around its own axis.
+const down = new THREE.Vector3(0, -1, 0);
+const halfTurnX = new THREE.Quaternion(1, 0, 0, 0);
 function placeCapsule(mesh, start, end) {
   mesh.position.copy(start).add(end).multiplyScalar(0.5);
-  mesh.quaternion.setFromUnitVectors(Y_AXIS, end.clone().sub(start).normalize());
+  mesh.quaternion.setFromUnitVectors(down, end.clone().sub(start).normalize()).multiply(halfTurnX);
 }
 
-// Brown's operator stands astride the pivot on the rocking beam, feet on
-// the beam, both hands on a hand-bar carried by two stanchions from the
-// beam and parallel to it. His body stays upright and sways toward the
-// descending end; his legs and arms follow the beam by two-link closure.
-// He is built in the same manner as the treadmill walker of 377.
-function addBalanceBeamOperator(root, { beam, beamPivot, beamAmplitude, beamMaterial }) {
+// The front and rear rails are tied below the swept beam, with both
+// sets of knees over the banks. Their inside faces clear the pitmans.
+function balanceFrame(root, material, beamPivot, bankTopY) {
+  const support = addRole(new THREE.Group(), 'fixed-platform-and-frame-supporting-central-beam-pivot');
+  root.add(support);
+  const member = (geometry, role) => {
+    const mesh = addRole(new THREE.Mesh(geometry, material), role);
+    support.add(mesh);
+    return mesh;
+  };
+  const underside = 1.44, top = 1.66, halfSlot = .37, edge = .68;
+  const rail = side => poly([[-2.125, side * halfSlot], [2.125, side * halfSlot],
+    [2.125, side * edge], [-2.125, side * edge]]);
+  const platform = member(horizontalPlate([...rail(-1), ...rail(1)], underside, top), 'paired-pump-platform-rails');
+  const posts = [], ties = [];
+  for (const side of [-1, 1]) {
+    // A 45° brace with the ends cut flush to the post and rail.
+    const bent = poly([[1.64, bankTopY], [1.88, bankTopY], [1.88, underside],
+      [1.64, underside], [1.64, .84], [1.04, underside], [.84, underside],
+      [1.64, .64]].map(([x,y]) => [side*x, y]));
+    for (const z of [-.52, .52]) {
+      posts.push(member(plate(bent, z - .12, z + .12), 'braced-post-on-well-bank'));
+    }
+    const tie = member(new THREE.BoxGeometry(.22, .20, .8), 'cross-tie-below-rocking-beam');
+    tie.position.set(side * 1.76, underside - .10, 0);
+    ties.push(tie);
+  }
+  const y = beamPivot.y, r = .23;
+  const lug = polygonClipping.difference(
+    polygonClipping.union(poly([[-r, top], [r, top], [r, y], [-r, y]]), poly(circle([0, y], r, 80))),
+    poly(circle([0, y], .171, 80)));
+  const pivotStand = member(plate(lug, -.64, -.40), 'bored-pivot-stand-on-rear-rail');
+  return { support, platform, posts, ties, pivotStand };
+}
+
+// Brown's operator stands astride the pivot. Each leg reaches a fixed
+// foothold and each arm closes on the hand bar carried by the beam.
+function addBalanceBeamOperator(root, { beam, beamPivot, beamMaterial }) {
   const scale = 1.4;
-  const thigh = 0.68, shin = 0.65, thighRadius = 0.095, shinRadius = 0.08;
+  const thigh = 0.625, shin = 0.59, thighRadius = 0.095, shinRadius = 0.08;
   const beamTop = 0.07, ankleLift = 0.10;
-  const feetX = [-0.80, 0.50];
-  const barY = 1.62, barZ = 0.32, barEnds = [-1.45, 1.25], handsX = [-0.75, 0.50];
-  const yaw = THREE.MathUtils.degToRad(25);
-  const hipBase = { x: -0.12, y: beamTop + ankleLift + 0.92 };
+  const feetX = [-0.635, 0.635];
+  const barY = 1.62, barZ = 0.46, barEnds = [-1.28, 1.28], handsX = [-0.56, 0.56];
+  const yaw = THREE.MathUtils.degToRad(16);
   // Pass 101: brown cloth, not the beam's orange, so the arms and hands read
   // against the hand bar, stanchions and beam.
   const jacketMaterial = matte(0x6e5440, { metalness: 0.02, roughness: 0.76 });
@@ -143,9 +178,10 @@ function addBalanceBeamOperator(root, { beam, beamPivot, beamAmplitude, beamMate
       shin: capsule(shinRadius, shin, trouserMaterial, 'operator-shin'),
     };
   });
-  const upperArm = 0.47, forearm = 0.46;
+  const upperArm = 0.50, forearm = 0.48;
   const arms = handsX.map((x, index) => ({
-    grip: new THREE.Vector3(x, barY + 0.07, barZ - 0.03),
+    grip: new THREE.Vector3(x, barY + .05, barZ - .055),
+    wrist: new THREE.Vector3(x, barY + .05, barZ - .125),
     side: index === 0 ? -1 : 1,
     upper: capsule(0.058 * scale, upperArm, jacketMaterial, 'operator-upper-arm'),
     lower: capsule(0.052 * scale, forearm, jacketMaterial, 'operator-forearm'),
@@ -161,16 +197,17 @@ function addBalanceBeamOperator(root, { beam, beamPivot, beamAmplitude, beamMate
   );
   const across = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const facing = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-  const update = (angle) => {
-    const sway = angle / beamAmplitude;
-    const hip = new THREE.Vector3(
-      beamPivot.x + hipBase.x - 0.12 * sway,
-      beamPivot.y + hipBase.y - 0.03 * Math.abs(sway),
-      beamPivot.z,
-    );
-    person.position.copy(hip).addScaledVector(Y_AXIS, 0.27 * scale);
+  const update = ({ beamAngle: angle, cycleAngle }) => {
+    // Transfer weight toward the descending end before it reaches bottom.
+    // The two level crossings have opposite poses. Roll the whole upper
+    // body around the hips and carry the shoulder anchors with the jacket.
+    const shift = -Math.cos(cycleAngle - 0.5);
+    const hip = beamPivot.clone().add(new THREE.Vector3(.24 * shift, 1.04 - .065 * shift ** 2, 0));
+    person.rotation.z = -.18 * shift;
+    person.position.copy(Y_AXIS).multiplyScalar(.27 * scale).applyQuaternion(person.quaternion).add(hip);
+    const lateral = across.clone().applyQuaternion(person.quaternion);
     for (const leg of legs) {
-      const hipJoint = hip.clone().addScaledVector(across, leg.side * 0.13);
+      const hipJoint = hip.clone().addScaledVector(lateral, leg.side * 0.13);
       const ankle = onBeam(leg.ankle, angle);
       const pole = facing.clone().addScaledVector(across, leg.side * 0.35);
       const knee = limbJoint(hipJoint, ankle, thigh, shin, pole);
@@ -178,15 +215,14 @@ function addBalanceBeamOperator(root, { beam, beamPivot, beamAmplitude, beamMate
       placeCapsule(leg.shin, knee, ankle);
     }
     for (const arm of arms) {
-      const shoulder = person.position.clone()
-        .addScaledVector(Y_AXIS, 0.45 * scale).addScaledVector(across, arm.side * 0.24 * scale);
-      const hand = onBeam(arm.grip, angle);
-      const pole = across.clone().multiplyScalar(arm.side).addScaledVector(Y_AXIS, 0.0)
-        .addScaledVector(facing, -1.2);
-      const elbow = limbJoint(shoulder, hand, upperArm, forearm, pole);
+      const shoulder = Y_AXIS.clone().multiplyScalar(.45 * scale)
+        .applyQuaternion(person.quaternion).add(person.position).addScaledVector(lateral, arm.side * .24 * scale);
+      const wrist = onBeam(arm.wrist, angle);
+      const pole = across.clone().multiplyScalar(arm.side).addScaledVector(facing, -1.2);
+      const elbow = limbJoint(shoulder, wrist, upperArm, forearm, pole);
       placeCapsule(arm.upper, shoulder, elbow);
-      placeCapsule(arm.lower, elbow, hand);
-      arm.hand.position.copy(hand);
+      placeCapsule(arm.lower, elbow, wrist);
+      arm.hand.position.copy(onBeam(arm.grip, angle));
     }
   };
   return { handBar, person, update };
@@ -327,9 +363,9 @@ function balancePumps(movement) {
     };
   };
 
-  // Playback starts from Brown's engraved diagonal pose (the source pose,
-  // left end raised) rather than from the level beam.
-  const sourceInputAngle = -Math.PI / 4;
+  // Of the two phases at the engraved angle, start with the operator
+  // leaning right over the descending weight as in the plate.
+  const sourceInputAngle = -3 * Math.PI / 4;
   const stateAtTime = (time) => stateAtInputAngle(
     inputAngularSpeed * time + sourceInputAngle,
     inputAngularSpeed,
@@ -407,29 +443,8 @@ function balancePumps(movement) {
     reservoirRim.add(rail);
   }
 
-  const support = addRole(new THREE.Group(),
-    'fixed-platform-and-frame-supporting-central-beam-pivot');
-  root.add(support);
-  for (const x of [-1.80, 1.80]) {
-    const post = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 2.75, 0.22),
-      frameMaterial,
-    );
-    post.position.set(x, 0.34, -0.58);
-    support.add(post);
-  }
-  const platform = new THREE.Mesh(
-    new THREE.BoxGeometry(4.25, 0.16, 1.65),
-    frameMaterial,
-  );
-  platform.position.set(0, 1.58, -0.18);
-  support.add(platform);
-  const pivotStand = new THREE.Mesh(
-    new THREE.BoxGeometry(0.25, 0.80, 0.32),
-    frameMaterial,
-  );
-  pivotStand.position.set(0, 1.72, -0.42);
-  support.add(pivotStand);
+  const bankTopY = -.10, halfWell = 1.54;
+  const frame = balanceFrame(root, frameMaterial, beamPivot, bankTopY);
 
   const beam = addRole(new THREE.Group(),
     'single-human-worked-balance-beam-driving-both-pumps');
@@ -476,11 +491,12 @@ function balancePumps(movement) {
     return pin;
   });
   const beamAxle = addRole(new THREE.Mesh(
-    new THREE.CylinderGeometry(0.17, 0.17, 0.66, 26),
+    new THREE.CylinderGeometry(0.17, 0.17, 0.84, 80),
     darkMaterial,
   ), 'fixed-central-balance-beam-pivot-axle');
   beamAxle.rotation.x = Math.PI / 2;
   beamAxle.position.copy(beamPivot);
+  beamAxle.position.z = -.25; // through the lug and just proud of the beam
   root.add(beamAxle);
 
   const makeBranchCurve = (side) => new THREE.CatmullRomCurve3([
@@ -638,7 +654,7 @@ function balancePumps(movement) {
     root.userData.updateStreams?.(time);
   };
 
-  const sourceState = stateAtInputAngle(-Math.PI / 4);
+  const sourceState = stateAtInputAngle(sourceInputAngle);
   const geometry = {
     attachmentRadius,
     beamAmplitude,
@@ -670,11 +686,10 @@ function balancePumps(movement) {
       commonOutletWater,
       endWeights,
       foundation,
-      platform,
+      ...frame,
       pumpAssemblies,
       reservoir,
       reservoirRim,
-      support,
       treadPads,
     },
     degreesOfFreedom: {
@@ -687,7 +702,7 @@ function balancePumps(movement) {
       humanMassForcePumpPressureWaterInertiaLeakageValveImpactAndPipeLossesModeled:
         false,
       operatorModel:
-        'The highlighted pressure pads identify the end moving downward during each half-stroke. Brown supplies neither operator timing nor force, so a smooth harmonic rocking input is prescribed.',
+        'The operator bends the knees and shifts weight with each downstroke. Brown supplies neither operator timing nor force, so a smooth harmonic rocking input is prescribed.',
       valveModel:
         'Each ideal inlet check opens only while its piston rises and each delivery check opens only while that piston falls. Quintic opening profiles make both checks seat with zero opening velocity and acceleration at every reversal.',
     },
@@ -769,9 +784,8 @@ function balancePumps(movement) {
     const bankMaterial = foundation.material;
     foundation.geometry.dispose();
     const banks = [-1, 1].map((side) => {
-      const bankTopY = -0.10;
-      const bank = new THREE.BoxGeometry(1.60, bankTopY - groundY, 2.40);
-      bank.translate(side * 2.75, (groundY + bankTopY) / 2, 0);
+      const bank = new THREE.BoxGeometry(3.55 - halfWell, bankTopY - groundY, 2.40);
+      bank.translate(side * (halfWell + 3.55) / 2, (groundY + bankTopY) / 2, 0);
       return bank.toNonIndexed();
     });
     const merged = banks[0].clone();
@@ -794,15 +808,15 @@ function balancePumps(movement) {
     reservoirRim.visible = false;
   }
   {
-    const operator = addBalanceBeamOperator(root, { beam, beamPivot, beamAmplitude, beamMaterial });
+    const operator = addBalanceBeamOperator(root, { beam, beamPivot, beamMaterial });
     root.userData.blocks.operator = operator.person;
     root.userData.blocks.handBar = operator.handBar;
     const working = root.userData.updateWorkingParts;
     root.userData.updateWorkingParts = (state) => {
       working?.(state);
-      operator.update(state.beamAngle);
+      operator.update(state);
     };
-    // Frame the operator with the beam and pumps over the whole stroke.
+    // Include the full head and hand sweep between the beam reversals.
     const bounds = root.userData.cameraFitBounds, point = new THREE.Vector3();
     for (let i = 0; i <= 16; i += 1) {
       update(cycleDuration * i / 16);
@@ -815,6 +829,7 @@ function balancePumps(movement) {
         }
       });
     }
+    bounds.expandByScalar(.015);
   }
   {
     // The joined delivery is not capped: just above the Y it bends back
@@ -852,7 +867,7 @@ function balancePumps(movement) {
     }),
     'delivered-water-falling-back-into-well');
     const [radius] = discharge.sectionAt(discharge.path.points.length - 1);
-    const pool = poly([[-1.95, -1.2], [1.95, -1.2], [1.95, 1.2], [-1.95, 1.2]]);
+    const pool = poly([[-halfWell, -1.2], [halfWell, -1.2], [halfWell, 1.2], [-halfWell, 1.2]]);
     reservoir.geometry = stackedFluidGeometry([{region: pool, y0: groundY - reservoirSurfaceY, y1: 0}], {
       openTop: poly(circle([mouth.x, mouth.z], radius, discharge.options.radialSegments)),
     });

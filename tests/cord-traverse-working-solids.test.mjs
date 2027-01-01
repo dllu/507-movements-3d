@@ -22,9 +22,31 @@ function checkPairs(model,pairs,dynamic=[],steps=16){
   }
  }
 }
-test('352 finite rope clears both plain barrels, three working grooves and hanger',()=>{
+test('352 finite rope clears both barrels, three grooves, fixed supports, stirrup and hook eye',()=>{
  const m=models.get(352),b=m.root.userData.blocks;
- checkPairs(m,[b.largeBarrel,b.smallBarrel,...b.barrelFlanges,b.leftGuide.pulley.userData.workingGroove,b.rightGuide.pulley.userData.workingGroove,b.movingPulley.userData.workingGroove,b.hanger].map(o=>[b.ropeMesh,o]),[b.ropeMesh]);
+ const parts=[b.largeBarrel,b.smallBarrel,...b.barrelFlanges,
+  b.leftGuide.pulley.userData.workingGroove,b.rightGuide.pulley.userData.workingGroove,
+  ...meshes(b.leftGuideSupport),...meshes(b.rightGuideSupport),
+  b.movingPulley.userData.workingGroove,b.hanger,b.hookEye];
+ checkPairs(m,parts.map(o=>[b.ropeMesh,o]),[b.ropeMesh]);
+});
+test('352 both fixed bearing arms meet their eyes without entering a sheave or axle',()=>{
+ const m=models.get(352),b=m.root.userData.blocks,pairs=[];
+ m.update(0);m.root.updateMatrixWorld(true);
+ for(const [support,guide,leg] of [[b.leftGuideSupport,b.leftGuide,b.leftLeg],
+                                    [b.rightGuideSupport,b.rightGuide,b.rightLeg]]){
+  const eye=support.userData.eye,arm=meshes(support).find(o=>o!==eye);
+  for(const target of [eye,meshes(leg)[0]]){
+   const transform=target.matrixWorld.clone().invert().multiply(arm.matrixWorld);
+   const solid=solidSurface(target.geometry);
+   assert.ok(surfacePoints(arm.geometry).some(p=>solid.signedDistance(p.applyMatrix4(transform))<-.01),
+    `${support.userData.role} has no firm joint`);
+  }
+  for(const part of [arm,eye])for(const other of [guide.pulley.userData.workingGroove,...meshes(guide.axle)]){
+   pairs.push([part,other]);
+  }
+ }
+ checkPairs(m,pairs,[],32);
 });
 test('358 both finite cords clear the cut fusee and one another across the full traverse',()=>{
  const m=models.get(358),b=m.root.userData.blocks,a=b.firstCord.userData.mesh,c=b.secondCord.userData.mesh;

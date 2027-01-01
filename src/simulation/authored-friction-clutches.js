@@ -265,15 +265,14 @@ function springBiasedOverrunningPulley(movement) {
   const pivotBossRadius = 0.055;
   const pivotCount = 4;
   // Brown's wedge: the radial straight side leads the pivot by 10.8 degrees,
-  // the shoe runs from 1 to 15.5 degrees behind it (the clockwise end is the
-  // drawn contact), and the relief ends on the rim 6 degrees ahead.
+  // the driving face ends 15.5 degrees behind it, and the chamfer runs
+  // into the rim 6 degrees ahead.
   const straightEdgeLead = THREE.MathUtils.degToRad(10.8);
   const straightEdgeOuterRadius = 1.78;
   const reliefEndLead = THREE.MathUtils.degToRad(6);
-  const reliefDepth = 0.035;
-  const shoeStartLead = THREE.MathUtils.degToRad(-1);
+  const shoeStartLead = 0;
   const contactLeadAngle = THREE.MathUtils.degToRad(-15.5);
-  const releasedArmAngle = THREE.MathUtils.degToRad(-21);
+  const releasedArmAngle = THREE.MathUtils.degToRad(-8);
   // The plates lie behind the carrier, as drawn (the hub covers their roots).
   const armDepth = 0.14;
   const armPlaneZ = -0.02;
@@ -284,11 +283,8 @@ function springBiasedOverrunningPulley(movement) {
   const clipBack = bandDepth / 2 + 0.01;
   const clipFront = carrierZ - carrierDepth / 2 - 0.025 + 0.01 - armPlaneZ;
   const driveDuration = 4;
-  const freewheelDuration = 4;
-  const springResetDuration = 1.2;
-  const demonstrationPeriod = driveDuration
-    + freewheelDuration + springResetDuration;
-  const armReleaseFraction = 0.32;
+  const freewheelDuration = 5.2;
+  const demonstrationPeriod = driveDuration + freewheelDuration;
 
   const driverMaterial = matte(PALETTE.driver, {
     metalness: 0.13,
@@ -408,13 +404,15 @@ function springBiasedOverrunningPulley(movement) {
   // pivot, +x along the pivot radial), carrier polar angles are relative to
   // the pivot's radial. The plate's counterclockwise side is Brown's straight
   // radial line (10.8 degrees ahead of the pivot), tangent to the pivot eye;
-  // its outer end is a broad shoe concentric with the rim from 1 to 15.5
-  // degrees behind the pivot radial, relieved ahead of it (Brown's chamfer);
-  // its clockwise side is Brown's curved band, a circular arc about bandCenter.
-  // Only shoe points behind (clockwise of) the pivot radial meet the rim, so
-  // counterclockwise drag swings the plate outward and wedges it, and
-  // clockwise drag swings it inward and releases it.
+  // the clockwise side follows the curved band spring. Join two circular
+  // faces at the pivot radial. The eccentric driving face fits the rim.
+  // Clockwise drag tips that face away but leaves the shorter heel sliding
+  // on the rim. Centring the heel on the arm pin keeps it tangent for the
+  // entire release, up to the start of Brown's chamfer. Both radii allow
+  // for the chord error of the 768-sided inner rim.
   const shoeInnerRadius = rimInnerRadius * Math.cos(Math.PI / 768) - 1e-6;
+  const heelRadius = shoeInnerRadius - pivotRadius;
+  const heelAngle = Math.asin(shoeInnerRadius * Math.sin(reliefEndLead) / heelRadius);
   const polarArm = (radius, angle) => new THREE.Vector2(
     radius * Math.cos(angle) - pivotRadius,
     radius * Math.sin(angle),
@@ -442,8 +440,8 @@ function springBiasedOverrunningPulley(movement) {
   };
   const tangentStart = polarArm(pivotRadius * Math.cos(straightEdgeLead), straightEdgeLead);
   armOutline.push(tangentStart, polarArm(straightEdgeOuterRadius, straightEdgeLead));
-  armOutline.push(polarArm(shoeInnerRadius - reliefDepth, reliefEndLead));
-  for (let index = 0; index <= 96; index += 1) {
+  pushArc(new THREE.Vector2(), heelRadius, heelAngle, 0, 56);
+  for (let index = 1; index <= 96; index += 1) {
     const angle = THREE.MathUtils.lerp(shoeStartLead, contactLeadAngle, index / 96);
     armOutline.push(polarArm(shoeInnerRadius, angle));
   }
@@ -584,10 +582,10 @@ function springBiasedOverrunningPulley(movement) {
   const armTipClearanceAtAngle = (armPivotAngle) => (
     rimInnerRadius - armTipRadiusAtAngle(armPivotAngle)
   );
-  // Spring span: the clip to the plate's outer corner, where the band ends.
-  const springLengthAtAngle = (armPivotAngle) => (
-    bandClip.distanceTo(rotate2(bandTop, armPivotAngle))
-  );
+  // The chord from the clip to the shoe shortens as the leaf bends.
+  const springSpanAtAngle = (angle) => bandClip.distanceTo(rotate2(bandTop, angle));
+  const springLength = bandLine.reduce((length, p, i) =>
+    length + (i ? p.distanceTo(bandLine[i - 1]) : 0), 0);
 
   const stateAtTime = (time) => {
     const phase = THREE.MathUtils.euclideanModulo(time, demonstrationPeriod);
@@ -620,27 +618,22 @@ function springBiasedOverrunningPulley(movement) {
       armPivotAngle = 0;
       armPivotAngularSpeed = 0;
       armPivotAngularAcceleration = 0;
-    } else if (phase < driveDuration + freewheelDuration) {
+    } else {
       const localTime = phase - driveDuration;
       const progress = localTime / freewheelDuration;
       const position = smootherStep(progress);
       const rate = smootherStepDerivative(progress) / freewheelDuration;
       const acceleration = smootherStepSecondDerivative(progress)
         / freewheelDuration ** 2;
-      const releaseProgress = THREE.MathUtils.clamp(
-        progress / armReleaseFraction,
-        0,
-        1,
-      );
-      const releasePosition = smootherStep(releaseProgress);
-      const releaseRate = releaseProgress < 1
-        ? smootherStepDerivative(releaseProgress)
-          / (freewheelDuration * armReleaseFraction)
-        : 0;
-      const releaseAcceleration = releaseProgress < 1
-        ? smootherStepSecondDerivative(releaseProgress)
-          / (freewheelDuration * armReleaseFraction) ** 2
-        : 0;
+      // Quasi-static reverse drag against the return leaves. The rim's
+      // speed is proportional to u². Use u³ for the arm excursion, so the
+      // leaf unloads as the rim slows and both derivatives vanish on lock.
+      // Peak deflection is inferred, not a measured friction coefficient.
+      const u = 4 * progress * (1 - progress);
+      const du = 4 * (1 - 2 * progress) / freewheelDuration;
+      const releasePosition = u ** 3;
+      const releaseRate = 3 * u ** 2 * du;
+      const releaseAcceleration = 6 * u * du ** 2 - 24 * u ** 2 / freewheelDuration ** 2;
       stage = 'arrow-direction-clockwise-freewheel';
       rimAngleUnwrapped = FULL_TURN * (1 - position);
       rimAngularSpeed = -FULL_TURN * rate;
@@ -651,23 +644,6 @@ function springBiasedOverrunningPulley(movement) {
       armPivotAngle = releasedArmAngle * releasePosition;
       armPivotAngularSpeed = releasedArmAngle * releaseRate;
       armPivotAngularAcceleration = releasedArmAngle * releaseAcceleration;
-    } else {
-      const localTime = phase - driveDuration - freewheelDuration;
-      const progress = localTime / springResetDuration;
-      const position = smootherStep(progress);
-      const rate = smootherStepDerivative(progress) / springResetDuration;
-      const acceleration = smootherStepSecondDerivative(progress)
-        / springResetDuration ** 2;
-      stage = 'stationary-spring-return-to-rim';
-      rimAngleUnwrapped = 0;
-      rimAngularSpeed = 0;
-      rimAngularAcceleration = 0;
-      outputAngleUnwrapped = outputCycleBase + FULL_TURN;
-      outputAngularSpeed = 0;
-      outputAngularAcceleration = 0;
-      armPivotAngle = releasedArmAngle * (1 - position);
-      armPivotAngularSpeed = -releasedArmAngle * rate;
-      armPivotAngularAcceleration = -releasedArmAngle * acceleration;
     }
 
     const armTipRadius = armTipRadiusAtAngle(armPivotAngle);
@@ -692,7 +668,8 @@ function springBiasedOverrunningPulley(movement) {
       rimAngleUnwrapped,
       rimAngularAcceleration,
       rimAngularSpeed,
-      springLength: springLengthAtAngle(armPivotAngle),
+      springLength,
+      springSpan: springSpanAtAngle(armPivotAngle),
       stage,
       time,
     };
@@ -735,10 +712,9 @@ function springBiasedOverrunningPulley(movement) {
     driveMidpoint: driveDuration / 2,
     freewheelMidpoint: driveDuration + freewheelDuration / 2,
     lockedDriveEnd: driveDuration,
-    maximumRelease: driveDuration
-      + freewheelDuration * armReleaseFraction,
+    maximumRelease: driveDuration + freewheelDuration / 2,
     sourcePose: 0,
-    springResetStart: driveDuration + freewheelDuration,
+    springResetStart: driveDuration + freewheelDuration / 2,
     cycleClosure: demonstrationPeriod,
   };
   root.userData.contactDefinition = {
@@ -753,7 +729,7 @@ function springBiasedOverrunningPulley(movement) {
   };
   root.userData.driveSchedule = {
     input:
-      'one-smooth-counterclockwise-locked-rim-turn-one-smooth-clockwise-freewheel-return-then-a-stationary-spring-reset',
+      'one-smooth-counterclockwise-locked-rim-turn-one-smooth-clockwise-freewheel-return-with-sliding-heels',
     purpose:
       'both source-prescribed directions are shown without an angular teleport and the spring action is visible before the next drive stroke',
     sourcePrescribesTiming: false,
@@ -782,7 +758,8 @@ function springBiasedOverrunningPulley(movement) {
     pivotRadius,
     rearWebDepth,
     rearWebZ,
-    reliefDepth,
+    heelRadius,
+    heelAngle,
     reliefEndLead,
     releasedArmAngle,
     releasedTipClearance: armTipClearanceAtAngle(releasedArmAngle),
@@ -849,11 +826,9 @@ function springBiasedOverrunningPulley(movement) {
   };
   root.userData.stateAtTime = stateAtTime;
   root.userData.timeline = {
-    armReleaseFraction,
     demonstrationPeriod,
     driveDuration,
     freewheelDuration,
-    springResetDuration,
   };
   root.userData.transmission = {
     arrowDirectionOutputAngularSpeed: 0,
@@ -880,7 +855,9 @@ function springBiasedOverrunningPulley(movement) {
     carrierRotor.userData.angularSpeed = state.outputAngularSpeed;
     root.userData.contacts = arms.map((_, index) => ({
       armIndex: index,
-      clearance: state.armTipClearance,
+      clearance: rimInnerRadius - shoeInnerRadius,
+      drivingTipClearance: state.armTipClearance,
+      surface: state.clutchLocked ? 'driving-face' : 'sliding-heel',
       engaged: state.clutchLocked,
       rimRadius: rimInnerRadius,
       tipRadius: state.armTipRadius,
