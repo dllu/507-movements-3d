@@ -1,3 +1,4 @@
+import { tieRopeEyes, blockEye } from './rope-eye.js';
 import * as THREE from 'three';
 import { makeHoistBlock, makeHoistLoad } from './hoist-hardware.js';
 import { circularRopeArc, contactState, externalTangents, rotationFromContact } from './rope-kinematics.js';
@@ -79,6 +80,9 @@ export function twoFixedOneMovable() {
   const nominalRopeLength = initial.curve.getLength();
   const rope = makeDynamicMovingBelt(initial.curve, { closed: false, radius: 0.032, markerCount: 0, laid: true });
   rope.userData.mechanismRope = true;
+  tieRopeEyes(rope.userData.mesh, {radius:.032, start:{
+    ...blockEye(.6), center:new THREE.Vector3(0,-.09*.6,0), seatRadius:.075*.6,
+  }});
   root.add(rope);
   const definitions = {
     lowerFixed: { rope: 'rope', index: 1, radius: lowerFixedRadius },

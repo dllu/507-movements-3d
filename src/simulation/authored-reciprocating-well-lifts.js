@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { waterVolumeGeometry, waterVolumeMaterial } from './water-volume.js';
@@ -966,6 +967,7 @@ function reciprocatingWellLift(movement) {
   const laidRope = addRole(new THREE.Mesh(new THREE.BufferGeometry(), ropeMaterial),
     'single-laid-rope-over-both-pulleys-between-both-bails');
   continuousRope.add(laidRope);
+  tieRopeEyes(laidRope, {radius:.038, start:{wireRadius:.032}, end:{wireRadius:.032}});
   for (const piece of [leftUpperArc, rightUpperArc, innerRope, leftRopeLeg, rightRopeLeg]) {
     // Pinned hidden: the leg updates would otherwise show the plain tubes
     // again beside the laid rope.

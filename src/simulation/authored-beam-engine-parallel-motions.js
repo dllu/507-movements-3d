@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import { involute } from './band-epicyclic-geometry.js';
 import { makeBoredLinkRod } from './bored-link-rod.js';
 import { boredPlanarLinkGeometry } from './bored-planar-link.js';
@@ -1781,16 +1782,11 @@ function stationaryBeamEngineParallelMotion(movement) {
   // Brown crops the beam just past O; it is whole, its far arm the mirror
   // of the drawn one (as 337 and 338 build theirs), ending in a round boss
   // where the hidden drive takes it. The default camera keeps Brown's crop.
-  const beamOutline = clip.union(
-    poly([
-      [-12.041667, -0.62], [-0.125, -1.40], [0.125, -1.40],
-      [12.041667, -0.62], [12.041667, 0.62], [0.125, 1.30],
-      [-0.125, 1.30], [-12.041667, 0.62],
-    ].map(([x, y]) => [x * s, y * s])),
-    poly(circle([-beamLeftStationRadius, 0], 0.78 * s, 64)),
-    poly(circle([beamLeftStationRadius, 0], 0.78 * s, 64)),
-    poly(circle([0, 0], 1.90 * s, 96)),
-  );
+  const fulcrum = [0, 0, 1.90 * s];
+  const beamOutline = poly(tangentProfile([
+    [-beamLeftStationRadius, 0, .78 * s], fulcrum,
+    [beamLeftStationRadius, 0, .78 * s], fulcrum,
+  ], 128));
   const beamBody = new THREE.Mesh(plate(clip.difference(beamOutline,
     ...beamBores.map((bore) => poly(circle([bore.x, bore.y], bore.radius, 64)))),
   beamPlaneZ - beamHalfDepth, beamPlaneZ + beamHalfDepth), beamMaterial);

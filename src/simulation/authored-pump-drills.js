@@ -1,4 +1,5 @@
 import {correctReciprocatingCordParts} from './reciprocating-cord-working-parts.js';
+import {threadRopeEnd} from './rope-eye.js';
 import * as THREE from 'three';
 import {
   PALETTE,
@@ -8,6 +9,8 @@ import {
 } from './primitives.js';
 
 const FULL_TURN = Math.PI * 2;
+// Nominal bend at the top mouth of each grip, above the bar centre.
+const gripLeadHeight = .115;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 function cylinderAlongY(radius, length, material, segments = 32) {
@@ -138,7 +141,7 @@ function makePumpDrillKinematics({
   const unwoundHorizontalRun = handleHalfSpan - spindleRadius;
   const activeBranchLength = Math.hypot(
     unwoundHorizontalRun,
-    helixStartY - crossbarLowY,
+    helixStartY - gripLeadHeight - crossbarLowY,
   );
   const branchLength = connectorLength + activeBranchLength;
   const tangentAngle = Math.acos(spindleRadius / handleHalfSpan);
@@ -177,7 +180,7 @@ function makePumpDrillKinematics({
     const contactDrop = axialDrop * helixShare;
     const helixLength = activeBranchLength * helixShare;
     const freeLength = activeBranchLength - helixLength;
-    const barY = helixStartY - axialDrop;
+    const barY = helixStartY - axialDrop - gripLeadHeight;
     const helixStartPhase = contactPhase - spindleAngle;
     const eyePoint = new THREE.Vector3(0, anchorY, 0);
     const helixStart = new THREE.Vector3(
@@ -192,7 +195,7 @@ function makePumpDrillKinematics({
     );
     const handlePoint = new THREE.Vector3(
       side * handleHalfSpan,
-      barY,
+      barY + gripLeadHeight,
       0,
     );
 
@@ -264,7 +267,7 @@ function pumpDrill(movement) {
   // 0.087 of the fly's diameter as Brown draws it.
   const spindleRadius = 0.194;
   const handleHalfSpan = 1.62;
-  const anchorY = 2.45;
+  const anchorY = 2.45 + gripLeadHeight;
   const connectorDrop = 0.16; // gentler eye-to-helix bend for the thicker spindle
   const crossbarLowY = -0.40;
   const tangentTransitionAngle = 0.42;
@@ -422,29 +425,28 @@ function pumpDrill(movement) {
   const crossbar = new THREE.Group();
   crossbar.userData.role = 'hand-pumped-transverse-sliding-crossbar';
   const sleeveOuterRadius = 0.30;
-  const beamLength = handleHalfSpan - sleeveOuterRadius;
+  const beamLength = handleHalfSpan - .11 - sleeveOuterRadius;
   for (const side of [-1, 1]) {
     const beam = new THREE.Mesh(
       new THREE.BoxGeometry(beamLength, 0.14, 0.24),
       handleMaterial,
     );
-    beam.position.x = side * (handleHalfSpan + sleeveOuterRadius) / 2;
+    beam.position.x = side * (sleeveOuterRadius + beamLength / 2);
     beam.userData.role = 'crossbar-hand-pressing-arm';
     crossbar.add(beam);
 
-    const grip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.22, 0.20, 0.32),
-      darkMaterial,
-    );
+    const outline = new THREE.Shape();
+    outline.moveTo(-.11,-.16).lineTo(.11,-.16).lineTo(.11,.16).lineTo(-.11,.16).closePath();
+    const bore = new THREE.Path();
+    bore.absarc(0,0,.052,0,FULL_TURN,true);
+    outline.holes.push(bore);
+    const grip = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, {
+      depth:.14, bevelEnabled:false, curveSegments:24,
+    }).translate(0,0,-.07).rotateX(Math.PI/2),darkMaterial);
     grip.position.x = side * handleHalfSpan;
     grip.userData.role = 'crossbar-hand-grip';
     crossbar.add(grip);
 
-    const cordKnot = ringAroundY(0.09, 0.032, brassMaterial, 24);
-    cordKnot.position.x = side * handleHalfSpan;
-    cordKnot.position.y = 0;
-    cordKnot.userData.role = 'single-cord-end-fastened-to-crossbar';
-    crossbar.add(cordKnot);
   }
   const slidingSleeve = ringAroundY(
     sleeveOuterRadius,
@@ -475,6 +477,8 @@ function pumpDrill(movement) {
         tubularSegments: 180,
       },
     );
+    threadRopeEnd(branch.userData.mesh, {radius:.035, through:new THREE.Vector3(0,-1,0),
+      depth:gripLeadHeight+.07});
     branch.userData.markers = [];
     branch.userData.materialLength = kinematics.branchLength;
     branch.userData.role = side < 0

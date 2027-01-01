@@ -923,13 +923,14 @@ export function makeDynamicMovingBelt(initialCurve, {
     if (typeof curve?.getPoint !== 'function') throw new TypeError('A dynamic belt requires a Three.js curve.');
     const replacement = width
       ? flatBeltGeometry(curve, { width, thickness, widthDirection, sectionAt, closed, segments: Math.max(256, tubularSegments) })
-      : isLaid ? new LaidRopeGeometry(curve, tubularSegments, radius, 8, closed, { travel: distance })
+      : isLaid ? new LaidRopeGeometry(curve, tubularSegments, radius, 8, closed, { travel: distance, fitRopeEyes: mesh.userData.fitRopeEyes })
         : new THREE.TubeGeometry(curve, tubularSegments, radius, 10, closed);
     const current = mesh.geometry;
     const canReuse = current.attributes.position?.count === replacement.attributes.position.count
       && current.index?.count === replacement.index?.count;
     if (isLaid && canReuse) {
       current._laid = replacement._laid;
+      current.parameters = replacement.parameters;
       current.userData = replacement.userData;
     }
     if (canReuse) {

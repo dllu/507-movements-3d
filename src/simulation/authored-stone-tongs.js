@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import {
   PALETTE,
@@ -539,6 +540,7 @@ function stoneLiftingTongs(movement) {
   hoistRope.userData.isBelt = false;
   hoistRope.userData.isHoistRope = true;
   hoistRope.userData.beyondPlateCrop = true;
+  tieRopeEyes(hoistRope.userData.mesh, {radius:.052, end:{wireRadius:.052, offset:-.035}});
   root.add(hoistRope);
 
   const sourceToScene = (point, z) => new THREE.Vector3(

@@ -1,4 +1,5 @@
 import {correctDrawingTemplateParts,pointedTemplateParameters,taperedBendIntegrals} from './drawing-template-parts.js';
+import {tieRopeEyes} from './rope-eye.js';
 import * as THREE from 'three';
 import { replaceWithLaidRope } from './laid-rope.js';
 import {
@@ -724,6 +725,9 @@ function pointedArchInstrument(movement) {
   board.receiveShadow = true;
   updateBarGeometry(1);
   update(0);
+  // The pencil fills the collar. Bind around the whole collar, whose
+  // axis runs through the board, with the line free to swing about it.
+  tieRopeEyes(cord, {radius:.04,end:{wireRadius:.139,offset:-.139,roll:Math.PI/2}});
   correctDrawingTemplateParts(root,407,update);
   // The turns on the winding peg are the same cord as the free run
   // (drawing-template-parts.js rebuilds both each update).

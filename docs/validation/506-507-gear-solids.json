@@ -102,7 +102,7 @@
   "sources": [
     {
       "file": "src/simulation/authored-epicyclic-trains.js",
-      "sha256": "98409a29a0060d062dbfc583abea2dbb907e0f1e9a15d16998212fca36f9c156"
+      "sha256": "39027b78c598e94fbdf76e87860a49a83518867346680346237d9f59acd36647"
     },
     {
       "file": "src/simulation/compound-epicyclic-corrections.js",

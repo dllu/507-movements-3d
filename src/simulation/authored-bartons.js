@@ -1,3 +1,4 @@
+import { tieRopeEyes, blockEye } from './rope-eye.js';
 import * as THREE from 'three';
 import { makeHoistBlock, makeHoistLoad } from './hoist-hardware.js';
 import { circularRopeArc, contactState, externalTangents, rotationFromContact } from './rope-kinematics.js';
@@ -102,6 +103,11 @@ function spanishBarton(nominalAdvantage) {
   const nominalRopeLengths = { primary: initial.primary.getLength(), secondary: initial.secondary.getLength() };
   const primary = makeDynamicMovingBelt(initial.primary, { closed: false, radius: 0.032, markerCount: 0, laid: true });
   const secondary = makeDynamicMovingBelt(initial.secondary, { closed: false, radius: 0.032, markerCount: 0, laid: true });
+  tieRopeEyes(primary.userData.mesh, {radius:.032, start:{wireRadius:.022},
+    end: five ? blockEye() : null});
+  // The five-part tackle leads from the axle collar at the lower block.
+  tieRopeEyes(secondary.userData.mesh, {radius:.032,
+    start:five ? {wireRadius:.089, center:new THREE.Vector3(0,-.08,0), roll:Math.PI/2} : blockEye(), end:five ? null : blockEye()});
   primary.userData.mechanismRope = true;
   secondary.userData.mechanismRope = true;
   primary.userData.ropeStage = five ? 'primary' : 'hauling';

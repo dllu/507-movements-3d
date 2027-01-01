@@ -1,3 +1,4 @@
+import { makeRopeEyeKnot } from './rope-eye.js';
 import * as THREE from 'three';
 import { waterVolumeMaterial } from './water-volume.js';
 import {applyCutawayFor} from './cutaway-presentations.js';
@@ -48,7 +49,7 @@ function counterbalancedWellSweep(movement) {
   const bucketHeight = 0.78;
   // Bucket shell radii at the mouth and floor (well-bucket-working-parts).
   const bucketDims = {height: bucketHeight, top: 0.40, bottom: 0.30};
-  const bucketHandleRise = .40;
+  const bucketHandleRise = .47; // Leave room between the rolling rim and the rope binding.
   const emptyBucketWeight = 25;
   const fullBucketWeight = 100;
   const counterbalanceEquivalentWeight = fullBucketWeight / 2;
@@ -398,13 +399,16 @@ function counterbalancedWellSweep(movement) {
   // rope material does not run along its length, so the lay stays fixed.
   // It is tied under the round tip eye (radius .18 about the rope pin), so
   // the laid rope starts at the eye's lowest point instead of inside it.
+  const bailKnot = makeRopeEyeKnot({ropeRadius:.045, wireRadius:.035});
   const rope = addRole(new THREE.Mesh(
     new LaidRopeGeometry(new THREE.LineCurve3(
       new THREE.Vector3(0, -0.18, 0),
-      new THREE.Vector3(0, -ropeLength, 0),
+      new THREE.Vector3(0, -ropeLength + bailKnot.userData.exitHeight, 0),
     ), 96, 0.045, 8, false),
     ropeMaterial,
   ), 'constant-length-rope-hanging-vertically-from-long-arm-tip');
+  bailKnot.position.set(0,-ropeLength,0);
+  rope.add(bailKnot);
   root.add(rope);
 
   const bucket = addRole(new THREE.Group(),
@@ -461,6 +465,7 @@ function counterbalancedWellSweep(movement) {
     beam.rotation.z = state.beamAngle;
     rope.position.copy(state.leftTip);
     rope.rotation.z = state.ropeSwing;
+    bailKnot.rotation.y = state.bucketYaw;
     bucket.position.copy(state.bucketCenter);
     bucket.rotation.y = state.bucketYaw;
     const waterHeight = 0.60 * state.bucketWaterFraction;

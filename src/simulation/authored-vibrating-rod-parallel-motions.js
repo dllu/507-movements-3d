@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import * as THREE from 'three';
 import { glandCylinder, pinWallBracket } from './beyond-crop-hardware.js';
 import { makeBoredLinkRod as makeRigidRod } from './bored-link-rod.js';
@@ -42,6 +43,20 @@ function centeredExtrusion(shape, depth, bevelSize = 0.008) {
   });
   geometry.translate(0, 0, -depth / 2);
   return geometry;
+}
+
+// Brown's tapered beams touch each end eye and the central journal
+// tangentially. The journal projects axially through the web.
+function taperedBeam(halfLength, endRadius, pivotRadius, boreRadius) {
+  const pivot = [0, 0, pivotRadius];
+  const points = tangentProfile([
+    [-halfLength, 0, endRadius], pivot, [halfLength, 0, endRadius], pivot,
+  ], 128);
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, boreRadius + .012, 0, FULL_TURN, true);
+  shape.holes.push(hole);
+  return centeredExtrusion(shape, .28, .009);
 }
 
 function beamBetween3D(start, end, width, depth, material) {
@@ -394,20 +409,8 @@ function midpointVibratingRodParallelMotion(movement) {
   const beam = new THREE.Group();
   beam.userData.axis = Z_AXIS.clone();
   beam.userData.role = 'twenty-unit-rocking-beam-with-left-pin-B';
-  const beamShape = new THREE.Shape();
-  beamShape.moveTo(-10.04 * sourceScale, -0.50 * sourceScale);
-  beamShape.lineTo(-0.10 * sourceScale, -1.10 * sourceScale);
-  beamShape.lineTo(10.04 * sourceScale, -0.50 * sourceScale);
-  beamShape.lineTo(10.04 * sourceScale, 0.50 * sourceScale);
-  beamShape.lineTo(0.10 * sourceScale, 1.10 * sourceScale);
-  beamShape.lineTo(-10.04 * sourceScale, 0.50 * sourceScale);
-  beamShape.closePath();
-  const beamFulcrumHole = new THREE.Path();
-  // The body's own hole, hidden inside the boss, allows for the bevel.
-  beamFulcrumHole.absarc(0, 0, beamBoreRadius + 0.012, 0, FULL_TURN, true);
-  beamShape.holes.push(beamFulcrumHole);
   const beamBody = new THREE.Mesh(
-    centeredExtrusion(beamShape, 0.28, 0.009),
+    taperedBeam(beamPinRadius, 0.50 * sourceScale, 1.35 * sourceScale, beamBoreRadius),
     beamMaterial,
   );
   beamBody.position.z = 0.04;
@@ -1060,19 +1063,8 @@ function upperRadiusVibratingRodParallelMotion(movement) {
   const beam = new THREE.Group();
   beam.userData.axis = Z_AXIS.clone();
   beam.userData.role = 'sixteen-unit-rocking-beam-with-right-pin-R';
-  const beamShape = new THREE.Shape();
-  beamShape.moveTo(-8.02 * sourceScale, -0.31 * sourceScale);
-  beamShape.lineTo(-0.04 * sourceScale, -0.66 * sourceScale);
-  beamShape.lineTo(8.02 * sourceScale, -0.31 * sourceScale);
-  beamShape.lineTo(8.02 * sourceScale, 0.31 * sourceScale);
-  beamShape.lineTo(0.04 * sourceScale, 0.66 * sourceScale);
-  beamShape.lineTo(-8.02 * sourceScale, 0.31 * sourceScale);
-  beamShape.closePath();
-  const beamFulcrumHole = new THREE.Path();
-  beamFulcrumHole.absarc(0, 0, beamBoreRadius, 0, FULL_TURN, true);
-  beamShape.holes.push(beamFulcrumHole);
   const beamBody = new THREE.Mesh(
-    centeredExtrusion(beamShape, 0.28, 0.009),
+    taperedBeam(beamHalfRadius, 0.3125 * sourceScale, 0.75 * sourceScale, beamBoreRadius),
     beamMaterial,
   );
   beamBody.position.z = 0.04;

@@ -68,14 +68,14 @@ test('348: both finite shoes clear the cross-slot walls and engage the disk dept
 test('350: all three real pins clear the lever and central joint solids over a full traverse', () => {
   const { root, update } = createAuthoredSlottedTraverseMovement({ id: 350 });
   const b = root.userData.blocks;
-  const lever = [b.upperSlottedEnd, b.lowerSlottedEnd, b.upperNeck, b.lowerNeck, b.centerBoss];
+  const lever = [b.leverPlate];
   for (let sample = 0; sample <= 128; sample += 1) {
     update(4 * sample / 128); root.updateMatrixWorld(true);
     clearsPin(b.fixedPinO, lever);
     clearsPin(b.movingPinD, lever);
     clearsPin(b.centralJointPin, [...lever, b.outputJointBoss]);
     const pin = bounds(b.centralJointPin);
-    for (const member of [b.centerBoss, b.outputJointBoss]) {
+    for (const member of [b.leverPlate, b.outputJointBoss]) {
       const box = bounds(member);
       assert.ok(pin.min.z < box.min.z && pin.max.z > box.max.z);
     }

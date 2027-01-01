@@ -1,3 +1,4 @@
+import {threadRopeEnd} from './rope-eye.js';
 import liftMotion from './mujoco-open-rope/lift.js';
 import {freeRopePoints, ropeTrack} from './mujoco-open-rope/playback.js';
 import { finishOtis278Parts } from './release-mechanism-working-parts.js';
@@ -375,7 +376,7 @@ function otisSafetyStop(movement) {
       pinEyeY + springContactOffset,
       springLayerZ,
     );
-    // The rope's thimble bears on the front face of tongue b at its eye.
+    // The simulated length stops at the eye. The visible end bends through the tongue.
     const ropeEye = new THREE.Vector3(
       0,
       platformY + pinEyeY + ropeEyeOffset,
@@ -942,6 +943,8 @@ function otisSafetyStop(movement) {
     radius: ropeRadius,
   });
   lowerRope.userData.role = 'lower-segment-of-hoisting-rope-a';
+  threadRopeEnd(lowerRope.userData.mesh, {radius:ropeRadius,
+    through:new THREE.Vector3(0,0,-1), depth:ropeLayerZ-.44+ropeTongueDepth/2});
   root.add(upperRope, lowerRope);
   const topRopeAnchor = cylinderAlongZ(0.15, 0.64, darkMaterial);
   topRopeAnchor.position.copy(upperRopeAnchor);

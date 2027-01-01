@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import { finishSounding247Parts } from './release-mechanism-working-parts.js';
 import {
   capsule,
@@ -1360,11 +1361,10 @@ function seabedTriggeredSoundingWeight(movement) {
   const linePlaceholder = new THREE.LineCurve3(new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
   const soundingLine = makeLaidRopeMesh(linePlaceholder, lineMaterial, { radius: lineRadius, tubularSegments: 96 });
   soundingLine.userData.role = 'sounding-line-tied-to-rod';
-  const lineKnot = new THREE.Mesh(new THREE.SphereGeometry(lineRadius * 1.7, 16, 12), lineMaterial);
-  lineKnot.userData.role = 'sounding-line-knot-at-eye';
+  tieRopeEyes(soundingLine, {radius: lineRadius, start: {wireRadius: .04}});
   const soundingLineGroup = new THREE.Group();
   soundingLineGroup.userData.role = 'sounding-line';
-  soundingLineGroup.add(soundingLine, lineKnot);
+  soundingLineGroup.add(soundingLine);
   root.add(soundingLineGroup);
 
   root.userData.archetype =
@@ -1514,7 +1514,6 @@ function seabedTriggeredSoundingWeight(movement) {
 
     // The line leaves the top of the eye, knotted there.
     const eyeTop = new THREE.Vector3(0, state.bodyPositionY + rodTopLocalY + 0.13 + 0.13, 0);
-    lineKnot.position.copy(eyeTop);
     soundingLine.userData.setCurve(new THREE.LineCurve3(eyeTop, new THREE.Vector3(0, lineTopY, 0)));
 
     bodyAssembly.userData.velocity = new THREE.Vector3(

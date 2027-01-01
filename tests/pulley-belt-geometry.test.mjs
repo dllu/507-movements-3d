@@ -54,6 +54,69 @@ test('flat closed and quarter-twisted open bands have closed outward skins with 
   }
 });
 
+test('011 and 243 turn the rendered belt progressively all the way between tangent planes', () => {
+  for (const id of [11, 243]) {
+    const model = modelFor(id);
+    const belt = model.root.userData.blocks.belt.userData;
+    const geometry = (belt.mesh ?? belt.ribbon).geometry;
+    assertClosedOutward(geometry);
+    const positions = geometry.attributes.position, count = positions.count / 8;
+    const read = i => new THREE.Vector3().fromBufferAttribute(positions, i);
+    // 011 stores the four faces separately, 243 stores eight vertices per ring.
+    const sections = Array.from({ length: count }, (_, i) => {
+      const [a, b, c] = id === 11
+        ? [2 * i, 2 * i + 1, 4 * count + 2 * i].map(read)
+        : [8 * i + 1, 8 * i, 8 * i + 2].map(read);
+      return { center: a.clone().lerp(c, 0.5), width: b.sub(a) };
+    });
+    const runs = id === 11 ? [belt.curve.curves[0], belt.curve.curves[2]]
+      : [belt.segments[0].curve, belt.segments[6].curve];
+    const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+    const Z = new THREE.Vector3(0, 0, 1);
+    for (const [i, run] of runs.entries()) {
+      const tangent = run.getTangent(0), axis = id === 11 ? X : Y;
+      const from = (i ? Z : axis).clone().projectOnPlane(tangent).normalize();
+      const to = (i ? axis : Z).clone().projectOnPlane(tangent).normalize();
+      let first = 1, last = 0;
+      for (const { center, width } of sections) {
+        const delta = center.clone().sub(run.v1);
+        const u = delta.dot(tangent) / run.getLength();
+        if (u < 0 || u > 1 || delta.projectOnPlane(tangent).length() > 1e-6) continue;
+        first = Math.min(first, u);
+        last = Math.max(last, u);
+        assert.ok(Math.abs(width.length() - 0.16) < 1e-6);
+        assert.ok(Math.abs(width.dot(tangent)) < 1e-6);
+        const fraction = from.angleTo(width) / from.angleTo(to);
+        assert.ok(Math.abs(fraction - u) < 0.064, `movement ${id} run ${i} twist at ${u}`);
+      }
+      assert.ok(first < 0.04 && last > 0.96);
+    }
+  }
+});
+
+test('011 belt panels, including diagonals at skewed wraps, clear both rotating tread envelopes', () => {
+  const { blocks, beltContacts } = modelFor(11).root.userData;
+  const geometry = blocks.belt.userData.mesh.geometry;
+  const positions = geometry.attributes.position, indices = geometry.index.array;
+  const origin = new THREE.Vector3(), nearest = new THREE.Vector3();
+  for (const { object, axis } of beltContacts) {
+    const vertices = Array.from({ length: positions.count }, (_, i) =>
+      new THREE.Vector3().fromBufferAttribute(positions, i).sub(object.position).projectOnPlane(axis));
+    let minimum = Infinity;
+    for (let i = 0; i < indices.length; i += 3) {
+      // Project each triangle onto the plane across the shaft. All three
+      // vertices share a half-plane, so the closest point lies on an edge.
+      for (let j = 0; j < 3; j++) {
+        const a = vertices[indices[i + j]], b = vertices[indices[i + (j + 1) % 3]];
+        assert.ok(a.dot(b) > 0);
+        new THREE.Line3(a, b).closestPointToPoint(origin, true, nearest);
+        minimum = Math.min(minimum, nearest.length() - object.userData.treadRadius);
+      }
+    }
+    assert.ok(minimum >= 0 && minimum < 0.0002, `closest panel clearance ${minimum}`);
+  }
+});
+
 test('four-spoke pulley has real openings between four radial spokes', () => {
   const pulley = makePulley({ radius: 1, width: 0.3, spokes: 4 });
   pulley.updateMatrixWorld(true);

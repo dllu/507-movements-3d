@@ -196,17 +196,17 @@
     "11": {
       "peakAngularSpeed": 1.0789473684269524,
       "peakVisibleAngularSpeed": 1.0789473684269524,
-      "sustainedVisibleAngularSpeed": 1.0789473684204451,
-      "floorY": -3.250139937111877,
+      "sustainedVisibleAngularSpeed": 1.0789473684207225,
+      "floorY": -3.2491904947391035,
       "fastestPart": "Group",
       "motionBounds": {
         "min": [
           -2.035000047683716,
-          -3.250139937111877,
+          -3.2491904947391035,
           -0.7725096344947815
         ],
         "max": [
-          1.0001399371118767,
+          0.9991904947391037,
           3.022031784057617,
           0.7719437479972839
         ]
@@ -1425,12 +1425,12 @@
       "peakAngularSpeed": 1.7699010921289358,
       "peakVisibleAngularSpeed": 1.7699010921289358,
       "sustainedVisibleAngularSpeed": 0.4080312382213849,
-      "floorY": -1.5194798662437887,
+      "floorY": -1.5194818220024648,
       "fastestPart": "Group",
       "motionBounds": {
         "min": [
           -1.1046991713227656,
-          -1.5194798662437887,
+          -1.5194818220024648,
           -0.23999999463558197
         ],
         "max": [
@@ -4642,12 +4642,12 @@
         "min": [
           -0.9250000000474975,
           -2.4710000025331973,
-          -0.4444710910320282
+          -0.43250000089406965
         ],
         "max": [
-          4.849705696105957,
+          4.843214511871338,
           1.1930000000474974,
-          0.4400217831134796
+          0.4349595606327057
         ]
       }
     },
@@ -4766,9 +4766,9 @@
       }
     },
     "251": {
-      "peakAngularSpeed": 1.5655059197570949,
-      "peakVisibleAngularSpeed": 1.5655059197570949,
-      "sustainedVisibleAngularSpeed": 0,
+      "peakAngularSpeed": 1.4168720040291862,
+      "peakVisibleAngularSpeed": 1.4168720040291862,
+      "sustainedVisibleAngularSpeed": 0.00023931715970038075,
       "floorY": -11.76000002861023,
       "fastestPart": "left-pliers-jaw-a",
       "motionBounds": {
@@ -5431,9 +5431,9 @@
       }
     },
     "286": {
-      "peakAngularSpeed": 0.3848753934654573,
-      "peakVisibleAngularSpeed": 0.3848753934654573,
-      "sustainedVisibleAngularSpeed": 0.29316793638984473,
+      "peakAngularSpeed": 0.3848753934667063,
+      "peakVisibleAngularSpeed": 0.3848753934667063,
+      "sustainedVisibleAngularSpeed": 0.29316793639220395,
       "floorY": -5.255999771118164,
       "fastestPart": "fixed-axis-rock-shaft",
       "motionBounds": {
@@ -5767,7 +5767,7 @@
         ],
         "max": [
           2.7448736718866833,
-          4.149337750787238,
+          4.060676612548846,
           0.4999999833106995
         ]
       }
@@ -6308,12 +6308,12 @@
       "peakAngularSpeed": 0.3378972238957744,
       "peakVisibleAngularSpeed": 0.33789722389575705,
       "sustainedVisibleAngularSpeed": 0.314123642471001,
-      "floorY": -0.799539729664833,
+      "floorY": -0.7995412164852982,
       "fastestPart": "side-lever-web-boss-at-left-link-pin",
       "motionBounds": {
         "min": [
           -1.0924492669322734,
-          -0.799539729664833,
+          -0.7995412164852982,
           -1.676999994277954
         ],
         "max": [
@@ -6337,7 +6337,7 @@
         ],
         "max": [
           5.0394480385830684,
-          2.264978771651781,
+          2.2649802357150275,
           0.5700000035762787
         ]
       }
@@ -6374,8 +6374,8 @@
           -0.6299999991059304
         ],
         "max": [
-          4.6008000309462656,
-          1.0702761620343701,
+          4.600717898284759,
+          1.070292297814603,
           0.7000000005960465
         ]
       }
@@ -6412,8 +6412,8 @@
           -0.6299999991059305
         ],
         "max": [
-          2.9920145689511197,
-          1.1236122668972908,
+          3.001458077752683,
+          1.126228431580259,
           1.1599999868869781
         ]
       }
@@ -6426,7 +6426,7 @@
       "fastestPart": "common-working-pin-U",
       "motionBounds": {
         "min": [
-          -3.8618094201849993,
+          -3.998883369518709,
           -6.849999952316284,
           -0.6299999991059304
         ],
@@ -6470,7 +6470,7 @@
         ],
         "max": [
           3.9425000031590463,
-          5.884868169750831,
+          5.884975817543753,
           1.05
         ]
       }
@@ -6647,15 +6647,15 @@
       }
     },
     "350": {
-      "peakAngularSpeed": 2.3423647443328424,
-      "peakVisibleAngularSpeed": 2.3423647443328424,
+      "peakAngularSpeed": 2.3423647443327904,
+      "peakVisibleAngularSpeed": 2.3423647443327904,
       "sustainedVisibleAngularSpeed": 1.4260314688628242,
-      "floorY": -0.678963654454519,
-      "fastestPart": "lever-center-boss-at-output-joint-C",
+      "floorY": -0.6789533085215465,
+      "fastestPart": "rocking-lever-with-separated-upper-and-lower-longitudinal-slots",
       "motionBounds": {
         "min": [
           -3.5059695408721923,
-          -0.678963654454519,
+          -0.6789533085215465,
           -0.7600000214576721
         ],
         "max": [
@@ -7408,7 +7408,7 @@
     },
     "390": {
       "peakAngularSpeed": 8.55020111548358,
-      "peakVisibleAngularSpeed": 4.722795194662641,
+      "peakVisibleAngularSpeed": 4.72281866234492,
       "sustainedVisibleAngularSpeed": 0.6368702195349533,
       "floorY": -1.5399999491435137,
       "fastestPart": "open-band-C-loose-pulley-carrier-ratchet-driving-pawl",
@@ -7619,16 +7619,16 @@
       "peakAngularSpeed": 1.0471975512021805,
       "peakVisibleAngularSpeed": 1.0471975512021805,
       "sustainedVisibleAngularSpeed": 1.0471975511966294,
-      "floorY": -2.8655387761094584,
+      "floorY": -2.8655919950326036,
       "fastestPart": "rigid-flywheel-faceplate",
       "motionBounds": {
         "min": [
           -1.9349999957644415,
-          -2.8655387761094584,
+          -2.8655919950326036,
           -0.799999988079071
         ],
         "max": [
-          2.7302595508762466,
+          2.759993893536223,
           2.774999995764442,
           0.9200000059604645
         ]
@@ -7908,7 +7908,7 @@
       "fastestPart": "plain-flywheel-disc-web-fast-on-crankshaft",
       "motionBounds": {
         "min": [
-          -1.957306306892136,
+          -1.9573796082078216,
           -2.5371122666047476,
           -0.40000000596046453
         ],
@@ -8680,15 +8680,15 @@
       }
     },
     "457": {
-      "peakAngularSpeed": 7.559967727719376,
+      "peakAngularSpeed": 7.734754856907201,
       "peakVisibleAngularSpeed": 7.559967727719376,
       "sustainedVisibleAngularSpeed": 0.6075732119111535,
-      "floorY": -3.314051981734494,
-      "fastestPart": "upright-well-bucket-on-rope",
+      "floorY": -3.384051981734493,
+      "fastestPart": "seized-rope-eye",
       "motionBounds": {
         "min": [
           -3.75,
-          -3.314051981734494,
+          -3.384051981734493,
           -1.350000023841858
         ],
         "max": [
@@ -8699,11 +8699,11 @@
       }
     },
     "458": {
-      "peakAngularSpeed": 7.930187740399052,
+      "peakAngularSpeed": 8.540135432992939,
       "peakVisibleAngularSpeed": 7.9301877403969705,
       "sustainedVisibleAngularSpeed": 2.2592892222617813,
       "floorY": -3.0400000002980234,
-      "fastestPart": "bail-turning-on-the-ears",
+      "fastestPart": "seized-rope-eye",
       "motionBounds": {
         "min": [
           -3.75,

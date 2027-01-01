@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import { waterVolumeMaterial } from './water-volume.js';
 import {applyCutawayFor} from './cutaway-presentations.js';
@@ -471,6 +472,9 @@ function twoBucketWellPulley(movement) {
   const laidRope = addRole(new THREE.Mesh(new THREE.BufferGeometry(), ropeMaterial),
     'single-laid-rope-over-sheave-between-both-bails');
   continuousRope.add(laidRope);
+  // Allow for the oblique lead across the curved crown while turning aside.
+  const leftTie = {wireRadius:.040}, rightTie = {wireRadius:.040};
+  tieRopeEyes(laidRope, {radius:.045, start:leftTie, end:rightTie});
   for (const piece of [upperArc, leftRopeLeg, rightRopeLeg]) {
     // Pinned hidden: the leg updates would otherwise show the plain tubes
     // again beside the laid rope.
@@ -481,6 +485,9 @@ function twoBucketWellPulley(movement) {
   // legs leave at the sheave's sides; a bail drawn aside leaves higher, on
   // the tangent.
   const layRope = (state) => {
+    // Turn the loops with the bails when a bucket is drawn aside.
+    leftTie.roll = state.leftBucketYaw - Math.PI;
+    rightTie.roll = state.rightBucketYaw - Math.PI;
     const from = state.leftRopeDepartureAngle, to = Math.PI - state.rightRopeDepartureAngle;
     const points = Array.from({ length: 65 }, (_, index) => {
       const angle = from + (to - from) * index / 64;

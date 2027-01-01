@@ -349,8 +349,11 @@ test('movement 457 renderer maps beam, rope, bucket water, and effort direction 
     vectorNear(blocks.rope.position, state.leftTip, 0,
       `laid rope hangs from the long-arm tip at ${phase}`);
     blocks.rope.geometry.computeBoundingBox();
-    near(blocks.rope.geometry.boundingBox.min.y, -geometry.ropeLength, 1e-9,
-      `laid rope reaches the bail at ${phase}`);
+    const eye = blocks.rope.children.find(o => o.userData.role === 'seized-rope-eye');
+    near(eye.position.y, -geometry.ropeLength, 1e-9, `loop bears on the bail at ${phase}`);
+    near(eye.rotation.y, state.bucketYaw, 1e-9, `loop turns with the bail at ${phase}`);
+    near(blocks.rope.geometry.boundingBox.min.y, eye.position.y + eye.userData.exitHeight, 2e-7,
+      `laid rope reaches the binding at ${phase}`);
     near(blocks.rope.scale.y, 1, 0, `laid rope is not stretched at ${phase}`);
     assert.equal(blocks.operatorArrow.visible, false);
     const expectedWaterVisible = 0.60 * state.bucketWaterFraction > 1e-5;

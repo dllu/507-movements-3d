@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import * as THREE from 'three';
 import { makeBoredLinkRod as makeRigidRod } from './bored-link-rod.js';
 import { boredCylinderGeometry, boredJournal, fitPistonGuide } from './piston-guide-parts.js';
@@ -1601,18 +1602,17 @@ function jogglingPillarParallelMotion(movement) {
     { x: 0, y: 0, radius: pillarShaftRadius + 0.02 },
     { x: pillarLength, y: 0, radius: pillarPinRadius + 0.012 },
   ];
+  // Concave returns lead the narrow shank into the two round eyes.
+  const footFillet = [2.10 * sourceScale, -2.45 * sourceScale, -1.15 * sourceScale];
+  const headFillet = [pillarLength - 1.44 * sourceScale, -2 * sourceScale, -1.15 * sourceScale];
+  const mirror = ([x, y, r]) => [x, -y, r];
+  const pillarOutline = tangentProfile([
+    [0, 0, 1.95 * sourceScale], footFillet, headFillet,
+    [pillarLength, 0, 1.15 * sourceScale], mirror(headFillet), mirror(footFillet),
+  ], 160);
   const pillarBody = new THREE.Mesh(
     plate(clip.difference(
-      clip.union(
-        poly([
-          [0, -1.20 * sourceScale],
-          [pillarLength, -0.85 * sourceScale],
-          [pillarLength, 0.85 * sourceScale],
-          [0, 1.20 * sourceScale],
-        ]),
-        poly(circle([0, 0], 1.95 * sourceScale, 72)),
-        poly(circle([pillarLength, 0], 1.15 * sourceScale, 60)),
-      ),
+      poly(pillarOutline),
       ...pillarBores.map((bore) => poly(circle([bore.x, bore.y], bore.radius, 60))),
     ), pillarPlaneZ - 0.125, pillarPlaneZ + 0.125),
     pillarMaterial,
@@ -1643,9 +1643,11 @@ function jogglingPillarParallelMotion(movement) {
   const beam = new THREE.Group();
   beam.userData.role = 'sixteen-unit-beam-D-B-A-C';
   const beamHalfWidth = 0.90 * sourceScale;
+  const bossB = [beamDBLength, 0, 1.45 * sourceScale];
   const beamBody = new THREE.Mesh(
-    plate(capsule([0, 0], [beamDCLength, 0], beamHalfWidth, 32),
-      beamPlaneZ - 0.14, beamPlaneZ + 0.14),
+    plate(poly(tangentProfile([
+      [0, 0, beamHalfWidth], bossB, [beamDCLength, 0, beamHalfWidth], bossB,
+    ], 128)), beamPlaneZ - 0.14, beamPlaneZ + 0.14),
     beamMaterial,
   );
   beamBody.userData.role = 'rigid-blue-beam-body-D-C';

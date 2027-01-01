@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import {
   PALETTE,
@@ -878,6 +879,7 @@ function slottedDiskLeverRackAndWeight(movement) {
   cordRope.userData.crossSection = 'laid-rope';
   cordRope.userData.radius = cordRadius;
   cord.add(cordRope);
+  tieRopeEyes(cordRope, {radius:cordRadius, end:{wireRadius:.019, offset:.122}});
 
   const weight = new THREE.Group();
   weight.userData.role = 'purely-vertical-reciprocating-weight';
@@ -889,10 +891,10 @@ function slottedDiskLeverRackAndWeight(movement) {
   weightBody.userData.role = 'hanging-weight-body';
   weight.add(weightBody);
   const weightTopEye = new THREE.Mesh(
-    new THREE.SphereGeometry(.035,12,8),
+    new THREE.TorusGeometry(.061,.019,12,40),
     darkMaterial,
   );
-  weightTopEye.position.y = weightHeight / 2;
+  weightTopEye.position.y = weightHeight / 2 + .061;
   weightTopEye.userData.role = 'weight-cord-eye';
   weight.add(weightTopEye);
   const weightIndex = new THREE.Mesh(

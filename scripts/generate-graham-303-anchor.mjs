@@ -13,7 +13,6 @@ const WHEEL_BEVEL = 0;
 const ANCHOR_BEVEL = 0;
 const RUNNING_CLEARANCE = 0.0002;
 const CLEARANCE = RUNNING_CLEARANCE;
-const HUB_RADIUS = 0.45;
 const HALF_ARM = 0.18;
 const ELBOW = 0.09;
 const FACE_OFFSET = 0.0016;
@@ -54,12 +53,22 @@ function side({ side: s, lockPoints, impulsePoints }, armDegrees, reliefDegrees)
   const inner = Math.min(lock, back), outer = Math.max(lock, back);
   const a = THREE.MathUtils.degToRad(armDegrees);
   const inset = a - s * Math.asin((HALF_ARM - ELBOW) / (outer - ELBOW));
-  const start = a - s * Math.asin(HALF_ARM / HUB_RADIUS);
-  const end = a + s * Math.asin(HALF_ARM / HUB_RADIUS);
+  // Brown's broad crown is part of the arms. Join each shoulder to
+  // the horizontal crown and throat with matching tangent directions.
+  const shoulder = (outside) => {
+    const side = outside ? -s : s;
+    const point = polar(outside ? .80 : .61, a).add(polar(HALF_ARM, a + side * Math.PI / 2));
+    const height = outside ? .36 : -.34;
+    return new THREE.CubicBezierCurve(
+      point, point.clone().sub(polar(outside ? .45 : .18, a)),
+      new THREE.Vector2(-s * (outside ? .46 : .13), height),
+      new THREE.Vector2(0, height),
+    ).getPoints(96);
+  };
   const elbow = arc(polar(outer - ELBOW, inset), ELBOW, a - s * Math.PI / 2, inset);
   const rim = arc(origin, outer, inset, direction(s > 0 ? entry : heel));
   const throat = arc(origin, inner, direction(s > 0 ? heel : entry), a + s * Math.asin(HALF_ARM / inner));
-  return { start, end, points: [...elbow, ...rim.slice(1), tip, ...throat] };
+  return { top: shoulder(true), bottom: shoulder(false), points: [...elbow, ...rim.slice(1), tip, ...throat] };
 }
 
 // Brown's arms are about 36 degrees below horizontal. The two relief angles
@@ -68,9 +77,9 @@ const left = side(data.palletProfiles.left, -146, 81);
 const right = side(data.palletProfiles.right, -37, 83);
 const outer = [
   ...left.points,
-  ...arc(origin, HUB_RADIUS, left.end, right.end),
+  ...left.bottom, ...right.bottom.slice(0, -1).reverse(),
   ...right.points.slice().reverse(),
-  ...arc(origin, HUB_RADIUS, right.start, left.start + 2 * Math.PI),
+  ...right.top, ...left.top.slice(0, -1).reverse(),
 ].map((p) => p.toArray().map((v) => Number(v.toFixed(7))));
 
 // Check the entire wheel (including root lands) against the rounded plate.

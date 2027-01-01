@@ -565,9 +565,17 @@ test('movement 303 has a single smooth eye and two concentric pallets with plain
   const { blocks, palletProfiles } = model.root.userData;
   const ring = GRAHAM_303_ANCHOR.outer.map(([x, y]) => new THREE.Vector2(x, y));
   const at = (i) => ring[(i + ring.length) % ring.length];
-  const eye = ring.filter((p) => p.length() < 0.5);
-  assert.ok(eye.length >= 128);
-  for (const p of eye) near(p.length(), 0.45, 1e-6, 'circular eye');
+  const eye = ring.filter((p) => p.length() < 1);
+  const crown = eye.filter(p => p.y > .30);
+  assert.ok(Math.min(...eye.map(p => p.length())) > .33, 'wall around the arbor');
+  assert.ok(Math.max(...eye.map(p => p.y)) < .37, 'no extra circular cap');
+  assert.ok(crown.some(p => p.x < -.22) && crown.some(p => p.x > .22), 'broad crown');
+  ring.forEach((p, i) => {
+    if (p.length() < 1) {
+      const angle = p.clone().sub(at(i - 1)).angleTo(at(i + 1).clone().sub(p));
+      assert.ok(angle < THREE.MathUtils.degToRad(2), 'shoulder runs smoothly into the arm');
+    }
+  });
   assert.equal(blocks.anchorPlate.geometry.parameters.shapes.holes.length, 1);
 
   for (const profile of Object.values(palletProfiles)) {

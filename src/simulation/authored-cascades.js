@@ -1,3 +1,4 @@
+import { tieRopeEyes, blockEye } from './rope-eye.js';
 import * as THREE from 'three';
 import { makeHoistBlock, makeHoistLoad } from './hoist-hardware.js';
 import { circularRopeArc, contactState, rotationFromContact } from './rope-kinematics.js';
@@ -99,6 +100,8 @@ function loadAnchoredCascade(id) {
   root.userData.nominalRopeLengths = initialPaths.map((path) => path.curve.getLength());
   root.userData.pulleys = Object.fromEntries(upperPulleys.map((pulley, index) => [`upper${index}`, pulley]));
   root.userData.ropes = ropes;
+  ropes.forEach((rope,i) => tieRopeEyes(rope.userData.mesh, {radius:.032,
+    start:{wireRadius:.022, offset:-.005}, end: i ? blockEye(.65) : null}));
   root.userData.blocks = { upperPulleys, load, loadAnchorPins: eyes, support };
   root.userData.contactDefinitions = definitions;
   root.userData.geometry = { effortDirection: effortDirection.clone(), anchorLift };
@@ -258,6 +261,8 @@ export function sixPulleyCascade() {
   root.userData.pulleys = pulleys;
   root.userData.ropes = ropes;
   root.userData.contactDefinitions = definitions;
+  ropes.forEach((rope,i) => tieRopeEyes(rope.userData.mesh, {radius:.032,
+    start:blockEye(.6), end: i ? blockEye(.6) : null}));
   root.userData.blocks = { load, upperPulleys, lowerPulleys, weight, loadAnchorPins: eyes, support };
   root.userData.nominalRopeLengths = initial.map((path) => path.curve.getLength());
   root.userData.geometry = { effortDirection: effortDirection.clone() };
@@ -369,6 +374,8 @@ export function ceilingAnchoredEightToOneCascade() {
   root.userData.cameraFov = 18;
   root.userData.pulleys = pulleys;
   root.userData.ropes = ropes;
+  ropes.forEach((rope,i) => tieRopeEyes(rope.userData.mesh, {radius:.032,
+    start:blockEye(), end: i+1 < ropes.length ? blockEye(.6) : null}));
   root.userData.blocks = { movingPulleys, guide, weight, anchorPins, support };
   root.userData.contactDefinitions = definitions;
   root.userData.nominalRopeLengths = initial.map((path) => path.curve.getLength());

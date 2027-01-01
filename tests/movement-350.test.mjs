@@ -133,9 +133,10 @@ test('movement 350 is the corrected two-slot traverse mechanism', () => {
   const roles = [];
   model.root.traverse((object) => roles.push(object.userData.role ?? ''));
   assert.equal(roles.filter((role) => role ===
-    'upper-actual-slot-for-fixed-pin-O').length, 1);
-  assert.equal(roles.filter((role) => role ===
-    'lower-actual-slot-for-moving-pin-D').length, 1);
+    'double-slotted-lever-with-central-eye-C').length, 1);
+  assert.equal(blocks.upperSlottedEnd, blocks.leverPlate);
+  assert.equal(blocks.lowerSlottedEnd, blocks.leverPlate);
+  assert.equal(blocks.leverPlate.geometry.parameters.shapes.holes.length, 3);
   assert.equal(roles.filter((role) => /^fixed-output-guide-a-/.test(role))
     .length, 2);
   assert.equal(roles.some((role) => /generic|procedural/i.test(role)),

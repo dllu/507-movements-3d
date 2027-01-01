@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeBoredLinkRod } from './bored-link-rod.js';
 import { circle, plate, poly, polygonClipping as clip } from './finite-plate-geometry.js';
@@ -1547,13 +1548,14 @@ function sideLeverMarineParallelMotion(movement) {
   sideLever.userData.axis = Z_AXIS.clone();
   sideLever.userData.role = 'rocking-side-lever-pivoted-at-A';
   const leverBores = [{ x: 0, y: 0, radius: 0.62 * s + pinClearance }];
+  // The cropped left end and the small end eye both lead tangentially
+  // into A. A square-ended taper left notches at the eye.
+  const leverOutline = tangentProfile([
+    [-3.2 * s, -1.35 * s, 0], [0, 0, 1.65 * s], [sideLeverRadius, 0, .80 * s],
+    [0, 0, 1.65 * s], [-3.2 * s, 1.35 * s, 0],
+  ], 128);
   const leverBody = new THREE.Mesh(plate(clip.difference(
-    clip.union(
-      poly([[-3.2, -1.35], [0, -1.33], [7.4, -0.78], [7.4, 0.78],
-        [0, 1.33], [-3.2, 1.35]].map(([x, y]) => [x * s, y * s])),
-      poly(circle([0, 0], 1.65 * s, 72)),
-      poly(circle([sideLeverRadius, 0], 0.80 * s, 56)),
-    ),
+    poly(leverOutline),
     poly(circle([0, 0], leverBores[0].radius, 56)),
   ), leverPlaneZ - leverHalfDepth, leverPlaneZ + leverHalfDepth),
   blueMaterial);
@@ -2388,19 +2390,13 @@ function doubleParallelMotion(movement) {
     { x: longLinkMidpointDistance, y: 0, radius: pinRadius.M + pinClearance },
     { x: longLinkLength, y: 0, radius: pinRadius.W + pinClearance },
   ];
-  const beamEdge = [];
-  for (let step = 0; step <= 16; step += 1) {
-    const x = longLinkLength * step / 16;
-    const bulge = Math.sin(Math.PI * step / 16);
-    beamEdge.push([x, (0.46 + 0.12 * bulge) * s]);
-  }
+  // Brown draws the shoulders as common tangents of the three eyes.
+  const middleEye = [longLinkMidpointDistance, 0, 1.20 * s];
+  const beamEdge = tangentProfile([
+    [0, 0, .55 * s], middleEye, [longLinkLength, 0, .55 * s], middleEye,
+  ], 128);
   const beamBody = new THREE.Mesh(plate(clip.difference(
-    clip.union(
-      poly([...beamEdge, ...beamEdge.map(([x, y]) => [x, -y]).reverse()]),
-      poly(circle([0, 0], 0.55 * s, 40)),
-      poly(circle([longLinkMidpointDistance, 0], 1.20 * s, 64)),
-      poly(circle([longLinkLength, 0], 0.55 * s, 40)),
-    ),
+    poly(beamEdge),
     ...beamBores.map((bore) => poly(circle([bore.x, bore.y], bore.radius, 40))),
   ), beamPlaneZ - beamHalfDepth, beamPlaneZ + beamHalfDepth), blueMaterial);
   beamBody.userData.bores = beamBores;

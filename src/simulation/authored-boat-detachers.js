@@ -1,3 +1,4 @@
+import { makeRopeSeizing } from './rope-eye.js';
 import { curvedBarOutline, plateBarPath } from './curved-plate-bar.js';
 import * as THREE from 'three';
 import { PALETTE, markShadows, matte } from './primitives.js';
@@ -444,9 +445,8 @@ function boatDetachingHook(movement) {
     'rope-strop-round-block-shell-and-hook-eye');
   blockFrame.add(strop);
   // The seizing binds the two legs just above the eye.
-  const seizing = addRole(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, seizingHigh - seizingLow - 0.01, 40), ropeMaterial),
+  const seizing = addRole(makeRopeSeizing(ropeMaterial, stropRadius, {height:seizingHigh-seizingLow-.01}),
     'strop-seizing-above-hook-eye');
-  seizing.scale.set(stropRadius + 0.012, 1, 2 * stropRadius + 0.012);
   seizing.position.y = (seizingHigh + seizingLow) / 2;
   blockFrame.add(seizing);
   // The shell, with the strop's score sunk round it across the sheave: the
@@ -511,6 +511,10 @@ function boatDetachingHook(movement) {
   ropePath.add(new THREE.LineCurve3(at(.58, .05), at(16, .05)));
   const releaseRope = addRole(new THREE.Mesh(new LaidRopeGeometry(ropePath, 800, .05, 8, false), ropeMaterial),
     'release-rope-attached-to-lower-lever');
+  const binding = makeRopeSeizing(ropeMaterial, .05);
+  binding.position.copy(at(.525,0));
+  binding.rotation.z = ropeDirection.angle() - Math.PI/2;
+  releaseRope.add(binding);
   releaseRope.userData.beyondPlateCrop = true;
   root.add(releaseRope);
 

@@ -1,3 +1,4 @@
+import {tieRopeEyes} from '../rope-eye.js';
 import * as THREE from 'three';
 import {loadBakedBundle,makeBakedRigidMovement} from './playback.js';
 import {groundBlock} from '../ground-block.js';
@@ -67,6 +68,9 @@ function sinkWeightEye(root){
  const weight=root.getObjectByName('body:weight');let eye=null;
  weight?.traverse(o=>{if(o.isMesh&&o.material.color?.getHex()===0x252a2d)eye=o;});
  if(!eye)return;
+ // Open the bore for the returning line, keeping the foot on the same shank.
+ eye.geometry.dispose();
+ eye.geometry=new THREE.TorusGeometry(.070,.022,12,64).translate(0,.603,0);
  const shank=new THREE.Mesh(new THREE.LatheGeometry([[0,.40],[.10,.40],[.10,.45],[.06,.50],[.035,.545],[0,.545]].map(([x,y])=>new THREE.Vector2(x,y)),48),eye.material);
  shank.name='weight-eye-shank';shank.castShadow=true;shank.receiveShadow=true;weight.add(shank);
 }
@@ -111,6 +115,10 @@ export function makeWeightedBellCrankModel(bundle){
  const model=makeBakedRigidMovement(bundle,{mechanism:'passive-three-stud-weighted-bell-crank',slideAxes:{weight:'y'},note:'Three disk studs lift the weight through an elbow and a cord over the pulley. Cord tension returns the elbow onto a stop. The stop, bearings and rope fittings are reconstructed; the weight follows an ideal vertical guide.'});
  const g=bundle.cordGeometry,cord=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:PALETTE.rope,roughness:.65,metalness:.12,fog:false}));
  cord.name='weighted-cord';cord.castShadow=true;cord.receiveShadow=true;model.root.add(cord);
+ tieRopeEyes(cord,{radius:g.cordRadius,
+  start:{wireRadius:(cordEyeOuterRadius-cordEyeBoreRadius)/2,halfDepth:.10,
+   offset:(cordEyeOuterRadius+cordEyeBoreRadius)/2},
+  end:{wireRadius:.022,offset:.603+.070-.56}});
  const rigidUpdate=model.update;
  const cordG={...g,cordPlaneZ:g.leverPivot.z};
  model.update=time=>{rigidUpdate(time);const state=model.root.userData.state;updateWeightedCord(cord,cordG,model.root.userData.blocks.weight.position.y,weightedCordGeometry(g,state.qpos.lever));};

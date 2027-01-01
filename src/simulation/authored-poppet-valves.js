@@ -9,13 +9,13 @@ import {
 const FULL_TURN = Math.PI * 2;
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
-function centeredExtrusion(shape, depth, bevelSize = 0.006) {
+function centeredExtrusion(shape, depth, bevelSize = 0.006, curveSegments = 12) {
   const geometry = new THREE.ExtrudeGeometry(shape, {
     bevelEnabled: bevelSize > 0,
     bevelSegments: 1,
     bevelSize,
     bevelThickness: bevelSize,
-    curveSegments: 12,
+    curveSegments,
     depth,
     steps: 1,
   });
@@ -330,7 +330,11 @@ function rockShaftToeAndPoppetLifter(movement) {
   root.add(toe);
   const toeShape = new THREE.Shape();
   const workingArcSamples = 128;
-  for (let index = 0; index <= workingArcSamples; index += 1) {
+  // At full lift the nose is the extreme support point. Roll the final
+  // .0005 of the first facet into a horizontal tangent inside that limit.
+  const lead = sourceToeNose.clone().add(new THREE.Vector2(-.0005, 0));
+  toeShape.moveTo(lead.x, lead.y);
+  for (let index = 1; index <= workingArcSamples; index += 1) {
     const angle = THREE.MathUtils.lerp(
       workingArcOuterAngle,
       workingArcInnerAngle,
@@ -340,18 +344,32 @@ function rockShaftToeAndPoppetLifter(movement) {
       + workingCircleRadius * Math.cos(angle);
     const y = workingCircleCenter.y
       + workingCircleRadius * Math.sin(angle);
-    if (index === 0) toeShape.moveTo(x, y);
-    else toeShape.lineTo(x, y);
+    if (index === 1) {
+      const join = sourceToeNose.clone().lerp(new THREE.Vector2(x, y), .015);
+      const blend = new THREE.QuadraticBezierCurve(lead, sourceToeNose, join);
+      for (const p of blend.getPoints(4).slice(1)) toeShape.lineTo(p.x, p.y);
+    }
+    toeShape.lineTo(x, y);
   }
-  toeShape.bezierCurveTo(-0.30, 0.62, 0.45, 0.48, 0.55, 0.08);
-  toeShape.bezierCurveTo(0.62, -0.44, 0.18, -0.73, -0.42, -0.66);
-  toeShape.bezierCurveTo(-1.35, -0.56, -2.58, 0.22,
-    sourceToeNose.x, sourceToeNose.y - 0.16);
-  toeShape.quadraticCurveTo(sourceToeNose.x - 0.10,
-    sourceToeNose.y - 0.02, sourceToeNose.x, sourceToeNose.y);
+  // Retain the fitted working arc. Round the heel about the actual
+  // shaft and return through Brown's hollow underside to the nose.
+  const onHeel = angle => new THREE.Vector2(.60 * Math.cos(angle), .60 * Math.sin(angle));
+  const tangent = angle => new THREE.Vector2(Math.sin(angle), -Math.cos(angle));
+  const start = 1.36, end = -2.67;
+  const toeReturn = (c1, c2, point) =>
+    toeShape.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, point.x, point.y);
+  toeReturn(sourceToeArcInner.clone().addScaledVector(tangent(workingArcInnerAngle), .30),
+    onHeel(start).addScaledVector(tangent(start), -.25), onHeel(start));
+  toeShape.absarc(0, 0, .60, start, end, true);
+  const shoulder = sourceToeNose.clone().add(new THREE.Vector2(.24, -.29));
+  const shoulderSlope = new THREE.Vector2(-1, .25);
+  toeReturn(onHeel(end).addScaledVector(tangent(end), .64),
+    shoulder.clone().addScaledVector(shoulderSlope, -2.15), shoulder);
+  toeReturn(shoulder.clone().addScaledVector(shoulderSlope, .21),
+    lead.clone().add(new THREE.Vector2(-.16, 0)), lead);
   toeShape.closePath();
   const toeBody = new THREE.Mesh(
-    centeredExtrusion(toeShape, 0.38, 0),
+    centeredExtrusion(toeShape, 0.38, 0, 96),
     driverMaterial,
   );
   toeBody.userData.role = 'engraving-proportioned-rocking-toe-body';

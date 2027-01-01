@@ -1,3 +1,4 @@
+import { tieRopeEyes, makeRopeEyeKnot } from './rope-eye.js';
 import { correctCraneBrakeJoints, correctSpatialPulley, finishBandDrive } from './band-drive-working-parts.js';
 import {correctChainDrive} from './chain-drive-working-parts.js';
 import { octagonalRopeCageDrive } from './octagonal-rope-cage.js';
@@ -42,40 +43,23 @@ const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
-// Hold a flat band parallel to each pulley axis on its wrap, and distribute
-// the quarter-turn twist over the free leaves between perpendicular shafts.
-function contactWidthDirection(curve, rawAxes) {
-  const lengths = curve.getCurveLengths();
-  const total = lengths.at(-1);
-  // Sign the contact axes consistently around the loop. Negating only a free
-  // leaf's end (as before) left the next wrap using the opposite sign, so one
-  // belt section flipped inside out there: a crossed quad in the rendered band.
-  const axes = rawAxes.map((axis) => axis?.clone() ?? null);
-  let previousAxis = null;
-  for (const axis of axes) {
-    if (!axis) continue;
-    if (previousAxis && axis.dot(previousAxis) < 0) axis.negate();
-    previousAxis = axis;
-  }
-  const firstAxis = axes.find(Boolean);
-  if (firstAxis && previousAxis && firstAxis.dot(previousAxis) < 0) {
-    // An odd half-twist cannot be signed consistently; keep the raw axes.
-    rawAxes.forEach((axis, index) => { axes[index] = axis; });
-  }
+// Each run meets two different tangent planes. In a skew drive (011)
+// the band width is the pulley axis projected normal to the run. Rotate
+// between these directions about the run, keeping the same edge all the
+// way round the loop even when the projected angle exceeds 90 degrees.
+function twistedBandRun(line, fromAxis, toAxis, width) {
+  const tangent = line.getTangent(0);
+  const from = fromAxis.clone().projectOnPlane(tangent).normalize();
+  const to = toAxis.clone().projectOnPlane(tangent).normalize();
+  const turn = Math.atan2(tangent.dot(from.clone().cross(to)), from.dot(to));
+  // Integrate a constant twist rate with a linear run-in over one belt
+  // width at each end. Both edges leave the rim tangentially, yet no
+  // part of the free length stays flat.
+  const ramp = Math.min(0.5, width / line.getLength());
   return (u) => {
-    const distance = curve.getUtoTmapping(u) * total;
-    let index = lengths.findIndex((length) => distance <= length);
-    if (index < 0) index = lengths.length - 1;
-    if (axes[index]) return axes[index];
-    const start = index > 0 ? lengths[index - 1] : 0;
-    const fraction = (distance - start) / (lengths[index] - start);
-    let previous = (index - 1 + axes.length) % axes.length;
-    let next = (index + 1) % axes.length;
-    while (!axes[previous]) previous = (previous - 1 + axes.length) % axes.length;
-    while (!axes[next]) next = (next + 1) % axes.length;
-    const end = axes[next].clone();
-    if (end.dot(axes[previous]) < 0) end.negate();
-    return axes[previous].clone().lerp(end, smoothStep01(fraction)).normalize();
+    const d = Math.min(u, 1 - u);
+    const fraction = (d < ramp ? d * d / (2 * ramp) : d - ramp / 2) / (1 - ramp);
+    return from.clone().applyAxisAngle(tangent, turn * (u <= 0.5 ? fraction : 1 - fraction));
   };
 }
 
@@ -1646,23 +1630,24 @@ function addHookStaple(parent, shoulder, { width = 2.4, offset = 0, x = 0, eyeBo
   return { staple, ceiling, shank, underside: stapleY + 0.097 };
 }
 
-// Quarter-turn belt 11. Pass 58 set the drum forward of the pulley plane by
-// its pitch radius so each run approached its pulley in that pulley's
-// mid-plane, which left the band leaving the pulley at its very edge. Pass 92
-// (the user's review) centres the drum in the pulley's plane instead: both
-// runs are straight common tangents of the two rims and the band runs centred
-// on both faces, at the cost of a symmetric 9.6-degree fleet angle.
+// Quarter-turn belt 11. The centred drum gives about 9.72 degrees of
+// fleet angle on both runs at the lower pulley. At the upper drum the
+// vertical run is square to the shaft and the diagonal one skews 24.46°.
 function rightAngleWithoutGuides() {
   const root = new THREE.Group();
   const topPitchRadius = 0.76;
   const bottomPitchRadius = 0.96;
+  const beltWidth = 0.16, beltThickness = 0.024;
   const beltPlaneX = -bottomPitchRadius;
   // Pass 92: the drum is centred in the pulley's plane (it stood 0.76 in
   // front of it), so the band runs centred on both faces.
   const topCenter = new THREE.Vector3(beltPlaneX, 2.25, 0);
   const bottomCenter = new THREE.Vector3(0, -2.25, 0);
+  // The diagonal across each finite belt panel cuts inside a cylindrical
+  // wrap, especially on the skewed drum. Allow for its measured chord
+  // depth (0.00160 and 0.00081) without changing the neutral line.
   const driver = makePulley({
-    radius: topPitchRadius - 0.012,
+    radius: topPitchRadius - beltThickness / 2 - 0.0017,
     width: 1.44,
     color: PALETTE.driver,
     axis: X_AXIS,
@@ -1670,7 +1655,7 @@ function rightAngleWithoutGuides() {
     grooves: 0,
   });
   const driven = filletPulleySpokes(makePulley({
-    radius: bottomPitchRadius - 0.012,
+    radius: bottomPitchRadius - beltThickness / 2 - 0.0009,
     width: 0.4,
     color: PALETTE.driven,
     axis: Z_AXIS,
@@ -1715,9 +1700,30 @@ function rightAngleWithoutGuides() {
   beltCurve.add(bottomArc);
   beltCurve.add(leftRun);
   beltCurve.add(topArc);
+  const rightWidth = twistedBandRun(rightRun, X_AXIS, Z_AXIS, beltWidth);
+  const leftWidth = twistedBandRun(leftRun, Z_AXIS, X_AXIS, beltWidth);
+  const ends = beltCurve.getCurveLengths();
+  const sectionAt = (t) => {
+    const distance = t * ends.at(-1);
+    const index = ends.findIndex((end) => distance <= end);
+    const start = index === 0 ? 0 : ends[index - 1];
+    return { index, progress: (distance - start) / (ends[index] - start) };
+  };
+  // CurvePath estimates a tangent across neighbouring segments at a join.
+  // Use the line or wrap's own tangent to keep each section square to it.
+  beltCurve.getTangent = (t, target) => {
+    const { index, progress } = sectionAt(t);
+    return beltCurve.curves[index].getTangentAt(progress, target);
+  };
   const belt = makeMovingBelt(beltCurve, {
-    width: 0.16, thickness: 0.024, markerCount: 0,
-    widthDirection: contactWidthDirection(beltCurve, [null, Z_AXIS, null, X_AXIS]),
+    width: beltWidth, thickness: beltThickness, markerCount: 0,
+    widthDirection: (u) => {
+      const { index, progress } = sectionAt(beltCurve.getUtoTmapping(u));
+      if (index === 0) return rightWidth(progress);
+      if (index === 1) return Z_AXIS;
+      if (index === 2) return leftWidth(progress);
+      return X_AXIS;
+    },
   });
   belt.userData.mechanismBelt = true;
   root.add(driver, driven, belt);
@@ -1725,6 +1731,7 @@ function rightAngleWithoutGuides() {
   castSpokedHub(driven);
   addKeyedShaft(driven, spokedStubLength(driven));
   root.userData.mechanism = 'twisted-right-angle-belt-drive';
+  root.userData.reconstructionNote = 'Both straight runs twist from one pulley face to the other. The belt enters at an angle and drifts across each face during the wrap. The path and speed are prescribed. Tracking and tension are not simulated.';
   root.userData.cameraFov = 18;
   root.userData.blocks = { driver, driven, belt };
   root.userData.beltContacts = [
@@ -2082,6 +2089,7 @@ function singleMovableHoist() {
   const movableHanger = makeSheaveHanger({ radius: movablePitchRadius, width: 0.32, direction: -1 });
   const anchorEye = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.025, 12, 40), matte(PALETTE.ink));
   anchorEye.position.copy(anchor).add(new THREE.Vector3(0, 0.085, 0));
+  tieRopeEyes(rope.userData.mesh, {radius:.04, end:{wireRadius:.025}});
   root.add(fixedPulley, movablePulley, rope, weight, fixedHanger, movableHanger, anchorEye);
   root.userData.blocks = { fixedPulley, movablePulley, fixedHanger, movableHanger,
     rope, weight, support, anchorEye };
@@ -2351,6 +2359,9 @@ function blockAndTackle() {
   root.userData.cameraFov = 18;
   root.userData.mechanism = 'seven-part-block-and-tackle';
   root.userData.nominalRopeLength = nominalRopeLength;
+  tieRopeEyes(rope.userData.mesh, {radius:ropeRadius, start:{
+    wireRadius:.018, radius:.03, center:new THREE.Vector3(0,-.05,0), seatRadius:.05,
+  }});
   root.userData.blocks = {
     becketEye,
     bottom: bottomGroup,
@@ -2876,6 +2887,8 @@ function compensatedMovableDrive() {
 
   root.userData.mechanism = 'counterweighted-single-belt-movable-pulley-drive';
   root.userData.nominalBeltLength = nominalBeltLength;
+  tieRopeEyes(suspension.userData.mesh, {radius:.03, start:{wireRadius:.022, offset:-.0155},
+    end:{wireRadius:.03, roll:Math.PI/2}});
   root.userData.nominalSuspensionLength = initialSuspension.curve.getLength();
   root.userData.blocks = {
     belt,
@@ -10011,23 +10024,14 @@ function horizontalDriverToTwinVerticalShafts(movement) {
     Y_AXIS,
     X_AXIS.clone().negate(),
   );
-  // The quarter twist is finished a quarter-span before the guide, so the
-  // band arrives flat and centred on the guide's face instead of crossing
-  // it still twisted.
-  const twistSpan = 0.75;
-  const quarterTurnWidth = (from, to, progress) => {
-    const angle = Math.PI / 2 * smoothStep01(from === Y_AXIS
-      ? Math.min(1, progress / twistSpan)
-      : Math.max(0, (progress - (1 - twistSpan)) / twistSpan));
-    return from.clone().multiplyScalar(Math.cos(angle))
-      .addScaledVector(to, Math.sin(angle));
-  };
+  const leftRun = new THREE.LineCurve3(leftVerticalFront, leftGuideTop);
+  const rightRun = new THREE.LineCurve3(rightGuideTop, rightVerticalFront);
   const constantWidth = (axis) => () => axis.clone();
   const beltSegments = [
     {
-      curve: new THREE.LineCurve3(leftVerticalFront, leftGuideTop),
+      curve: leftRun,
       role: 'left-ninety-degree-twist-from-vertical-pulley-to-guide',
-      widthAt: (progress) => quarterTurnWidth(Y_AXIS, Z_AXIS, progress),
+      widthAt: twistedBandRun(leftRun, Y_AXIS, Z_AXIS, beltWidth),
     },
     {
       curve: leftGuideArc,
@@ -10061,9 +10065,9 @@ function horizontalDriverToTwinVerticalShafts(movement) {
       widthAt: constantWidth(Z_AXIS),
     },
     {
-      curve: new THREE.LineCurve3(rightGuideTop, rightVerticalFront),
+      curve: rightRun,
       role: 'right-ninety-degree-twist-from-guide-to-vertical-pulley',
-      widthAt: (progress) => quarterTurnWidth(Z_AXIS, Y_AXIS, progress),
+      widthAt: twistedBandRun(rightRun, Z_AXIS, Y_AXIS, beltWidth),
     },
     {
       curve: rightVerticalArc,
@@ -10104,9 +10108,7 @@ function horizontalDriverToTwinVerticalShafts(movement) {
       : (distance - segment.startDistance) / segment.length;
     const point = segment.curve.getPoint(progress);
     const tangent = segment.curve.getTangent(progress).normalize();
-    const widthDirection = segment.widthAt(progress)
-      .addScaledVector(tangent, -segment.widthAt(progress).dot(tangent))
-      .normalize();
+    const widthDirection = segment.widthAt(progress);
     const thicknessDirection = new THREE.Vector3()
       .crossVectors(tangent, widthDirection)
       .normalize();
@@ -10139,10 +10141,13 @@ function horizontalDriverToTwinVerticalShafts(movement) {
 
   const makeSpatialRibbonBelt = () => {
     const sectionDistances = [];
+    const joinSamples = [];
     for (const segment of beltSegments) {
+      joinSamples.push(sectionDistances.length);
       const count = Math.ceil(384 * segment.length / beltLength);
       for (let i = 0; i < count; i++) sectionDistances.push(segment.startDistance + segment.length * i / count);
     }
+    joinSamples.push(sectionDistances.length);
     sectionDistances.push(beltLength);
     const ribbonSamples = sectionDistances.length - 1;
     // Each face of the band's rectangular section owns its vertices, so the
@@ -10190,6 +10195,17 @@ function horizontalDriverToTwinVerticalShafts(movement) {
     for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
+    // The two sides of a tangent have different curvature. At the join
+    // use the common tangent plane, including both copies of the seam.
+    const normals = geometry.attributes.normal;
+    for (const sample of joinSamples) {
+      const frame = beltFrameAtDistance(sectionDistances[sample]);
+      for (let i = 0; i < ringSize; i++) {
+        const n = i < 4 ? frame.thicknessDirection : frame.widthDirection;
+        const sign = i % 4 < 2 ? 1 : -1;
+        normals.setXYZ(sample * ringSize + i, sign * n.x, sign * n.y, sign * n.z);
+      }
+    }
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     const group = new THREE.Group();
@@ -10553,7 +10569,7 @@ function horizontalDriverToTwinVerticalShafts(movement) {
     tread.geometry = web;
     tread.userData.role = 'plain-disc-pulley-web';
   }
-  finishBandDrive(root, 6, 'One band follows two quarter twists and a rear return to drive both vertical shafts. Ratios use the belt neutral-line radii; the inner running surfaces lie half a belt thickness below them. Belt stretch, tracking, tension and transmitted torque are not simulated.');
+  finishBandDrive(root, 6, 'One band drives both vertical shafts and returns behind the pulleys. Each quarter turn extends from the spool tangent to the guide tangent. Speed ratios use the belt’s neutral line. Stretch, tracking, tension and transmitted torque are not simulated.');
   update(0);
   return {
     root,
@@ -11308,16 +11324,25 @@ function removeUndrawnWhiteIndexMarks(root) {
 // the shared laid rope along its final (static) span, in place of the plain
 // cylinder the clamp correction positioned.
 function layProny244Cables(root) {
-  const cordMaterial = matte(PALETTE.belt, { metalness: 0.04, roughness: 0.72 });
-  for (const cable of root.userData.blocks.scaleCables) {
+  const {hangerEye, scaleCables} = root.userData.blocks;
+  const {radius, tube} = hangerEye.geometry.parameters;
+  // Four tails share a single seized bight under the eye. Spread them
+  // across the binding so they don't occupy the same space at the fork.
+  const loop = makeRopeEyeKnot({ropeRadius:.053, wireRadius:tube});
+  loop.position.copy(hangerEye.position);
+  loop.position.y -= radius;
+  loop.rotation.z = Math.PI;
+  root.add(loop);
+  const cordMaterial = matte(PALETTE.belt, {metalness:.04, roughness:.72});
+  for (const cable of scaleCables) {
     const segment = cable.children[0];
-    const offset = new THREE.Vector3(0, segment.scale.y / 2, 0).applyQuaternion(segment.quaternion);
-    const upper = segment.position.clone().add(offset);
-    const lower = segment.position.clone().sub(offset);
-    // Thick enough (0.035, like the other laid cords) for its three strands
-    // to read, in the shared cord colour rather than ink.
-    const rope = makeLaidRopeMesh(new THREE.LineCurve3(upper, lower), cordMaterial,
-      { radius: 0.035 });
+    const offset = new THREE.Vector3(0, segment.scale.y/2, 0).applyQuaternion(segment.quaternion);
+    const corner = segment.position.clone().add(offset);
+    const throat = loop.position.clone();
+    throat.x += .026 * Math.sign(corner.x - throat.x);
+    throat.z += .026 * Math.sign(corner.z - throat.z);
+    throat.y -= loop.userData.exitHeight - .012;
+    const rope = makeLaidRopeMesh(new THREE.LineCurve3(throat,corner), cordMaterial, {radius:.026});
     rope.userData.role = 'scale-pan-suspension-cable';
     for (const child of cable.children) child.visible = false;
     cable.add(rope);

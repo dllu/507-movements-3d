@@ -50,7 +50,7 @@ the sign of the reaction moment on each flat. The active tip stays within
 0.002 of the plate. Each flat can drive the pendulum through centre.
 Advancing the locked wheel two degrees still enters the solid on both
 sides. I rechecked the opening, both impulses and the back of the model.
-The round eye simplifies Brown's crown. Swing, drop acceleration and the
+The round eye was superseded by the [pass 128 crown](p128-late.md). Swing, drop acceleration and the
 small running allowance are prescribed. Friction and impact loads are open.
 
 ## 304–307 · pins and three-legged wheels

@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as THREE from 'three';
 import { createMovementModel } from '../src/simulation/registry.js';
+import { poly, polygonClipping } from '../src/simulation/finite-plate-geometry.js';
+import { surfaceTriangles } from './helpers/solid-surface.mjs';
 
 const catalog = JSON.parse(await readFile(new URL('../src/data/movements.json', import.meta.url), 'utf8'));
 const movement = catalog.movements[250];
@@ -196,13 +198,67 @@ test('p96: movement 251 casting has ears round the jaw pivots and an eye lug for
   disposeModel(model.root);
 });
 
-test('p98: movement 251 curved members are one bowed leaf spring pushing the jaw arms outward and flexing as slot B presses them in', () => {
+test('251 horns have a single crest and smooth turns through both sides of the pivot', () => {
+  const model = createMovementModel(movement);
+  const points = model.root.userData.geometry.jawOutline.map(([x, y]) => new THREE.Vector2(x, y));
+  let crests = 0;
+  for (const [i, p] of points.entries()) {
+    if (p.y < -21) continue; // Retain the sharp barbs on the feet.
+    const a = points.at(i - 1), b = points[(i + 1) % points.length];
+    const turn = p.clone().sub(a).angleTo(b.clone().sub(p));
+    assert.ok(turn < 0.11, `abrupt turn of ${turn} radians at ${p.toArray()}`);
+    if (a.y < p.y && b.y < p.y) crests += 1;
+  }
+  assert.equal(crests, 1);
+  disposeModel(model.root);
+});
+
+test('251 hoist line meets the seized eye and the bight clears the beam at full stroke', () => {
+  const model = createMovementModel(movement);
+  const d = model.root.userData, { beamHalves, ring, rope, ropeKnot, block } = d.blocks;
+  assert.equal(ropeKnot.parent, block);
+  near(ropeKnot.position.y - ring.position.y, ring.geometry.parameters.radius, 1e-7, 'bearing at eye crown');
+  for (const t of [0, d.timeline.riseEnd, d.timeline.descentEnd]) {
+    model.update(t - d.displayTimeOffset);
+    model.root.updateMatrixWorld(true);
+    const exit = ropeKnot.localToWorld(new THREE.Vector3(0, ropeKnot.userData.exitHeight, 0));
+    const line = new THREE.Box3().setFromObject(rope, true);
+    near(line.min.y, exit.y, 1e-5, 'line ends at the binding');
+    assert.ok(line.min.z > new THREE.Box3().setFromObject(beamHalves[2]).max.z);
+  }
+  model.update(d.timeline.riseEnd - d.displayTimeOffset);
+  model.root.updateMatrixWorld(true);
+  near(d.kinematics.blockHeight, d.geometry.topHeight, 1e-8, 'maximum lift');
+  // The bottom of the bight projects behind the front of the back timber
+  // but stays below it. Test triangles where it enters the slot.
+  const beam = new THREE.Box3().setFromObject(beamHalves[2], true).expandByScalar(0.005);
+  for (const mesh of ropeKnot.children) {
+    for (const triangle of surfaceTriangles(mesh.geometry)) {
+      for (const p of [triangle.a, triangle.b, triangle.c]) p.applyMatrix4(mesh.matrixWorld);
+      assert.ok(!beam.intersectsTriangle(triangle), mesh.userData.role);
+    }
+  }
+  disposeModel(model.root);
+});
+
+test('251 separate leaves push the jaw arms outward and flex as slot B presses them in', () => {
   const model = createMovementModel(movement);
   const d = model.root.userData;
-  const { spring, stemWeb, casting, jaws } = d.blocks;
+  const { springs, stemWeb, casting, jaws } = d.blocks;
+  const [left, spring] = springs;
   const { pixelScale: S, springDeflectionAt, openAngle, springHalfThickness } = d.geometry;
-  assert.equal(spring.userData.role, 'bowed-leaf-spring-pushing-jaw-arms-outward');
+  assert.deepEqual(springs.map((m) => m.userData.role), ['left-jaw-leaf-spring', 'right-jaw-leaf-spring']);
+  assert.equal(left.geometry, spring.geometry);
+  assert.deepEqual(springs.map((m) => m.scale.x), [-1, 1]);
   assert.match(d.dynamics.closingLaw, /leaf spring/);
+  const castingPolygons = casting.geometry.userData.plate.polygons;
+  const root = spring.geometry.attributes.position;
+  for (const leaf of springs) {
+    // The full width of each root sits on the flat floor of the pocket.
+    const x = leaf.scale.x * root.getX(4), y = root.getY(4);
+    near(root.getY(0), y, 1e-7, 'flat leaf seat');
+    assert.ok(castingPolygons.flat(2).some(([u, v]) => Math.hypot(x - u, y - v) < 1e-7));
+  }
   // No rigid cast bands remain in the casting outline between the stem and
   // the jaw arms: nothing of the casting lies at x 45..66 px, y 55..90 px.
   const cp = casting.geometry.attributes.position;
@@ -219,6 +275,11 @@ test('p98: movement 251 curved members are one bowed leaf spring pushing the jaw
 
   const tip = () => {
     const p = spring.geometry.attributes.position;
+    const edge = (offset) => d.geometry.springRestCenterline.map((_, j) =>
+      [p.getX(8 * j + offset), p.getY(8 * j + offset)]);
+    const strip = poly([...edge(0), ...edge(4).reverse()]);
+    assert.deepEqual(polygonClipping.intersection(strip, castingPolygons), []);
+    assert.equal(spring.geometry.boundingBox.min.x, 0, 'leaves meet without crossing');
     let x = -Infinity;
     for (let i = 0; i < p.count; i += 1) x = Math.max(x, p.getX(i));
     return x / S;

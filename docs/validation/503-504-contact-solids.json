@@ -2,7 +2,7 @@
   "sources": [
     {
       "file": "src/simulation/authored-epicyclic-trains.js",
-      "sha256": "98409a29a0060d062dbfc583abea2dbb907e0f1e9a15d16998212fca36f9c156"
+      "sha256": "39027b78c598e94fbdf76e87860a49a83518867346680346237d9f59acd36647"
     },
     {
       "file": "src/simulation/epicyclic-503-504-contact.js",
@@ -14,7 +14,7 @@
     },
     {
       "file": "src/simulation/primitives.js",
-      "sha256": "e28fda6a3c9e228a8af6601dbe7728e8fd7812ff947073ee5562a3fe0478bb93"
+      "sha256": "96c1c908f43e94968ce49b971b18f134148f976aaf117f7f5ac577c1e8c94e51"
     },
     {
       "file": "src/simulation/bevel-geometry.js",

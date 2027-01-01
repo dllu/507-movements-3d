@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import {replaceWithLaidRope} from './laid-rope.js';
 import {horizontalRing,horizontalTurned} from './horizontal-turbine-solids.js';
@@ -405,6 +406,8 @@ function waterBucketReciprocator(movement) {
   const laidRope = new THREE.Mesh(new THREE.BufferGeometry(), matte(PALETTE.belt, {roughness: 0.78}));
   laidRope.userData.role = 'single-laid-rope-counterweight-over-pulley-to-bucket';
   ropeAssembly.add(laidRope);
+  tieRopeEyes(laidRope, {radius:.045, start:{wireRadius:.045, offset:.12},
+    end:{wireRadius:.035, roll:-.87}});
   for (const piece of [leftRopeStrand, rightRopeStrand, upperRopeArc]) piece.visible = false;
   // The rope is tied to the top of the bucket's bail, a fixed rise above
   // the attachment reference the kinematics carry.

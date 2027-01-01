@@ -1,5 +1,9 @@
 # Movement 303 • Graham anchor
 
+Historical measurements below describe pass 112. [Pass 115](p115-escapements.md)
+refitted the impulse faces and [pass 128](p128-late.md) broadened the crown
+and blended its shoulders into the arms.
+
 Codex reviewed the [engraving](../public/engravings/mm_303.png) beside the
 production view, the back at the opposite lock and oblique close-ups of C, D
 and E during the swing. Brown describes concentric locking faces. The site

@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import { makeSpiralFlexure } from './spiral-flexure.js';
 import * as THREE from 'three';
 import { makeBoredPlanarLink } from './bored-planar-link.js';
@@ -461,9 +462,9 @@ function springAssistedTreadle(movement) {
   const flywheelHub = addZJournal(flywheelRotor, 0.28, 0.134, 0.36, drivenMaterial,
     new THREE.Vector3(0, 0, -0.06), 'flywheel-hub-fast-on-crankshaft');
   // Crank B: Brown's round boss on the shaft tapering to the pin eye.
-  const crankOutline = polygonClipping.union(
-    poly(circle([0, 0], 0.35, 96)), poly(circle([crankRadius, 0], 0.13, 64)),
-    poly([[0, -0.20], [crankRadius, -0.10], [crankRadius, 0.10], [0, 0.20]]));
+  const crankOutline = poly(tangentProfile([
+    [0, 0, .35], [.398, -.254, -.115], [crankRadius, 0, .13], [.398, .254, -.115],
+  ], 160));
   const crankArm = new THREE.Mesh(plate(polygonClipping.difference(crankOutline,
     poly(circle([0, 0], 0.134, 64))), 0.12, 0.30), driverMaterial);
   crankArm.userData.role = 'rigid-crank-B-arm';
@@ -485,18 +486,14 @@ function springAssistedTreadle(movement) {
   treadleRotor.userData.role = 'rocking-foot-treadle-input';
   const sourceTreadleAngle = Math.atan2(sourceTreadleJoint.y - treadlePivot.y, sourceTreadleJoint.x - treadlePivot.x);
   const tipLocal = sourceTreadleTip.clone().sub(treadlePivot).applyAxisAngle(new THREE.Vector3(0, 0, 1), -sourceTreadleAngle);
-  const barHalf = x => 0.018 + 0.026 * (x - tipLocal.x) / (treadleJointRadius - tipLocal.x);
-  const barTop = [], barBottom = [];
-  for (const x of [tipLocal.x, treadleJointRadius]) {
-    const y = x === tipLocal.x ? tipLocal.y : 0;
-    barTop.push([x, y + barHalf(x)]);
-    barBottom.push([x, y - barHalf(x)]);
-  }
-  const treadleOutline = polygonClipping.union(
-    poly([barBottom[0], barBottom[1], barTop[1], barTop[0]]),
-    poly(circle([tipLocal.x, tipLocal.y], barHalf(tipLocal.x), 24)),
-    poly(circle([0, 0], 0.09, 64)),
-    poly(circle([treadleJointRadius, 0], 0.145, 64)));
+  // Blend the bar into its two lugs without raising the outline
+  // above the foot. Preserve the eccentric tip measured from the plate.
+  const treadleOutline = poly(tangentProfile([
+    [tipLocal.x, tipLocal.y, .018], [-.16, -.08, -.082], [0, 0, .09],
+    [.15, -.118, -.08], [treadleJointRadius - .20, -.118, -.08],
+    [treadleJointRadius, 0, .145], [treadleJointRadius - .17, .16, -.08],
+    [.13, .16, -.08], [0, 0, .09],
+  ], 160));
   const treadleBeam = new THREE.Mesh(plate(polygonClipping.difference(treadleOutline,
     poly(circle([0, 0], 0.048, 48)), poly(circle([treadleJointRadius, 0], 0.08, 48))),
   -0.05, 0.05), driverMaterial);

@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import {applyCutawayFor} from './cutaway-presentations.js';
 import {replaceWithLaidRope} from './laid-rope.js';
@@ -631,6 +632,9 @@ function waterSealedBellPump(movement) {
     ropeMaterial,
   ), 'right-constant-length-bell-suspension-rope');
   root.add(leftSuspensionRope, rightSuspensionRope);
+  for (const mesh of [leftSuspensionRope, rightSuspensionRope]) {
+    tieRopeEyes(mesh, {radius:suspensionRopeRadius, end:{wireRadius:.032, offset:.10}});
+  }
   const leftPullRope = addRole(new THREE.Mesh(
     new THREE.CylinderGeometry(0.025, 0.025, 1, 12),
     ropeMaterial,

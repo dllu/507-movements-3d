@@ -1,3 +1,4 @@
+import { makeRopeSeizing } from './rope-eye.js';
 import { correctGoingBarrel } from './maintaining-clock-parts.js';
 import clickPaths from './baked/maintaining-clock-clicks.js';
 import {
@@ -1164,6 +1165,9 @@ function harrisonGoingBarrel(movement) {
     points.push(new THREE.Vector3(0, ropeLoopApexY + 0.04, -0.012));
     return points;
   })();
+  const splice = makeRopeSeizing(rope.material, ropeRadius, {tapered:true});
+  // This turn of cord belongs to the returning splice behind G.
+  rope.add(splice);
   const ropeWrapPoints = Array.from({ length: 65 }, (_, i) => {
     const angle = Math.PI - 1.7 * Math.PI * (64 - i) / 64;
     return new THREE.Vector3(
@@ -1174,6 +1178,8 @@ function harrisonGoingBarrel(movement) {
   });
   const ropeWrapCurve = new THREE.CatmullRomCurve3(ropeWrapPoints);
   const shapeRope = (state) => {
+    splice.position.copy(state.rope.weightAttachment);
+    splice.position.y -= .011;
     const path = new THREE.CurvePath();
     path.add(ropeWrapCurve);
     path.add(new THREE.LineCurve3(

@@ -1,4 +1,5 @@
 import { correctEpicyclic503504 } from './epicyclic-503-504-contact.js';
+import { tangentProfile } from './tangent-profile.js';
 import { correctCompoundEpicyclic } from './compound-epicyclic-corrections.js';
 import { correctEpicyclicFamily } from './epicyclic-family-corrections.js';
 import * as THREE from 'three';
@@ -2300,12 +2301,14 @@ function fit505SourceArm(root) {
   // boss and .030 to the flat arm, throughout the carrier revolution.
   const armBack = .246, armFront = armBack + .16;
   const armEnd = 3.72;
-  const outline = polygonClipping.union(
-    poly([[0, -0.145], [armEnd, -0.145], [armEnd, 0.145], [0, 0.145]]),
-    poly(circle([0, 0], 0.34, 96)),
-    poly(circle([g.planetCenterRadius, 0], 0.23, 64)),
-    poly(circle([armEnd, 0], 0.145, 48)),
-  );
+  // The parallel sides return into the two eyes through tangent fillets.
+  const planet = g.planetCenterRadius;
+  const outline = poly(tangentProfile([
+    [0, 0, .34], [.41, -.295, -.15], [planet - .255, -.295, -.15],
+    [planet, 0, .23], [planet + .255, -.295, -.15], [armEnd, 0, .145],
+    [planet + .255, .295, -.15], [planet, 0, .23], [planet - .255, .295, -.15],
+    [.41, .295, -.15],
+  ], 160));
   // Pass 104: the eye is bored to the pivot hub's outer radius (less 0.0015,
   // so each hides the other's face) rather than to the hub's own bore,
   // whose face it duplicated in one cylinder (flicker at grazing angles).

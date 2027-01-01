@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import {
   PALETTE,
@@ -603,6 +604,8 @@ function stoneLewis(movement) {
   }), 'single-hoist-rope-pulling-only-the-central-wedge');
   hoistRope.userData.isBelt = false;
   hoistRope.userData.isHoistRope = true;
+  tieRopeEyes(hoistRope.userData.mesh, {radius:.052,
+    end:{wireRadius:.105*sourceScale, offset:-.105*sourceScale}});
   root.add(hoistRope);
   const hoistGuide = addRole(new THREE.Mesh(
     new THREE.TorusGeometry(0.20, 0.065, 10, 38),

@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import { dualBandPawlDimensions, pawl390Angle, pawl390RestingLift, install390Pawls } from './dual-band-pawl-contact.js';
 import { boredAxialCylinder, correctDualBandInterfaces, finishAlternatingDrive } from './alternating-drive-finite-parts.js';
 import * as THREE from 'three';
@@ -580,10 +581,11 @@ function dualBandOscillationRectifier(movement) {
   // Bar with Brown's round boss at fulcrum a, bored for the fixed pin.
   const topLever = new THREE.Mesh(
     plate(clip.difference(
-      clip.union(
-        poly([[-2.225, -0.08], [2.225, -0.08], [2.225, 0.08], [-2.225, 0.08]]),
-        poly(circle([0, 0], 0.25, 96)),
-      ),
+      poly(tangentProfile([
+        [-2.225, -.08, 0], [-.34, -.22, -.14], [0, 0, .25],
+        [.34, -.22, -.14], [2.225, -.08, 0], [2.225, .08, 0],
+        [.34, .22, -.14], [0, 0, .25], [-.34, .22, -.14], [-2.225, .08, 0],
+      ], 160)),
       poly(circle([0, 0], 0.137, 96)),
     ), rimBack + 0.005, rimFront - 0.005),
     driverMaterial,

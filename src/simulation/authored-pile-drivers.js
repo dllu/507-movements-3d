@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { finishHookFamily } from './lifting-check-hook-parts.js';
+import { makeRopeEyeKnot } from './rope-eye.js';
 import { groundBlock } from './ground-block.js';
 import { circle, plate, poly, polygonClipping, capsule } from './finite-plate-geometry.js';
 import {
@@ -14,12 +15,56 @@ import {
 const S = 0.05;
 const PIVOT_X = 29.75;
 
-// Right jaw outline about its own pivot, traced from Brown's right hook A
-// (classical contour of the ink) and made symmetric: a crescent horn with a
-// round end, a pivot boss, a straight shank and an inward foot. The foot
-// top carries a 35-degree barb matching the undercut T head, so the load
-// presses the jaws shut (see LOAD_ANGLE). Counter-clockwise, pixels, y up.
-const JAW_OUTLINE = [[3.02, 140.94], [3.36, 142.36], [4.09, 143.62], [5.16, 144.62], [6.48, 145.26], [7.92, 145.5], [9.37, 145.31], [10.7, 144.71], [11.8, 143.74], [12.58, 142.5], [12.96, 141.09], [15.9, 140.4], [19.77, 139.12], [23.79, 137.6], [27.59, 135.56], [31.17, 133.13], [34.55, 130.43], [37.74, 127.52], [40.75, 124.42], [43.58, 121.14], [46.24, 117.72], [48.68, 114.14], [50.82, 110.39], [52.59, 106.48], [54.06, 102.43], [55.4, 98.31], [56.73, 94.17], [57.94, 90.02], [58.87, 85.82], [59.36, 81.57], [59.45, 77.26], [59.24, 72.92], [58.86, 68.58], [58.33, 64.27], [57.57, 60.02], [56.46, 55.87], [54.93, 51.86], [53.04, 47.97], [50.84, 44.22], [48.41, 40.6], [45.82, 37.11], [43.12, 33.73], [40.34, 30.45], [37.47, 27.24], [34.53, 24.09], [31.53, 20.99], [28.48, 17.93], [25.39, 14.91], [22.27, 11.92], [19.14, 8.95], [16, 6], [12.53, 5.02], [12.93, 3.88], [13.23, 2.7], [13.42, 1.5], [13.5, 0.29], [13.47, -0.92], [13.33, -2.13], [13.09, -3.32], [12.73, -4.48], [12.28, -5.61], [11.73, -6.69], [11.08, -7.71], [10.34, -8.68], [3, -14], [3, -44.5], [2.82, -46.06], [2.31, -47.54], [1.47, -48.86], [0.36, -49.97], [-0.96, -50.81], [-2.44, -51.32], [-4, -51.5], [-15.25, -51.5], [-22.75, -44], [-22.75, -34.2], [-18.75, -37], [-10.5, -37], [-10.5, -13], [-13.5, -5], [-12.5, 6.5], [-9.79, 10.03], [-6.73, 13.16], [-3.39, 15.98], [0.14, 18.57], [3.79, 21.02], [7.49, 23.42], [11.16, 25.85], [14.76, 28.36], [18.22, 31.04], [21.48, 33.96], [24.49, 37.15], [27.26, 40.57], [29.78, 44.16], [32.08, 47.88], [34.23, 51.7], [36.29, 55.59], [38.29, 59.54], [40.08, 63.56], [41.43, 67.71], [42.18, 71.99], [42.46, 76.39], [42.5, 80.82], [42.39, 85.24], [41.96, 89.59], [41.01, 93.85], [39.48, 97.96], [37.54, 101.93], [35.32, 105.73], [32.9, 109.39], [30.31, 112.93], [27.6, 116.38], [24.78, 119.74], [21.81, 122.96], [18.6, 125.96], [15.06, 128.66], [11.29, 131.13], [7.67, 133.68], [4.6, 136.69], [2.5, 140.5]];
+// Brown's right jaw A, in plate pixels about its pin. Fit smooth spans to
+// the traced flanks. The contact solver and the visible plate must use
+// the very same outline, including the roll over the tip in slot B.
+function jawProfile() {
+  const boss = 13.5;
+  const shape = new THREE.Path();
+  shape.moveTo(10.5, 146.5);
+  shape.bezierCurveTo(19, 146.5, 37.8, 132, 46.24, 117.72);
+  shape.bezierCurveTo(54.68, 103.44, 59.45, 90, 59.45, 77.26);
+  shape.bezierCurveTo(59.45, 53.7, 51.1, 40.1, 28.5, 17.96);
+  shape.bezierCurveTo(21.4, 11, boss, 9.6, boss, 0);
+
+  // Two round fillets, each tangent to the concentric pivot boss and a
+  // straight side of the shank. Their centres lie one radius off the side.
+  function fillet(offset, radius) {
+    const x = offset + radius;
+    const y = -Math.sqrt((boss + radius) ** 2 - x ** 2);
+    return { x, y, angle: Math.atan2(-y, x), radius };
+  }
+  const outer = fillet(3, 4), inner = fillet(10.5, 8);
+  shape.absarc(0, 0, boss, 0, -outer.angle, true);
+  shape.absarc(outer.x, outer.y, outer.radius, Math.PI - outer.angle, Math.PI);
+  shape.lineTo(3, -44.5);
+  shape.absarc(-4, -44.5, 7, 0, -Math.PI / 2, true);
+  // Retain the barb and undercut seat that turn the load into a closing
+  // moment. The straight inner face also seats against the stop lug.
+  shape.lineTo(-15.25, -51.5);
+  shape.lineTo(-22.75, -44);
+  shape.lineTo(-22.75, -34.2);
+  shape.lineTo(-18.75, -37);
+  shape.lineTo(-10.5, -37);
+  shape.lineTo(-10.5, inner.y);
+  shape.absarc(-inner.x, inner.y, inner.radius, 0, inner.angle);
+  shape.absarc(0, 0, boss, Math.PI + inner.angle, Math.PI, true);
+
+  const inside = new THREE.Path();
+  inside.moveTo(-boss, 0);
+  inside.bezierCurveTo(-boss, 16, 12, 19.9, 24.5, 37.15);
+  inside.bezierCurveTo(34.5, 50.95, 42.5, 63.4, 42.5, 80.82);
+  inside.bezierCurveTo(42.5, 100, 32.5, 115, 14.4, 129);
+  inside.bezierCurveTo(8.97, 133.2, 3, 135.5, 3, 140.1);
+  inside.bezierCurveTo(3, 143.8, 6, 146.5, 10.5, 146.5);
+  const points = (path) => path.curves.flatMap((c) => c.getPoints(c.isLineCurve ? 1 : c.isEllipseCurve ? 16 : 32))
+    .filter((p, i, list) => !i || p.distanceToSquared(list[i - 1]) > 1e-12)
+    .map((p) => p.toArray());
+  const innerEdge = points(inside);
+  return { outline: [...points(shape), ...innerEdge.slice(1, -1)], innerEdge };
+}
+
+const { outline: JAW_OUTLINE, innerEdge: JAW_INNER_EDGE } = jawProfile();
 
 // T head on W (pixels in the gripped frame; W hangs with this frame on the
 // jaw frame). Brown: bar 253..281 x 240..251, stem 259..271 down to W at 284.
@@ -202,8 +247,8 @@ function pileDriverReleasingHooks(movement) {
   const contacts = createPlanarContacts();
 
   // ---------------------------------------------------------------- laws --
-  // Opening angle forced by slot B (quasi-static: the jaws' weight keeps
-  // the horns on the lips; minimal non-penetrating angle at each height).
+  // The springs hold the horns against the lips of B. Solve for the
+  // smallest non-penetrating jaw angle at each height.
   const slotStart = 20;
   const slotAngle = (h) => {
     if (h <= slotStart || !contacts.hornOverlaps(h, 0)) return 0;
@@ -401,7 +446,7 @@ function pileDriverReleasingHooks(movement) {
   const BLOCK_Z = [-0.7, -0.25];
   const TEE_Z = [-0.3, 0.3];
   const FRAME_Z = [-0.9, 0.9];
-  // Back face of slot B: behind the rope (radius 0.2 about z -0.475) and the
+  // Back face of slot B: behind the rope (radius 0.12 about z -0.475) and the
   // rope-block casting (back at z -0.7).
   const BEAM_BACK_Z = -0.74;
   const RIB_Z = [-0.9, -0.3];
@@ -458,68 +503,59 @@ function pileDriverReleasingHooks(movement) {
       ? [[STOP_HALF - 1, -EAR_RADIUS], [PIVOT_X, -EAR_RADIUS], [PIVOT_X, EAR_RADIUS], [STOP_HALF - 1, EAR_RADIUS]]
       : [[-PIVOT_X, -EAR_RADIUS], [-STOP_HALF + 1, -EAR_RADIUS], [-STOP_HALF + 1, EAR_RADIUS], [-PIVOT_X, EAR_RADIUS]]),
   );
-  // An eye lug standing on the crossbar, across the rope eye's plane, that
-  // the eye's lower bow passes through.
+  // The narrow floor of the central socket fits the two leaf roots.
+  const SPRING_HALF = 2.4;
+  const SPRING_SEAT = 16;
+  const socket = new THREE.Path();
+  socket.moveTo(33.5, 10);
+  socket.bezierCurveTo(32, 20, 26, 30, 18, 35.5);
+  socket.bezierCurveTo(11, 31, 6.7, 25, SPRING_HALF * 2, SPRING_SEAT);
+  const cheek = socket.getPoints(20).map((p) => p.toArray());
   const castingOutline = polygonClipping.union(
     poly([[-68, 94], [68, 94], [68, 104], [-68, 104]]),
     poly([[-35, 84], [35, 84], [35, 94], [-35, 94]]),
     poly([[-24.5, 67], [24.5, 67], [24.5, 84], [-24.5, 84]]),
     poly([[-24.5, 67], [0, 49], [24.5, 67]]),
-    poly([[-STOP_HALF, BLOCK_BOTTOM], [STOP_HALF, BLOCK_BOTTOM], [STOP_HALF, 10], [26, 10], [24, 34], [0, 21], [-24, 34], [-26, 10], [-STOP_HALF, 10]]),
+    poly([[-STOP_HALF, BLOCK_BOTTOM], [STOP_HALF, BLOCK_BOTTOM], [STOP_HALF, 10], ...cheek, ...mirror(cheek), [-STOP_HALF, 10]]),
     ear(1),
     ear(-1),
   );
   const casting = slab(castingOutline.map((polygon) => polygon.map((ring) => scaled(ring))), ...BLOCK_Z, blockMaterial,
     'rope-block-casting-bar-web-stirrup-and-pivot-ears');
-  // p98 (the user's review): Brown's two curved members between the jaws
-  // are springs, not cast stirrups. They are one bowed steel leaf seated at
-  // its middle in the V at the top of the pivot block; each free end bears
-  // on the inside of a jaw arm below the crossbar and pushes it outward, so
-  // the feet close under the T head except at the top, where slot B presses
-  // the horns in against the leaf and the jaws open. Brown's section shows
-  // the leaf passing through an open slot between the hatched stem pieces;
-  // behind it a thin web (set back behind the leaf) joins the crossbar's
-  // stem to the pivot block, as the stem's unsectioned back.
+  // Two separate leaves meet edge to edge in the bottom of the socket.
+  // Both start vertically. A recessed web behind them connects the pivot
+  // block to the stem without obstructing the leaves.
   const SPRING_Z = [-0.5, -0.04];
-  const stemWeb = slab(poly(scaled([[-7, 16], [7, 16], [7, 58], [-7, 58]])), -0.69, SPRING_Z[0] - 0.02,
+  const stemWeb = slab(poly(scaled([[-7, SPRING_SEAT], [7, SPRING_SEAT], [7, 58], [-7, 58]])), -0.69, SPRING_Z[0] - 0.02,
     blockMaterial, 'rope-block-stem-web-behind-the-spring-slot');
   block.add(stemWeb);
-  // Pass 109: the leaf is 1.5x thicker (was 1.6 px half-thickness) so it
-  // reads as a steel part, not an ink line; the centreline is raised by the
-  // added half-thickness so it still seats on the V.
-  const SPRING_HALF = 2.4;
-  // The free tips slide up as the jaws close in. Leave headroom under the
-  // crossbar at y = 94 throughout that stroke.
-  const springRightArm = [[0, 23.4], [11, 32.1], [25, 43.3], [41, 52.8], [55, 62.8], [63.5, 73.8], [67, 83.8]];
   const springRest = (() => {
-    const pts = [...springRightArm.slice(1).map(([x, y]) => [-x, y]).reverse(), ...springRightArm];
-    const curve = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal');
-    const count = 241;
-    const samples = curve.getSpacedPoints(count - 1).map((p) => [p.x, p.y]);
-    // Arc length from the seated middle, normalised per arm (0 at the seat,
-    // 1 at each free end).
-    const mid = (count - 1) / 2;
+    // Reverse curvature at the broad part of the bow, with room under
+    // the crossbar at y = 94 as the tip rides up the inside of the jaw.
+    const path = new THREE.Path();
+    path.moveTo(SPRING_HALF, SPRING_SEAT);
+    path.lineTo(SPRING_HALF, SPRING_SEAT + 1);
+    path.bezierCurveTo(SPRING_HALF, 31, 17, 42, 35, 48);
+    path.bezierCurveTo(53, 54, 68.5, 63, 68.5, 82);
+    const count = 121;
+    const samples = path.getSpacedPoints(count - 1).map((p) => p.toArray());
     const length = [0];
     for (let i = 1; i < count; i += 1) length.push(length[i - 1] + Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1]));
-    const u = samples.map((_, i) => Math.abs(length[i] - length[mid]) / (length[count - 1] - length[mid]));
-    const armLength = length[count - 1] - length[mid];
-    return { samples, u, count, mid, armLength };
+    const armLength = length.at(-1);
+    return { samples, u: length.map((s) => s / armLength), count, armLength };
   })();
-  // Integrate the slope of an end-loaded cantilever, rotating each segment
-  // instead of scaling its horizontal projection. This keeps the V seat,
-  // its tangent and the material length of both arms fixed.
+  // Rotate each interval by the slope of an end-loaded cantilever.
+  // The first interval stays vertical and all interval lengths stay fixed.
   const bent = springRest.samples.map((p) => [...p]);
   const springCenterline = (dx) => {
-    const { samples, u, count, mid, armLength } = springRest;
-    for (let i = mid + 1; i < count; i += 1) {
+    const { samples, u, count, armLength } = springRest;
+    for (let i = 2; i < count; i += 1) {
       const s = (u[i] + u[i - 1]) / 2;
       const angle = -1.5 * dx * s * (2 - s) / armLength;
       const c = Math.cos(angle), t = Math.sin(angle);
       const x = samples[i][0] - samples[i - 1][0], y = samples[i][1] - samples[i - 1][1];
       bent[i][0] = bent[i - 1][0] + x * c - y * t;
       bent[i][1] = bent[i - 1][1] + x * t + y * c;
-      bent[2 * mid - i][0] = -bent[i][0];
-      bent[2 * mid - i][1] = bent[i][1];
     }
     return bent;
   };
@@ -537,10 +573,7 @@ function pileDriverReleasingHooks(movement) {
   // Tip deflection (right arm, + outward) at which the leaf just bears on the
   // right jaw at opening angle phi (0.15 px running clearance).
   const springClearance = 0.15;
-  // Only the upper part of each arm can reach the jaw (checked over the
-  // whole leaf in the tests); the jaw's inner edge runs from outline index
-  // 84 (below the arm's inner face) round to the horn tip.
-  const jawInnerEdge = JAW_OUTLINE.slice(84);
+  const jawInnerEdge = JAW_INNER_EDGE;
   // Signed distance to the inner edge: negative inside the jaw (running up
   // the inner edge, the jaw lies on the right).
   const innerEdgeSignedDistance = (point) => {
@@ -554,11 +587,11 @@ function pileDriverReleasingHooks(movement) {
     }
     return sign * best;
   };
-  const touchStart = springRest.mid + Math.round(0.55 * springRest.mid);
+  const touchStart = Math.round(0.55 * (springRest.count - 1));
   const springTouches = (dx, phi) => {
     const c = springCenterline(dx), n = springRest.count;
     const cosine = Math.cos(-phi), sine = Math.sin(-phi);
-    for (let i = touchStart; i < n; i += 2) {
+    for (let i = touchStart; i < n; i += 1) {
       const p = c[i], a = c[i - 1], b = c[Math.min(n - 1, i + 1)];
       const tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty);
       for (const side of [1, -1]) {
@@ -621,9 +654,15 @@ function pileDriverReleasingHooks(movement) {
     springGeometry.computeBoundingBox();
     springGeometry.computeBoundingSphere();
   };
-  const spring = mesh(springGeometry, springMaterial, 'bowed-leaf-spring-pushing-jaw-arms-outward');
-  spring.userData.deformable = true;
-  block.add(spring);
+  // The two jaws always open symmetrically, so the separate leaves
+  // share one deforming mesh buffer and mirror it about the block axis.
+  const springs = [-1, 1].map((side) => {
+    const spring = mesh(springGeometry, springMaterial, `${side < 0 ? 'left' : 'right'}-jaw-leaf-spring`);
+    spring.scale.x = side;
+    spring.userData.deformable = true;
+    block.add(spring);
+    return spring;
+  });
   // Tabulated over the jaws' whole range of opening.
   // (slot B opens the jaws to openAngle at most; the re-catch cams them to
   // snapAngle; the tests check the whole cycle stays inside the table.)
@@ -698,7 +737,11 @@ function pileDriverReleasingHooks(movement) {
   root.add(weight);
 
   // ------------------------------------------------------------ rope --
-  const hoistRopeRadius = 0.2;
+  const hoistRopeRadius = 0.12;
+  const { radius, tube } = ring.geometry.parameters;
+  const ropeKnot = makeRopeEyeKnot({ ropeRadius: hoistRopeRadius, wireRadius: tube });
+  ropeKnot.position.set(0, ring.position.y + radius, ropeZ);
+  block.add(ropeKnot);
   const rope = makeDynamicCable({ color: PALETTE.belt, laid: true, maxSegments: 256, radius: hoistRopeRadius });
   rope.userData.role = 'vertical-hoisting-rope-through-slot-b';
   rope.userData.mesh.userData.role = 'vertical-hoisting-rope-through-slot-b';
@@ -718,9 +761,7 @@ function pileDriverReleasingHooks(movement) {
     jaws[1].rotation.z = state.jawOpeningAngle;
     writeSpring(springTable.at(state.jawOpeningAngle));
     weight.position.y = state.weightY * S;
-    // The rope's end is seized into the top of the eye (ring top 124.2), so
-    // no gap shows between them.
-    const ropeEndY = (state.blockHeight + 123.6) * S;
+    const ropeEndY = block.position.y + ropeKnot.position.y + ropeKnot.userData.exitHeight;
     const hangingLength = ropeTopY - ropeEndY;
     // The lay travels with the rope: its phase is fixed at the eye.
     rope.userData.setPoints([new THREE.Vector3(0, ropeTopY, ropeZ), new THREE.Vector3(0, ropeEndY, ropeZ)], hangingLength);
@@ -731,7 +772,7 @@ function pileDriverReleasingHooks(movement) {
   root.userData.mechanism =
     'rope-block-carries-pliers-jaws-gripping-the-t-head-of-w-until-slot-b-squeezes-the-horns-and-opens-the-jaws-then-the-jaws-cam-over-and-regrip-the-t-head';
   root.userData.blocks = {
-    beamHalves, block, casting, frame, ground, jaws, lugs, pins, posts, ribs, ring, rope, spring, stemWeb, stopLug, tee, weight, weightBody,
+    beamHalves, block, casting, frame, ground, jaws, lugs, pins, posts, ribs, ring, rope, ropeKnot, springs, stemWeb, stopLug, tee, weight, weightBody,
     jawBodies: jaws.map((jaw) => jaw.children[0]),
   };
   root.userData.displayTimeOffset = displayTimeOffset;
@@ -749,7 +790,7 @@ function pileDriverReleasingHooks(movement) {
     freeAngle,
     gravity,
     springHalfThickness: SPRING_HALF,
-    springRestCenterline: springRightArm.map((p) => [...p]),
+    springRestCenterline: springRest.samples.map((p) => [...p]),
     springDeflectionAt: (phi) => springTable.at(phi),
     jawOutline: JAW_OUTLINE.map((p) => [...p]),
     loadAngle: LOAD_ANGLE,
@@ -783,12 +824,12 @@ function pileDriverReleasingHooks(movement) {
     quasiStaticJaws: true,
     validatedPassiveRelease: false,
     releaseLaw: 'slot-B lips press the horns inward; the minimal non-penetrating opening angle is solved against the jaw outline; W falls ballistically once the foot tips pass the T bar ends',
-    closingLaw: `the ${Math.round(LOAD_ANGLE * 180 / Math.PI)}-degree barbs turn the load into a closing moment, and Brown's bowed leaf spring, seated in the rope block, pushes the jaw arms outward so the jaws close when unloaded`,
-    springLaw: 'each free end of the leaf follows the inside of its jaw arm (0.15 px running clearance); the leaf deflects as a cantilever under an end load, (3u^2 - u^3)/2 along each arm from its seat; spring force and preload are not solved',
+    closingLaw: `the ${Math.round(LOAD_ANGLE * 180 / Math.PI)}-degree barbs turn the load into a closing moment, and Brown's two leaf springs, seated together in the rope block, push the jaw arms outward so the jaws close when unloaded`,
+    springLaw: 'The leaves meet vertically at their roots. Each bends at fixed length with an end-loaded cantilever slope. Its tip follows the jaw with 0.15 px running clearance. Spring force and preload are inferred.',
     limitation: 'hoist motion, contact forces, friction and the jaws\' swing-shut timing are prescribed; impact is inelastic',
   };
   root.userData.reconstructionNote =
-    'W is one solid block with a T head. The pliers jaws A pivot on the rope block; their barbed feet hook under the undercut T bar. Rising into slot B, the horns are pressed inward by its lips, opening the jaws until the feet pass the bar ends and W falls. Descending, the feet ride the T head\'s chamfered top, cam open and fall shut under the bar. Brown\'s two curved members are one bowed leaf spring seated in the V of the pivot block, bearing on the jaw arms and flexing as slot B presses them in; a set-back web behind the leaf joins the crossbar stem to the pivot block. Brown\'s flat foot tops are drawn with a 35-degree barb so the load holds the jaws closed; slot B is widened at its mouth to admit the horns.';
+    'W is one solid block with a T head. The pliers jaws A pivot on the rope block; their barbed feet hook under the undercut T bar. Rising into slot B, the horns are pressed inward by its lips, opening the jaws until the feet pass the bar ends and W falls. Descending, the feet ride the T head\'s chamfered top, cam open and fall shut under the bar. Two separate leaf springs meet vertically in the pivot block. Their ends slide along the jaws as slot B presses them inward. A recessed web joins the upper and lower castings behind the springs. The hoist rope loops through the eye and is bound back to itself. Brown\'s flat foot tops are drawn with a 35-degree barb so the load holds the jaws closed; slot B is widened at its mouth to admit the horns.';
   root.userData.sourceAnimation = {
     available: false,
     independentlyReconstructed: true,

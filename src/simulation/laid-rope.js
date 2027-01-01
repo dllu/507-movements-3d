@@ -46,7 +46,7 @@ export class LaidRopeGeometry extends THREE.BufferGeometry {
     travel = 0,
     lay,
     samplesPerLay = LAID_ROPE.samplesPerLay,
-    samples,
+    samples, fitRopeEyes,
   } = {}) {
     super();
     this.type = 'LaidRopeGeometry';
@@ -62,9 +62,11 @@ export class LaidRopeGeometry extends THREE.BufferGeometry {
     ));
     // Each strand is thin; six facets suffice below a 0.05 rope radius.
     const around = radius < 0.05 ? 6 : Math.max(6, Math.min(8, radialSegments));
-    const frames = curve.computeFrenetFrames(along, closed);
+    const trim = fitRopeEyes?.(curve, length);
+    const visible = trim?.path ?? curve;
+    const frames = visible.computeFrenetFrames(along, closed);
     const centers = [];
-    for (let i = 0; i <= along; i += 1) centers.push(curve.getPointAt(i / along));
+    for (let i = 0; i <= along; i += 1) centers.push(visible.getPointAt(i / along));
     if (closed) {
       centers[along] = centers[0].clone();
       frames.normals[along] = frames.normals[0].clone();
@@ -74,7 +76,7 @@ export class LaidRopeGeometry extends THREE.BufferGeometry {
     this.parameters = { path: curve, tubularSegments: along, radius, radialSegments: around, closed };
     this.userData.crossSection = 'laid-rope';
     this.userData.ropeLay = { ...dims, strands: LAID_ROPE.strands, length };
-    this._laid = { centers, frames, along, around, length, dims, closed };
+    this._laid = { centers, frames, along, around, length, dims, closed, trim };
 
     const strands = LAID_ROPE.strands;
     const perStrand = (along + 1) * around + (closed ? 0 : 2);
@@ -135,7 +137,7 @@ export class LaidRopeGeometry extends THREE.BufferGeometry {
   }
 
   setTravel(travel = 0) {
-    const { centers, frames, along, around, length, dims, closed } = this._laid;
+    const { centers, frames, along, around, length, dims, closed, trim } = this._laid;
     const positions = this.attributes.position.array;
     const normals = this.attributes.normal.array;
     const strands = LAID_ROPE.strands;
@@ -150,7 +152,7 @@ export class LaidRopeGeometry extends THREE.BufferGeometry {
     for (let k = 0; k < strands; k += 1) {
       const base = k * perStrand;
       for (let i = 0; i <= along; i += 1) {
-        const s = length * i / along;
+        const s = trim ? trim.start + trim.span * i / along : length * i / along;
         const phase = 2 * Math.PI * ((s - travel) / lay + k / strands);
         const c = centers[i];
         const N = frames.normals[i];
@@ -255,7 +257,7 @@ export function replaceWithLaidRope(mesh, path, {
     const wanted = Math.max(tubularSegments, curve.getLength() / dims.lay * LAID_ROPE.samplesPerLay);
     if (wanted <= previous.along * 1.5 && previous.along >= tubularSegments) samples = previous.along;
   }
-  const next = new LaidRopeGeometry(path, tubularSegments, radius, radialSegments, closed, { travel, lay, samples });
+  const next = new LaidRopeGeometry(path, tubularSegments, radius, radialSegments, closed, { travel, lay, samples, fitRopeEyes: mesh.userData.fitRopeEyes });
   if (current?.type === 'LaidRopeGeometry'
     && current.attributes.position.count === next.attributes.position.count
     && current.index?.count === next.index?.count) {

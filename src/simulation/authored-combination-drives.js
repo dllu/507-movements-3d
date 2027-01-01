@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import {
   CircularArcCurve3,
@@ -692,6 +693,8 @@ function combinationWeightDrive(movement) {
     'one-continuous-weight-to-moving-pulley-to-drum-cord-D';
   const cordMesh = cord.userData.mesh;
   cordMesh.userData.role = 'single-visible-continuous-cord-D-tube';
+  // The material coordinate starts at the eye centre. Seat the loop on its rim.
+  tieRopeEyes(cordMesh, {radius:cordRadius, start:{wireRadius:.035, offset:.12}});
   const cordMarkers = cord.children.filter((object) => (
     object.userData.isFlowMarker === true
   ));

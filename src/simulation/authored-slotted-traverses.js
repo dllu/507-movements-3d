@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import * as THREE from 'three';
 import { fitPistonGuide, boredJournal } from './piston-guide-parts.js';
 import { circle, plate, poly, polygonClipping as clip } from './finite-plate-geometry.js';
@@ -41,17 +42,6 @@ function cylinderAlongZ(radius, depth, material, segments = 36) {
   return cylinder;
 }
 
-function capsuleShape(startX, endX, radius) {
-  const shape = new THREE.Shape();
-  shape.moveTo(startX, -radius);
-  shape.lineTo(endX, -radius);
-  shape.absarc(endX, 0, radius, -Math.PI / 2, Math.PI / 2, false);
-  shape.lineTo(startX, radius);
-  shape.absarc(startX, 0, radius, Math.PI / 2, Math.PI * 1.5, false);
-  shape.closePath();
-  return shape;
-}
-
 function capsuleHole(startX, endX, radius) {
   const hole = new THREE.Path();
   hole.moveTo(startX, -radius);
@@ -61,48 +51,6 @@ function capsuleHole(startX, endX, radius) {
   hole.lineTo(startX, -radius);
   hole.closePath();
   return hole;
-}
-
-function slottedCapsuleGeometry({
-  depth,
-  holeEnd,
-  holeRadius,
-  holeStart,
-  outerEnd,
-  outerRadius,
-  outerStart,
-  scale,
-}) {
-  const shape = capsuleShape(
-    outerStart * scale,
-    outerEnd * scale,
-    outerRadius * scale,
-  );
-  shape.holes.push(capsuleHole(
-    holeStart * scale,
-    holeEnd * scale,
-    holeRadius * scale,
-  ));
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    bevelEnabled: true,
-    bevelSegments: 2,
-    bevelSize: 0.012,
-    bevelThickness: 0.012,
-    curveSegments: 44,
-    depth,
-    steps: 1,
-  });
-  geometry.translate(0, 0, -depth / 2);
-  geometry.rotateZ(Math.PI / 2);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function boreRectangularMember(mesh, x, y, radius) {
-  const { width: w, height: h, depth: d } = mesh.geometry.parameters;
-  mesh.geometry.dispose();
-  mesh.geometry = plate(clip.difference(poly([[-w / 2, -h / 2], [w / 2, -h / 2],
-    [w / 2, h / 2], [-w / 2, h / 2]]), poly(circle([x, y], radius, 64))), -d / 2, d / 2);
 }
 
 function slottedTraverse(movement) {
@@ -654,9 +602,8 @@ function slottedTraverse(movement) {
     },
   );
   // Brown draws a broad, round-topped standard rising from the bar behind
-  // the lever centre and past pin O. It rides behind the fixed pin's
-  // bearing and rear support (world z -0.76..-0.58), joined to the rail's
-  // back face by a web below the lever.
+  // the lever centre and past pin O. It rides behind the pin and joins the
+  // rail's back face through a web below the lever.
   const railTopLocalY = sourceOutputRailYFromC * sourceScale
     + plateOutputRailHeight / 2;
   const railBottomLocalY = sourceOutputRailYFromC * sourceScale
@@ -700,53 +647,34 @@ function slottedTraverse(movement) {
   const leverAssembly = new THREE.Group();
   leverAssembly.userData.role =
     'rocking-lever-with-separated-upper-and-lower-longitudinal-slots';
-  const upperSlottedEnd = new THREE.Mesh(
-    slottedCapsuleGeometry({
-      depth: leverDepth,
-      holeEnd: sourceUpperSlotMaximum,
-      holeRadius: sourceSlotHalfWidth,
-      holeStart: sourceUpperSlotMinimum,
-      outerEnd: 1.76,
-      outerRadius: 0.42,
-      outerStart: 0.68,
-      scale: sourceScale,
-    }),
-    leverMaterial,
+  // One plate for the two slots, central eye and narrow lower shank.
+  // Across the shank the negative radii return tangentially from the
+  // two broad ends. Keep the official slot coordinates in the same frame.
+  const loop = .42 * sourceScale;
+  const outline = tangentProfile([
+    [-5.64 * sourceScale, 0, loop], [-3.42 * sourceScale, 0, loop],
+    [-1.57, -.38, -.25], [-.49, -.38, -.25],
+    [0, 0, .35], [1.76 * sourceScale, 0, loop], [0, 0, .35],
+    [-.49, .38, -.25], [-1.57, .38, -.25],
+    [-3.42 * sourceScale, 0, loop],
+  ], 160);
+  const blank = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  const bevel = .012;
+  const middleHole = new THREE.Path();
+  middleHole.absarc(0, 0, .136 + bevel, 0, 2 * Math.PI, true);
+  blank.holes.push(
+    capsuleHole(sourceUpperSlotMinimum * sourceScale, sourceUpperSlotMaximum * sourceScale,
+      sourceSlotHalfWidth * sourceScale),
+    capsuleHole(-sourceLowerSlotMaximumMagnitude * sourceScale,
+      -sourceLowerSlotMinimumMagnitude * sourceScale, sourceSlotHalfWidth * sourceScale),
+    middleHole,
   );
-  upperSlottedEnd.userData.actualThroughSlot = true;
-  upperSlottedEnd.userData.role = 'upper-actual-slot-for-fixed-pin-O';
-  const lowerSlottedEnd = new THREE.Mesh(
-    slottedCapsuleGeometry({
-      depth: leverDepth,
-      holeEnd: -sourceLowerSlotMinimumMagnitude,
-      holeRadius: sourceSlotHalfWidth,
-      holeStart: -sourceLowerSlotMaximumMagnitude,
-      outerEnd: -3.42,
-      outerRadius: 0.42,
-      outerStart: -5.64,
-      scale: sourceScale,
-    }),
-    leverMaterial,
-  );
-  lowerSlottedEnd.userData.actualThroughSlot = true;
-  lowerSlottedEnd.userData.role = 'lower-actual-slot-for-moving-pin-D';
-  const upperNeck = new THREE.Mesh(
-    new THREE.BoxGeometry(0.47, 0.36, leverDepth),
-    leverMaterial,
-  );
-  upperNeck.position.y = 0.18;
-  boreRectangularMember(upperNeck, 0, -upperNeck.position.y, 0.136);
-  upperNeck.userData.role = 'upper-slot-neck-to-center-C';
-  const lowerNeckLength = 3.42 * sourceScale;
-  const lowerNeck = new THREE.Mesh(
-    new THREE.BoxGeometry(0.47, lowerNeckLength, leverDepth),
-    leverMaterial,
-  );
-  lowerNeck.position.y = -lowerNeckLength / 2;
-  boreRectangularMember(lowerNeck, 0, -lowerNeck.position.y, 0.136);
-  lowerNeck.userData.role = 'lower-slot-neck-to-center-C';
-  const centerBoss = boredJournal(0.35, 0.136, leverDepth * 1.18, leverMaterial);
-  centerBoss.userData.role = 'lever-center-boss-at-output-joint-C';
+  const leverPlate = new THREE.Mesh(new THREE.ExtrudeGeometry(blank, {
+    bevelEnabled: true, bevelSegments: 2, bevelSize: bevel, bevelThickness: bevel,
+    curveSegments: 44, depth: leverDepth,
+  }).translate(0, 0, -leverDepth / 2).rotateZ(Math.PI / 2), leverMaterial);
+  leverPlate.userData.actualThroughSlot = true;
+  leverPlate.userData.role = 'double-slotted-lever-with-central-eye-C';
   const leverJointAnchor = new THREE.Object3D();
   leverJointAnchor.position.z = jointPlaneZ - leverPlaneZ;
   leverJointAnchor.userData.role = 'lever-analytic-joint-anchor-C';
@@ -757,11 +685,7 @@ function slottedTraverse(movement) {
   movingPinSlotAnchor.position.z = jointPlaneZ - leverPlaneZ;
   movingPinSlotAnchor.userData.role = 'lever-lower-slot-contact-anchor-D';
   leverAssembly.add(
-    upperSlottedEnd,
-    lowerSlottedEnd,
-    upperNeck,
-    lowerNeck,
-    centerBoss,
+    leverPlate,
     leverJointAnchor,
     fixedPinSlotAnchor,
     movingPinSlotAnchor,
@@ -926,7 +850,6 @@ function slottedTraverse(movement) {
     baseEdge,
     centralJointCap,
     centralJointPin,
-    centerBoss,
     fixedFrame,
     fixedPinCap,
     fixedPinO,
@@ -936,9 +859,9 @@ function slottedTraverse(movement) {
     inputRodHangers,
     inputShoe,
     leverAssembly,
+    leverPlate,
     leverJointAnchor,
-    lowerNeck,
-    lowerSlottedEnd,
+    lowerSlottedEnd: leverPlate,
     movingInput,
     movingPinAnchor,
     movingPinCap,
@@ -950,8 +873,7 @@ function slottedTraverse(movement) {
     outputJointBoss,
     outputRail,
     railIndexes,
-    upperNeck,
-    upperSlottedEnd,
+    upperSlottedEnd: leverPlate,
   };
   root.userData.cameraDistanceScale = 1.05;
   root.userData.cameraFitBounds = new THREE.Box3(

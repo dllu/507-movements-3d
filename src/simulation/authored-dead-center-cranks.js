@@ -1,3 +1,4 @@
+import { tangentProfile } from './tangent-profile.js';
 import { makeSpiralFlexure } from './spiral-flexure.js';
 import * as THREE from 'three';
 import {
@@ -481,25 +482,17 @@ function brownellDeadCenterCrank(movement) {
   treadle.userData.role =
     'single-pivot-foot-treadle-applying-pressure-through-pitman';
   root.add(treadle);
-  const treadleBeam = new THREE.Mesh(
-    new THREE.BoxGeometry(
-      treadleRearArm + treadleForwardArm,
-      0.13,
-      0.15,
-    ),
-    drivenMaterial,
-  );
-  treadleBeam.position.x = (treadleRearArm - treadleForwardArm) / 2;
-  const beamCenterX=treadleBeam.position.x;
-  treadleBeam.geometry.dispose();
-  // Pass 92: the rear end is a round eye concentric with the pitman pin
-  // (r .14 round the .09 pin), as Brown rounds the treadle's end there.
-  treadleBeam.geometry=plate(clip.difference(clip.union(poly([
-    [-treadleForwardArm-beamCenterX,-.03],
-    [treadleRearArm-beamCenterX,-.065],
-    [treadleRearArm-beamCenterX,.065],
-    [-treadleForwardArm-beamCenterX,.03],
-  ]),poly(circle([treadleRearArm-beamCenterX,0],.14,64)),poly(circle([-beamCenterX,0],.18,64))),poly(circle([-beamCenterX,0],.094,64))),-.075,.075);
+  // Blend the thin treadle into the fulcrum and pitman eyes. Negative
+  // radii give concave shoulders tangent to the adjacent circular lands.
+  const treadleOutline = tangentProfile([
+    [-treadleForwardArm, 0, .03], [-.24, -.19, -.12], [0, 0, .18],
+    [.24, -.19, -.12], [treadleRearArm - .19, -.19, -.12],
+    [treadleRearArm, 0, .14], [treadleRearArm - .19, .19, -.12],
+    [.24, .19, -.12], [0, 0, .18], [-.24, .19, -.12],
+  ], 160);
+  const treadleBeam = new THREE.Mesh(plate(clip.difference(
+    poly(treadleOutline), poly(circle([0, 0], .094, 64)),
+  ), -.075, .075), drivenMaterial);
   treadleBeam.userData.role = 'rigid-treadle-rocker';
   treadle.add(treadleBeam);
   // From just behind the treadle to just proud of the pitman's front face.

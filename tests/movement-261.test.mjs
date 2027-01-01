@@ -504,7 +504,12 @@ test('movement 261 winds cord D on a drum on B\'s front face, with the crank pin
   for (const time of [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5]) {
     model.update(time);
     model.root.updateMatrixWorld(true);
-    const cordBox = new THREE.Box3().setFromObject(cordMesh);
+    // Only the running line passes the crank. The thicker binding stays at W.
+    cordMesh.geometry.computeBoundingBox();
+    const cordBox = cordMesh.geometry.boundingBox.clone().applyMatrix4(cordMesh.matrixWorld);
+    const knot = cordMesh.children.find(o => o.userData.role === 'seized-rope-eye');
+    const knotBox = new THREE.Box3().setFromObject(knot);
+    assert.ok(!knotBox.intersectsBox(new THREE.Box3().setFromObject(diskAssembly)));
     const pinBox = new THREE.Box3().setFromObject(blocks.crankPin);
     const crankArmBox = new THREE.Box3().setFromObject(blocks.crankArm);
     assert.ok(pinBox.min.z > cordBox.max.z, `the crank pin never reaches the cord's depth at ${time}`);

@@ -75,8 +75,15 @@ for (const id of [235, 240, 247, 251, 267, 278]) {
         line = strip(b.detentSpring.children[0], 46, 4, 2);
         if (first) assert.ok(Math.abs(length(first.slice(-16)) - length(line.slice(-16))) < 1e-6);
       } else if (id === 251) {
-        line = strip(b.spring, 241, 8, 4).slice(120);
-        assert.ok(b.spring.geometry.boundingBox.max.y < 94 * g.pixelScale, 'crossbar clearance');
+        const [left, right] = b.springs;
+        line = strip(right, g.springRestCenterline.length, 8, 4);
+        const other = strip(left, line.length, 8, 4);
+        assert.ok(line.every((p, j) => p.equals(other[j]) && p.x > 0));
+        assert.equal(left.scale.x, -right.scale.x);
+        assert.ok(Math.abs(line[0].x - g.springHalfThickness * g.pixelScale) < 1e-7);
+        assert.ok(Math.abs(line[1].x - line[0].x) < 1e-7, 'vertical tangent at the seat');
+        assert.ok(line[1].y > line[0].y);
+        assert.ok(right.geometry.boundingBox.max.y < 94 * g.pixelScale, 'crossbar clearance');
       } else {
         const [left, right] = b.spring.children;
         line = strip(left, 32, 2, 128).reverse();

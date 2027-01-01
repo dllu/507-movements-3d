@@ -1,3 +1,4 @@
+import { tieRopeEyes } from './rope-eye.js';
 import * as THREE from 'three';
 import {
   PALETTE,
@@ -1024,6 +1025,7 @@ function alternatingPawlRatchetBar(movement) {
     return {path, dropBottom};
   };
   const cordSpan = makeLaidRopeMesh(cordPath(0).path, cordMaterial, {radius: cordRadius});
+  tieRopeEyes(cordSpan, {radius:cordRadius, end:{wireRadius:.018, offset:-.02}});
   cordSpan.userData.role = 'laid-cord-from-bar-end-over-pulley-to-hanging-weight';
   const hangingWeight = new THREE.Group();
   hangingWeight.userData.role = 'hanging-weight-keeping-the-cord-taut';
